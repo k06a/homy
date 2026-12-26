@@ -71,6 +71,12 @@ Object.assign(Town, {
     return Ground.from(x, z, a);   // (a rise of more than a step since the height was known, or no blocks there yet: from the land)
   },
   entries(P, p, r) { const out = []; let was = true; for (let i = 0; i < P.n; i += 6) { const inn = Math.hypot(P.x[i] - p.x, P.z[i] - p.z) < r; if (inn && !was) out.push(i); was = inn; } return out; },
+  // where a route puts its next vehicle on: where it comes into the circle, and a route that lies in the circle as a whole at the start of each
+  // of its legs, no nearer than RD_NEAR (with a far sight a line between two near towns never crossed the edge, and no bus ever came on it)
+  starts(P, p, r) {
+    const L = this.entries(P, p, r); if (L.length) return L; const q = Sim.r(RD_NEAR);
+    return [0, P.mid || 0].filter((s, k) => (s > 0 || !k) && s < P.n && Math.hypot(P.x[s | 0] - p.x, P.z[s | 0] - p.z) > q);
+  },
   addRoute(kind, P, s, stops, opt) {
     const x = P.x[s | 0], z = P.z[s | 0];
     if (!opt.seed) for (const k of this.cars) for (const u of k.units) if (Math.hypot(u.x - x, u.z - z) < 45) return null;
@@ -152,14 +158,14 @@ Object.assign(Town, {
       if (near && !sp.seen && !sp.car && R.chance(night ? .25 : .5)) this.trip(sp, null);
       sp.seen = near;
     }
-    for (const e of this.entries(N.bus, p, Sim.visR(10, 42))) {
+    for (const e of this.starts(N.bus, p, Sim.visR(10, 42))) {
       const leg = e < N.bus.mid ? 0 : 1; if (this.sigT - N.busT[leg] < (night ? 110 : 55) || !this.busDue()) continue;
       if (this.cars.some(k => k.route && k.route.path === N.bus && Math.abs(k.route.s - e) < 500)) continue;
       if (this.addRoute('car_bus', N.bus, e, N.busStops, { col: N.col })) N.busT[leg] = this.sigT;
     }
     if (a.spots.length && R.chance(.6) && this.cars.filter(k => k.route && k.route.trip && !k.route.at).length < (night ? 2 : 5)) {
       const free = a.spots.filter(q => !q.car);
-      if (free.length) { const sp = R.pick(free), es = this.entries(this.tripPath(sp), p, Sim.visR(10, 42)); if (es.length) this.trip(sp, R.pick(es)); }
+      if (free.length) { const sp = R.pick(free), es = this.starts(this.tripPath(sp), p, Sim.visR(10, 42)); if (es.length) this.trip(sp, R.pick(es)); }
     }
   },
   rdN: 0, rdI: 0, feK: 0, feE: null,
@@ -199,7 +205,8 @@ Object.assign(Town, {
           if (late && d < near) continue;
           // (its far look waited RDFAR.due seconds for it and is gone: the living car does not come either, out of nowhere, with nobody there before)
           const t0 = P.fw && P.due ? P.due.get(j) : null; if (t0 != null && t - t0 >= RDFAR.due) { made.add(j); P.due.delete(j); continue; }
-          if (!this.rdClear(P, s)) { if (!late) this.rdWait(P, j, t); continue; }   // (it waits for room behind a living car: its far look stays meanwhile, as below)
+          if (late && this.rdFull(P)) { made.add(j); continue; }
+          if (!this.rdClear(P, s) || !late && this.rdFull(P)) { if (!late) this.rdWait(P, j, t); continue; }   // (it waits for room behind a living car: its far look stays meanwhile, as below)
           if (Shut.at(P.x[i], P.z[i])) continue;
           // (a car that is not made at once, its model is asked of a worker: P.due tells its far look to stay meanwhile, RdFar.frame)
           if (this.rdMake(P, Q, j, s, late)) { made.add(j); if (P.due) P.due.delete(j); } else if (!late) this.rdWait(P, j, t);
@@ -214,6 +221,14 @@ Object.assign(Town, {
       const R = k.route; if (R && (R.path === P && Math.abs(R.s - s) < 40 || R.out === P && R.path.n - R.s < 60 && s < 90)) return true;
       const dx = k.x - P.x[i], dz = k.z - P.z[i], a = dx * u + dz * v; return Math.abs(a) < 40 && Math.abs(dx * v - dz * u) < 11 && Math.abs(k.y - this.hAt(P.x[i], P.z[i], P)) < 8;
     });
+  },
+  // a lane sends no more cars than its end takes in: while RD_FULL of its cars stand at an end with no way on (each turns round there, one
+  // after another), it sends none. The row is held to a length whatever the lane is meant to carry (metering at the way in, as a ramp
+  // meter does: Papageorgiou's ALINEA, 1991); without it the row grew for as long as somebody watched. The cars of the street and of the towns
+  // it leads out of are held to it too (rdOut, leave)
+  rdFull(P) {
+    let n = 0, d = 0, one = 0; for (const k of this.cars) { const R = k.route; if (!R) continue; if (P.one && R.path.rd === P.rd) one++; if (R.path !== P) continue; if (R.dead) { d++; n++; } else if (Math.abs(k.v) < 2) n++; }
+    return d > 0 && n >= RD_FULL || one >= RD_FULL;   // (on a track of one lane two cars are a crowd: each that comes the other way has to back up to a place to pass)
   },
   rdWait(P, j, t) { const D = P.due || (P.due = new Map()); if (!D.has(j)) D.set(j, t); },
   rdKinds(r, lane) { return r.cls === 1 ? ['tractor', 'car_pickup', 'quad', 'moto'] : lane ? ['car', 'car', 'car_mini', 'moto', 'car_tri'] : ['car', 'car', 'car_mini', 'car_van', 'car_pickup', 'car_van', 'car_xl', 'moto']; },
@@ -298,7 +313,9 @@ Object.assign(Town, {
   rdOut(c) {
     const T = this.w.T, sd = c.x > T.rdx1 ? 1 : -1; if (c.edge || c.dir !== sd || !(sd > 0 ? T.se1 : T.se0) || !Roads.ok(T)) return false;
     const r = Roads.listAvail(this.w, c.x - 40, c.z - 40, c.x + 40, c.z + 40, 1).find(q => q.home === sd); if (!r) return false;
-    const P = this.rdPath(r, 0, 0); c.mode = 'route'; c.rdn = 1; c.route = { path: P, s: clamp(Math.abs(c.x - (sd > 0 ? T.rdx1 : T.rdx0)), 0, 40), stops: [], i: 0, wait: 0, at: 0 }; return true;
+    const P = this.rdPath(r, 0, 0);
+    if (this.rdFull(P)) { c.dir = -c.dir; c.mode = 'back'; c.stuck = 0; c.rev = 0; c.lost = 0; return true; }   // (the road is full: it turns round here, as at the cut end of a street)
+    c.mode = 'route'; c.rdn = 1; c.route = { path: P, s: clamp(Math.abs(c.x - (sd > 0 ? T.rdx1 : T.rdx0)), 0, 40), stops: [], i: 0, wait: 0, at: 0 }; return true;
   },
   // is the end of this car's road the end of the home street
   rdHs(c) { const r = c.route && c.route.path.rd; return !!(r && r.home && r.tp && c.route.path === r.tp[4]); },
@@ -388,8 +405,9 @@ Object.assign(Town, {
   // cars of a few minutes; roaming (Town.roam) until out of sight they filled up. code: that road alone
   leave(c, at, code) {
     const F = this.rdFrom(c, at); if (!F || c.units.length > 1) return null; const { P, net, g } = F, w = k => hash2(c.seed, k, 3311);
-    const X = this.rdExits(F.s).filter(e => code == null || e.k === code); if (!X.length) return this.roadNo = 'no road out', null;
-    if (code == null) X.sort((a, b) => (a.r === F.via) - (b.r === F.via) || w(a.k) - w(b.k)); const f = [];
+    const X = this.rdExits(F.s).filter(e => code == null ? !this.rdFull(e.L) : e.k === code); if (!X.length) return this.roadNo = 'no road out', null;
+    const one = e => !RD_CLS[e.r.cls].ln;   // (a track of one lane carries a car in five minutes: only where there is no other road)
+    if (code == null) X.sort((a, b) => one(a) - one(b) || (a.r === F.via) - (b.r === F.via) || w(a.k) - w(b.k)); const f = [];
     for (const { k, L } of X.slice(0, 4)) {
       const l = Math.hypot(L.x[8] - L.x[0], L.z[8] - L.z[0]) || 1, t = Urban.gate(P, net, L.x[0], L.z[0], (L.x[0] - L.x[8]) / l, (L.z[0] - L.z[8]) / l); if (!t) continue;
       for (let any = 0; any < 2; any++) {
@@ -487,6 +505,7 @@ Object.assign(Town, {
     const busy = k => k !== c && k.route && k.route.tb && (k.route.tb.j || k.route.tb.m) && Math.hypot(k.x - c.x, k.z - c.z) < 70;
     if (B.m) {
       if (!Pilot.man(c, B.m, dt)) return;
+      if (B.m.no) { B.m = null; B.f = (B.f | 0) + 1; B.t = Math.min(30, 3 * B.f); B.why = 'held'; return; }   // (the next in the row has its try meanwhile)
       Kin.sync(c, false); c.lo = 0; const s = clamp(Pilot.proj(Pilot.arr(P2), c.x, c.z, B.s, 60, 160), 0, P2.n - 2);
       c.route = { path: P2, s, stops: [], i: 0, wait: 0, at: 0, back: P2 === c.rk ? 0 : 1 }; c.ps = s; return;   // (turned back twice: it is on its own lane again, and its row says so, rtOf)
     }

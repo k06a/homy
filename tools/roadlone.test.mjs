@@ -63,5 +63,5 @@ else { const K = far.told ? told(far.told) : mk(far.seed), { T } = K, N = T._rn 
   if (!C.some(r => r.key === far.key)) fail(`seed ${far.seed}: a new world does not find the road ${far.name} at ${Math.round(far.x)},${Math.round(far.z)}, ${Math.round(far.off)} cells off the straight line between its ends`);
   forget(K); }
 // 3. the named places
-for (const [k, want] of [['58 Zandsluis', 'Ulvvik side'], ['91 Ponte Real', 'El Fe side']]) { const h = HAVE[k] || 'no road'; if (V) console.log(`  seed ${k}: ${h}`); if (!h.split(', ').includes(want)) miss(`seed ${k}: its roads are "${h}", not "${want}"`); }
+for (const [k, want] of [['58 Zandsluis', 'Ulvvik side'], ['91 Ponte Real', 'El Alta side']]) { const h = HAVE[k] || 'no road'; if (V) console.log(`  seed ${k}: ${h}`); if (!h.split(', ').includes(want)) miss(`seed ${k}: its roads are "${h}", not "${want}"`); }
 console.log(bad ? `\n${bad} FAILED` : '\n✓ roadlone'); process.exit(bad ? 1 : 0);

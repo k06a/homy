@@ -17,6 +17,7 @@
 // (Pilot.speed gives c.v by the same pedals) and places the car as before. o.thr — how hard the driver presses (traffic .5, in a hurry 1).
 const PILOT_CRAWL = 5, PILOT_R = 200;   // cells/s crawl pace against a wall; fallback cap when Vis is absent
 const PILOT_MS = 3;   // milliseconds a frame a driver may spend working out a manoeuvre (Pilot.job)
+const MAN_NO = { push: 2, wait: 12 };   // seconds a manoeuvre gets no further, pushing against something or waiting for somebody, before it is given up (Pilot.man)
 const PILOT_TR = { thr: .5 }, PILOT_GO = { thr: 1 };   // a driver of the traffic pulls away gently; one in a hurry (a siren) presses all the way
 const PILOT_BEND = [6, 14, 26, 44, 70, 110, 170, 260, 400];   // how far ahead the bends are looked at (Pilot.bend): the first four always, the rest within the stopping distance
 // the weights of the wheel (see steer): the winner of the cone course
@@ -240,10 +241,14 @@ const Pilot = {
     const L = m.R ? m.R.L : m.W.L;
     if (M.s == null) { M.s = m.dir > 0 ? 0 : L; c.ps = M.s; M.hold = M.i ? .45 : .25; }
     const rem = m.dir > 0 ? L - M.s : M.s;
+    // no way on along the move: something the plan did not know of holds the car (a rail, a kerb post, a car that came since), or somebody
+    // stands on it for good. The manoeuvre is given up (M.no) for the caller to look again from where the car stands
+    if (M.at == null || Math.abs(M.s - M.at) > .3 || M.on !== M.i || rem < .3) { M.at = M.s; M.on = M.i; M.idle = 0; } else if (!(M.hold > 0) && (M.idle += dt) > (M.go ? MAN_NO.push : MAN_NO.wait)) { M.no = 1; return true; }
     if (M.hold > 0) M.hold -= dt;
     let vt = M.hold > 0 || rem < .3 ? 0 : m.dir * Math.min(M.v, Math.sqrt(2 * K.brk * .3 * Math.max(0, rem - .2)) + .6);
     // somebody steps into the move, or a vehicle on the move will be in its way: wait for them (the move goes on where it was)
     if (vt && m.R) { const lv = Math.min(this.life(c, m.R, M.s - Kin.geo(c).ar, m.dir < 0, M.skip, true), m.dir > 0 ? this.cars(c, m.R, M.s - Kin.geo(c).ar, true) : 1e9); if (lv < Math.abs(vt)) vt = m.dir * (lv < .5 ? 0 : lv); }
+    if (!vt === !!M.go) { M.go = vt ? 1 : 0; M.idle = 0; }
     if (m.R && dt && this.near(c)) {
       c.phy = 1; const g = Kin.geo(c);
       Drive.phys(c, this.pedals(c, vt, .5), this.track(c, m, M.s), dt); c.jy = 0; Town.place(c, dt);

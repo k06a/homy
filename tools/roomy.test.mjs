@@ -56,6 +56,7 @@ for (const [k, A] of Object.entries(byArea)) { const m = a => a.reduce((s, v) =>
 // THE PROMISE OF GENV: the houses and lots of the current numbers stay the same blocks until the floor (75_seed.js GFLOOR) passes them (see
 // tools/villa.test.mjs for the villas). A change of this hash means a saved world would be rebuilt: give the change a new generator version
 // (GENV.gh, gl) and write the new hash with GOLD=1.
-const GOLD = 'c431d0026ed4d8d399008865eeb4e164d37d49dc2ce6c1b2e0c1f8ad8efbd9a0', got = gold.digest('hex'); if (process.env.GOLD) { console.log(got); process.exit(0); } assert.strictEqual(got, GOLD, 'the houses of the current numbers have changed');
+// (Build 756 changed two kinds in every world on purpose: a turret with a tent roof on the terem, a roofed garden gate before the minka.)
+const GOLD = 'ee7a1d8b61f42c4dca3baa8f1484b0df41d428cdd340d1e759489c7fe9d8c5ff', got = gold.digest('hex'); if (process.env.GOLD) { console.log(got); process.exit(0); } assert.strictEqual(got, GOLD, 'the houses of the current numbers have changed');
 console.log(`${bad} problems`);
 assert(bad === 0, 'roomy houses are broken');

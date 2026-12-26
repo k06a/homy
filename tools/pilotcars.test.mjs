@@ -8,6 +8,7 @@
 //  - one from the left that is in the place already, or too fast to stop short of it, is waited for all the same;
 //  - an animal that holds the driver up is sent off the road by every caller of Pilot.drive (a patrol car, a taxi, a helper); the traffic of
 //    the streets does it itself (Town.shoo), and nobody who is not going anywhere does;
+//  - a manoeuvre that gets no further, against a rail or for somebody who stands there for good, is given up;
 //  - one that is through before I can get there, and one that only comes after my tail has left: free (a gap is taken).
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -16,7 +17,7 @@ const src = fs.readFileSync(new URL('../src/game/73_pilot.js', import.meta.url),
 const ctx = vm.createContext({ console, performance });
 vm.runInContext(VM_FAST + `const TAU = Math.PI * 2, _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; }, clamp = (v, a, b) => v < a ? a : v > b ? b : v, now = () => 0, PLAN_INF = 1;
 const Town = { cars: [] }, Occ = { linked: (a, b) => a === b }, Vcls = { get: c => c.vc }, Kin = { geo: c => ({ wb: c.len * .6, ar: -c.len * .3, af: c.len * .3 }) }, Nav = { bodies: [] }, Walk = { w: null }, Drive = { phys() {} };
-` + src + '\n;globalThis.T = { Pilot, Town, Occ, TOWN_TR, PACE: PILOT_PACE };', ctx);
+` + src + '\n;globalThis.T = { Pilot, Town, Occ, Drive, TOWN_TR, PACE: PILOT_PACE };', ctx);
 const { Pilot, Town, PACE } = ctx.T, H = Math.PI / 2;
 let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) { bad++; if (bad < 30) console.log('FAIL', m); } };
 const KIND = { car: [23.5, 11.5, 26, 21, 44], bus: [59, 14.5, 9, 14, 30], tractor: [20, 11, 12, 16, 20] };   // length, width, acc, brk, top
@@ -47,6 +48,18 @@ const N = way(0, 0, 0);   // my way: north along x = 0
     ok(run(o, 20, '') === 0, what + ': nobody there, somebody sent off'); ok(run(o, 20, 'way', 9) === 0, what + ': sent off while it still rolls'); }
   ok(run({ thr: .7 }, 0, 'way') === 10, 'a caller that looked for animals itself and stopped for one'); ok(run({ thr: 1 }, 0, 'body') === 0, 'one that is not going anywhere sends nobody off');
   ok(run(ctx.T.TOWN_TR, 20, 'body') === 0, 'the traffic sends them off itself, once'); Object.assign(Pilot, P0); O.avoid = undefined; }
+// ---- a manoeuvre that gets no further is given up (M.no): found by a van that turned round at the end of a road, touched a rail the plan had
+// not seen and pushed for five minutes, with nine cars in line behind it waiting for their turn ----
+{ const P0 = { near: Pilot.near, life: Pilot.life, cars: Pilot.cars, pedals: Pilot.pedals, track: Pilot.track }, D = ctx.T.Drive; let held = 0, who = 0;
+  Object.assign(Pilot, { near: () => true, life: () => who ? 0 : 1e9, cars: () => 1e9, pedals: (c, vt) => vt, track: () => 0 }); Town.place = () => {};
+  D.phys = (c, vt, st, dt) => { c.v = vt; if (!held) { c.x += Math.sin(c.yaw) * vt * dt; c.z += Math.cos(c.yaw) * vt * dt; } };
+  const turn = (sec, at) => { const c = car(N, 0, 0), M = { moves: [{ dir: 1, R: way(0, -c.len * .3, 0, 30) }, { dir: -1, R: way(0, -c.len * .3, 0, 30) }], i: 0, v: 8 }; held = who = 0;
+    for (let t = 0; t < sec; t += 1 / 30) { at(t); if (Pilot.man(c, M, 1 / 30)) return [t, !!M.no]; } return [null, !!M.no]; };
+  const free = turn(60, () => {}); ok(free[0] != null && !free[1], 'a manoeuvre with nothing in its way is driven to its end: ' + free);
+  const rail = turn(60, t => { held = t > 2; }); ok(rail[1] && rail[0] < 6, 'held by something it pushes against, it is given up within seconds: ' + rail);
+  const man = turn(60, t => { who = t > 1 && t < 7; }); ok(man[0] != null && !man[1], 'somebody walks across: waited for, and driven to its end: ' + man);
+  const post = turn(60, t => { who = t > 1; }); ok(post[1] && post[0] < 20, 'somebody stands on it for good: given up: ' + post);
+  Object.assign(Pilot, P0); D.phys = () => {}; delete Town.place; }
 // two cars driven on by what they see (the brakes and the pull of their class, a thirtieth of a second a step): [touched, both through, least gap]
 const drive = (A, B, T, vmA, vmB, step) => {
   let touched = false, gap = 1e9; const dt = 1 / 30, mv = (c, vm, o) => { const u = Math.min(vm, look(c, [o])), K = c.vc; c.v = u < c.v ? Math.max(u, c.v - K.brk * dt) : Math.min(u, c.v + K.acc * dt); c.ls += c.v * dt; const a = c.W.at(c.ls); c.x = a[0]; c.z = a[1]; };

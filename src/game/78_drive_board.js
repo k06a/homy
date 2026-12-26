@@ -296,6 +296,7 @@ Object.assign(Drive, {
   pilot(c, dt) {
     if (c.route) return this.pilotRoute(c, dt);
     const lz = Town.lz(c), y0 = c.dir * Math.PI / 2;
+    if (Math.abs(lz - c.z) < 40 && this.farOn(c, 'lane')) return [0, 0];
     if (!c.um && Math.abs(lz - c.z) < .3 && Math.abs(_wrap(y0 - c.yaw)) < .08) { c.z = lz; c.yaw = y0; c.y = LG; c.tilt = 0; c.mode = 'lane'; c.ghost = false; c.lost = 0; c.uf = 0; c.v = Math.max(0, c.v); return [0, 0]; }
     const u = Pilot.unbox(c, dt, () => Pilot.goal(c, Pilot.ray(lz, c.dir), c.x * c.dir), c.stuck > 1 || c.rev > 0 || Math.abs(_wrap(y0 - c.yaw)) > 1.75 && !(c.uf > 0));
     if (u) { c.lost = 0; c.stuck = 0; c.rev = 0; return u; }
@@ -305,12 +306,20 @@ Object.assign(Drive, {
     c.stuck = Math.abs(c.v) < .4 ? (c.stuck || 0) + dt : 0; if (c.stuck > 2) { c.stuck = 0; c.rev = 1.3; }
     return Pilot.safe(c, c.v < (Math.abs(d) > .6 ? 7 : 14) ? .7 : 0, st);
   },
+  // A car that turns round, or comes back to its lane, does it in steps over the ground. Where the land is not there every step is refused,
+  // so it stood across its lane for good with the whole street behind it. There it goes on as all that is far does: along its way, eased over
+  // to it (Town.stepCar, Town.placeRoute)
+  farOn(c, mode) {
+    if (Town.loaded(c.x, c.z)) return false;
+    c.mode = mode; c.um = null; c.ghost = false; c.eg = 0; c.lost = c.uf = c.stuck = c.rev = 0; c.v = Math.max(0, c.v); return true;
+  },
   pilotRoute(c, dt) {
     const R = c.route, P = R.path; let bi = 0, bd = 1e9;
     if (c.um) { const u = Pilot.unbox(c, dt, null, false); if (u) return u; }
     const scan = (i0, i1, st) => { for (let i = Math.max(0, i0); i < Math.min(P.n - 1, i1); i += st) { const d = Math.hypot(P.x[i] - c.x, P.z[i] - c.z) + (Math.abs(_wrap(Math.atan2(P.x[i + 1] - P.x[i], P.z[i + 1] - P.z[i]) - c.yaw)) > 1.6 ? 30 : 0); if (d < bd) { bd = d; bi = i; } } };
     scan((R.s | 0) - 60, (R.s | 0) + 300, 2); if (bd > 40) { scan(0, P.n, 8); scan(bi - 8, bi + 8, 1); }
     R.s = bi;
+    if (bd < 40 && this.farOn(c, 'route')) { R.i = 0; R.at = 0; return [0, 0]; }
     const j = Math.min(P.n - 2, bi + 12), py = Math.atan2(P.x[bi + 1] - P.x[bi], P.z[bi + 1] - P.z[bi]);
     if (bd < 1.2 && Math.abs(_wrap(py - c.yaw)) < .22 && !c.eg) { c.mode = 'route'; c.ghost = false; c.lost = 0; c.uf = 0; c.v = Math.max(0, c.v); R.i = 0; R.at = 0; return [0, 0]; }
     const u = Pilot.unbox(c, dt, () => Pilot.goal(c, Pilot.arr(P), bi), c.eg || c.stuck > 1 || c.rev > 0 || Math.abs(_wrap(py - c.yaw)) > 1.75 && !(c.uf > 0));

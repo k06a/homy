@@ -428,6 +428,8 @@ const Span = {
       hy[i] = y;
     }
   },
+  // half the width of the deck of way r at point i + t
+  half(r, i, t) { return r.sx ? r.w + Rail.dw(r, i, t) : r.w; },
   // ---- Terr.at: the land levelled to the nearest roads; the decks over the point listed in T.dk (Roads.apply) ----
   apply(T, x, z, bk, h) {
     // every road within reach is laid, the farthest first, so the nearest wins (at an interchange three or four roads meet: the main roads
@@ -461,7 +463,7 @@ const Span = {
     const c = T._rn.lc; if (c && c.isl && (T.rd || dk)) for (const s of c.isl) if ((x - s.x) * (x - s.x) + (z - s.z) * (z - s.z) < s.ri * s.ri) { T.rd = 0; T.rdg = 0; dk = null; break; }   // the island of a roundabout (no road and no deck across it)
     if (dk) for (let q = dk.length - 1; q >= 0; q--) { const e = dk[q]; if (e.r.cls === 5 && (T.rd && T.rd !== 5 && e.y - h < FP_CLR || dk.some(f => f !== e && f.r.cls !== 5 && f.d <= f.r.w + 1 && Math.abs(f.y - e.y) < FP_CLR))) dk.splice(q, 1); }   // a footpath that crosses on a road (Span.fx): the road carries it there, no planks over the asphalt
     if (dk) {
-      const hw = e => e.r.sx ? e.r.w + Rail.dw(e.r, e.i, e.t) : e.r.w;   // (half the width of a deck: Span.cell)
+      const hw = e => this.half(e.r, e.i, e.t);   // (half the width of a deck: Span.cell)
       for (let q = dk.length - 1; q >= 0; q--) { const e = dk[q], w = hw(e); if (Math.floor(e.y) <= Math.floor(h) + 1) { if (e.d <= w + 2 && e.y > h) h = e.y; if (!T.rdg && e.d <= w) { T.rd = e.r.cls; T.rdl = e.l; T.rdt = (e.i + e.t) * RD_STEP; T.rdr = e.r; T.rdg = 1; } dk.splice(q, 1); } }   // the deck lies on the land here: an ordinary road, at the height of the deck (the land under a deck rises only half way)
       if (dk.length) {
         dk.sort((a, b) => a.y - b.y); T.dk = dk;

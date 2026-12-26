@@ -2414,6 +2414,13 @@ and with the dissolve off the same test sees them all arrive in one frame.
   question carries the measures of that body. `tools/voyage.test.mjs` works the needed depth out of the catalog by itself, follows
   every hull over its track, and keeps two worlds from before the rule where voyages are aground, to prove that it sees them; the sea
   critic (`tools/critics/sea.mjs`) measures a lane with the beam and the keel of the ship that sails it.
+- **A long body is asked with its whole length wherever it turns.** A voyage was checked along the middle of the hull, and the strip the
+  ways are asked about is as wide as the ship; but in a turn the bow and the stern of a rigid body leave that strip (a 64 m ship on a turn
+  of 14 m reaches 24 m further out), and a paddle steamer swung its bow under a low railway bridge beside its lane. It is the rule of the
+  long coach in a curve (`Rail.swing`), read for ships: the last reader, `Seaway.struck`, lays the rectangle of the hull at every pose of
+  the timetable, no part of it moving more than `SEAWAY.hop` between two poses, and every deck lower than the masts keeps `SEAWAY.gap` from
+  it, unless its span opens for that ship. A ship of the port's own that fails is not left idle (`Ships.final`): it tries the tour that
+  keeps its own length from every way, then the next ship of the port's list goes, one short enough for that water.
 - **A span that opens is a function of the clock.** `Seaway.open(X, clock)` gives lights, gates and leaves for any moment from the
   timetables of the voyages through it (signals first, then the gates, the leaves only behind closed gates, the reverse to close: MUTCD
   2009, chapter 4J). The generator draws the leaves for the hour a column is made for (`Span.basc`, `Seaway.pose`; the hour of the
@@ -2431,7 +2438,7 @@ four worlds: the reported one, a city ring with a bascule span, a railway with s
 voyage second by second with its whole hull over water and under no deck lower than its masts or a span not yet open, no train due
 while a railway span is not level; a bascule span level is a whole way with no pier in the lane, open it leaves the lane free up to
 the mast tops; the same hour gives the same blocks; a second run of the generator gives the same crossings),
-`tools/voyage.test.mjs` (voyages that sail).
+`tools/voyage.test.mjs` (voyages that sail; a made-up long hull on a tight turn beside a low deck).
 
 ### Lives are pure functions of the seed and the clock
 
@@ -2976,6 +2983,23 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   beside them is made no nearer to the player than `RD_NEAR` and comes in dissolving. A road shorter than `RD_STUB` has no traffic of its
   own: a piece between two crossings is a part of the ways through it. Nobody is put on the road where somebody stands (`rdClear`).
   Tests: `tools/rdstream.test.mjs`, `tools/roadin.test.mjs`, `tools/rdfar.test.mjs`.
+  The same holds for a line of buses and for the errands of the residents: a route that lies in the circle as a whole sends its vehicles
+  off at the start of its legs (`Town.starts`), or with a far sight no bus came at all: two of 496 vehicles where one in twenty is the
+  law. On a street with no line the bus comes when it is due, however many cars the roads bring. Test: `tools/traffic.test.mjs`.
+- **A manoeuvre that gets no further is given up.** A van turning round at the end of a road touched a rail its plan had not seen and
+  pushed for five minutes, while the others waited for their turn. After `MAN_NO.push` seconds against something, or `MAN_NO.wait` for
+  somebody who does not move on, `Pilot.man` ends with `M.no`: the driver plans again from where the car stands, and the next in the row
+  tries meanwhile (`Town.rdTurn`). Test: `tools/pilotcars.test.mjs`.
+- **A road sends no more cars than its end takes in.** At the end of a road with no streets behind it every car turns round, one after
+  another, slower than a wide road sends them: the row grew for as long as anybody watched, and a patrol car on a call stood in it. While
+  `RD_FULL` cars wait at such an end the lane sends none (`Town.rdFull`), and neither the home street nor a town sends one on to it: the
+  flow in is held to the flow out at the way in, as ramp meters do (ALINEA, Papageorgiou 1991) and gates round a crowded town (Daganzo,
+  "Urban gridlock", 2007). A track of one lane is full with `RD_FULL` cars on it, whichever way they go, and a car that leaves a town
+  takes one only where no other road leads out. Test: `tools/rdfull.test.mjs`.
+- **Nothing waits for land that is not there.** A car that has to turn round, or to come back to its lane, does so in steps over the
+  ground, and where the land is not loaded every step is refused: at the cut end of the home street four cars stood across the lanes for
+  minutes with 60 behind them. On such land it goes on as all that is far does, along its way, eased over to it (`Drive.farOn`).
+  Test: `tools/rdhome.test.mjs` (far).
 - **Two bodies never want one place: the ground of a street is given out before anybody drives on it.** A car looked at the bodies in its
   own lane and nowhere else. Two that came to one bend of a narrow street from its two ends touched (a long body swings over the middle
   of the road), each then had the other in its way, and both stood there for good with a queue behind each: 62 of 75 cars of a small

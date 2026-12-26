@@ -24,8 +24,8 @@
 // far a leaf rises; steps: the poses a leaf is drawn in between level and open; wmax: the widest lane two leaves bridge (cells along the
 // road); top: the highest a deck is held (cells over the water: 46 m); the seconds of an opening: lights before the gates (warn), the
 // gates coming down (gate), the span cleared (clear), the leaves rising (rise), open before the bow is there (lead) and after the
-// stern has left (tail)
-const SEAWAY = { clr: 10, side: 20, bias: 0, tw: 12, ang: 78 * Math.PI / 180, steps: 4, wmax: 480, top: 235, R: 3, warn: 5, gate: 4, clear: 10, rise: 16, lead: 8, tail: 4 };
+// stern has left (tail); gap: air kept between a hull and a deck beside it (2 m); hop: how far a hull moves between two poses it is checked at
+const SEAWAY = { clr: 10, side: 20, bias: 0, tw: 12, ang: 78 * Math.PI / 180, steps: 4, wmax: 480, top: 235, R: 3, warn: 5, gate: 4, clear: 10, rise: 16, lead: 8, tail: 4, gap: 10, hop: 6 };
 const Seaway = {
   ok(T) { return Port.ok(T) && Roads.ok(T) && typeof Ships !== 'undefined' && typeof SHIP !== 'undefined' && !!T.seaE; },
   // ---- the strips the hulls of a voyage sweep: [{ xs, zs (a line), hw (half the width), x0, z0, x1, z1 }] ----
@@ -168,25 +168,55 @@ const Seaway = {
     while (J.i < J.tiles.length) {
       const [x0, z0, x1, z1] = J.tiles[J.i++];
       const W = Roads.list(T, x0, z0, x1, z1, 1).concat(Roads.paths(T, x0, z0, x1, z1), Rail.ok(T) ? Rail.list(T, x0, z0, x1, z1, 1) : []);
-      for (const r of W) { if (r.cls === 5 && !r.hy) Span.fprof(T, r); if (!r.hy) continue; for (const X of this.state(T, r)) if (X.G.includes(G)) { if (X.st === 'low') J.low = X; else if (X.st === 'open' && r.rail && X.nav) (J.rx || (J.rx = [])).push(X.nav); } }
+      for (const r of W) { if (r.cls === 5 && !r.hy) Span.fprof(T, r); if (!r.hy) continue; (J.near || (J.near = new Set())).add(r); for (const X of this.state(T, r)) if (X.G.includes(G)) { if (X.st === 'low') J.low = X; else if (X.st === 'open' && r.rail && X.nav) (J.rx || (J.rx = [])).push(X.nav); } }
       if (J.low) break; if (ms != null && now() - t0 > ms) return null;
     }
     // ... and no way left a bank, a pad or a station in the water the hull sweeps: the whole voyage once more on the finished land (the
     // lanes were laid on the land without ways; Ships.sound walked it there)
     if (!J.low) {
       if (!J.ts) { J.ts = []; J.k = 0; let t0 = 0; for (const g of G.legs) { const D = g.k === 'side' ? Math.hypot(g.x1 - g.x0, g.z1 - g.z0) * 1.5 : g.k === 'run' || g.k === 'sail' ? g.P.len + 2 * g.acc : 0, m = Math.max(1, Math.ceil(D / 24)); for (let i = 0; i < m; i++) J.ts.push(t0 + g.T * i / m + 1e-3); t0 += g.T; } }
-      const len = G.q.L * 5, hw = G.q.B * 2, la = len * .46, air = (G.q.H - G.q.T) * 5, o = [0, 0, 0, 0, 0, 0], q0 = T.q, w0 = WL; T.q = 0;
+      const len = G.q.L * 5, hw = G.q.B * 2, la = len * .46, o = [0, 0, 0, 0, 0, 0], q0 = T.q, w0 = WL; T.q = 0;
       while (J.k < J.ts.length && !J.dry) {
         Ships.pose(G, 0, J.ts[J.k++] - G.ph, o); const sn = Math.sin(o[2]), cs = Math.cos(o[2]);
         for (const [a, b] of [[la, 0], [-la, 0], [len * .2, hw], [len * .2, -hw], [-len * .3, hw], [-len * .3, -hw]]) { const x = o[0] + sn * a + cs * b, z = o[1] + cs * a - sn * b; if (!(T.at(x, z) < T.wl - 1)) { J.dry = { x, z, r: { cls: 0 } }; break; } }
-        // (nor a deck over it that is no crossing of its lanes: a turning basin or the run to a lane under a viaduct along the shore.
-        // Along the whole axis of the hull, a deck is narrow)
-        if (!J.dry) for (let a = -la; a <= la; a += 8) { const x = o[0] + sn * a, z = o[1] + cs * a; T.at(x, z); const d = T.dk && T.dk[0]; if (d && d.y - 3 - WL0 - air < 2 && !this.state(T, d.r).some(X => X.st !== 'low' && X.G.includes(G))) { J.dry = { x, z, r: d.r, st: 'low' }; break; } }
         if (ms != null && (J.k & 7) === 0 && now() - t0 > ms) { T.q = q0; WL = w0; return null; }
       }
       T.q = q0; WL = w0; if (J.dry) J.low = J.dry;
     }
+    // ... nor a deck in the way of the hull that is no crossing of its lanes: beside a turn of the lane, over a turning basin
+    if (!J.low) { const hit = this.struck(T, G, J, ms == null ? null : ms - now() + t0); if (hit === null) return null; if (hit) J.low = hit; }
     G.low = J.low; G.rx = J.low ? null : J.rx || null; G.sj = null; return G.way = !J.low;   // (rx: the railway spans that open for it)
+  },
+  // the low deck the hull of voyage G touches on its way, or false (null: not known within ms). A hull is a long rigid body: its middle
+  // follows the lane, but in a turn the bow and the stern swing out beyond the strip that the ways were asked about (a 64 m ship on a
+  // turn of 14 m: 24 m further out). So the hull is laid as a rectangle at every pose of its timetable, no part of it moving more than
+  // SEAWAY.hop from one pose to the next, and the decks around (J.near) keep SEAWAY.gap from it. A deck passes over its masts or is the
+  // span that opens for it
+  struck(T, G, J, ms) {
+    const N = SEAWAY, hl = G.q.L * 2.5, hb = G.q.B * 2.5, air = (G.q.H - G.q.T) * 5, o = [0, 0, 0, 0, 0, 0], t0 = ms == null ? 0 : now();
+    if (!J.dks) {
+      J.dks = []; J.t = 0; const C = this.strips(G);
+      for (const r of J.near || []) if (r.br) {
+        const free = new Uint8Array(r.n); for (const X of r.nv || []) if (X.form === 'open' && X.sp && X.G.includes(G)) free.fill(1, X.sp.i0, X.sp.i1 + 1);
+        for (let i = 0; i + 1 < r.n; i++) if (r.br[i] + r.br[i + 1] && !(free[i] || free[i + 1])) for (let u = 0; u < 1; u += .25) {
+          const y = lerp(r.hy[i], r.hy[i + 1], u); if (lerp(r.br[i], r.br[i + 1], u) < .5 || y - 3 - WL0 - air >= 2) continue;
+          const x = lerp(r.px[i], r.px[i + 1], u), z = lerp(r.pz[i], r.pz[i + 1], u), w = Span.half(r, i, u) + N.gap, R = Math.hypot(hl, hb) + w;
+          if (C.some(c => x > c.x0 - R && x < c.x1 + R && z > c.z0 - R && z < c.z1 + R && this.dist(c, x, z) < R)) J.dks.push({ x, z, w, R, r });
+        }
+      }
+    }
+    if (!J.dks.length) return false;
+    for (let px = 0, pz = 0, py = 0, dt = .5, k = 0, on = false; J.t < G.T; k++) {
+      Ships.pose(G, 0, J.t - G.ph, o);
+      if (on) { const mv = Math.hypot(o[0] - px, o[1] - pz) + Math.abs(Math.atan2(Math.sin(o[2] - py), Math.cos(o[2] - py))) * hl; if (mv > N.hop && dt > .02) { J.t -= dt / 2; dt /= 2; continue; } if (mv < N.hop / 3) dt = Math.min(2, dt * 2); }
+      on = true; px = o[0]; pz = o[1]; py = o[2]; const sn = Math.sin(py), cs = Math.cos(py);
+      for (const d of J.dks) {
+        const x = d.x - px, z = d.z - pz; if (x * x + z * z > d.R * d.R) continue;
+        if (Math.hypot(Math.max(0, Math.abs(x * sn + z * cs) - hl), Math.max(0, Math.abs(x * cs - z * sn) - hb)) < d.w) return { x: d.x, z: d.z, r: d.r, st: 'low' };
+      }
+      J.t += dt; if (ms != null && (k & 31) === 0 && now() - t0 > ms) return null;
+    }
+    return false;
   },
   // does voyage G sail: every way over its lanes lets it through (ways), and the timetable of its harbour, made again with the trains
   // of the railway spans that open for its ships, has a place for it (Ships.final). ms as above
@@ -197,9 +227,9 @@ const Seaway = {
   // the land along the strips of a voyage in squares of 640 cells (each asked for its ways once)
   tiles(G) {
     const S = 640, seen = new Set(), out = [];
-    for (const c of this.strips(G)) for (let i = 0; i < c.xs.length; i++) {
+    for (const c of this.strips(G)) for (let i = 0, w = c.hw + G.q.L * 2.5; i < c.xs.length; i++) {   // (w: the ends of a hull swing out of the strip in a turn)
       const a = i + 1 < c.xs.length ? i + 1 : i, L = Math.hypot(c.xs[a] - c.xs[i], c.zs[a] - c.zs[i]), m = Math.max(1, Math.ceil(L / 200));
-      for (let q = 0; q <= m; q++) { const x = lerp(c.xs[i], c.xs[a], q / m), z = lerp(c.zs[i], c.zs[a], q / m); for (const [ox, oz] of [[-c.hw, -c.hw], [c.hw, -c.hw], [-c.hw, c.hw], [c.hw, c.hw]]) { const tx = Math.floor((x + ox) / S), tz = Math.floor((z + oz) / S), k = tx + ':' + tz; if (!seen.has(k)) { seen.add(k); out.push([tx * S, tz * S, tx * S + S, tz * S + S]); } } }
+      for (let q = 0; q <= m; q++) { const x = lerp(c.xs[i], c.xs[a], q / m), z = lerp(c.zs[i], c.zs[a], q / m); for (const [ox, oz] of [[-w, -w], [w, -w], [-w, w], [w, w]]) { const tx = Math.floor((x + ox) / S), tz = Math.floor((z + oz) / S), k = tx + ':' + tz; if (!seen.has(k)) { seen.add(k); out.push([tx * S, tz * S, tx * S + S, tz * S + S]); } } }
     }
     return out;
   },

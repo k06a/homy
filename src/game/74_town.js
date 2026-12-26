@@ -3,6 +3,7 @@
 // Every vehicle has its own seed that its looks and crew follow from; solid heightfields let the player jump on top and ride along.
 const TOWN_RAGE = [120, 60];
 const RD_NEAR = 300;   // a car that sets off inside the circle is made no nearer to the player (cells)
+const RD_FULL = 2;   // so many cars waiting to turn round at the end of a lane: it sends no more (Town.rdFull)
 const RD_HOURS = [.1, .06, .05, .05, .08, .18, .45, .85, 1, .8, .68, .7, .74, .74, .75, .82, .93, 1, .88, .66, .52, .42, .32, .2];
 const TOWN_VL = 34;
 const TOWN_KINDS = [['car', 2.4, 0], ['car_mini', 2, -.3], ['car_van', 1.2, 0], ['car_pickup', 1.6, .5], ['car_xl', .9, .2], ['car_tri', .35, -.4], ['car_monster', .03, .5], ['car_bus', .9, -.6], ['tractor', .5, 1], ['rider', .6, 1], ['wagon', .45, 1], ['bike', 1.1, 0], ['moto', .7, 0], ['moped', .6, -.2], ['scoot', .8, -.5], ['quad', .3, 1], ['golf', .15, 0], ['car_tow', .1, 0]];
@@ -174,12 +175,12 @@ const Town = {
   },
   spawnCar(p, sv, saved) {
     const seed = sv ? sv.seed : this.carS != null ? this.carS : Net.salt((this.R() * 4294967296) >>> 0), R = RNG(seed), dir = R.chance(.5) ? 1 : -1; if (!sv) this.carS = null;
-    const x0 = p.x + (R.chance(.5) ? -1 : 1) * (Sim.visR(8, 32) + R() * 60), x = sv ? sv.x : x0, rr = this.rural * 2 - 1, N = this.net();
+    const x0 = p.x + (R.chance(.5) ? -1 : 1) * (Sim.visR(8, 32) + R() * 60), x = sv ? sv.x : clamp(x0, this.w.T.rdx0 + 30, this.w.T.rdx1 - 30), rr = this.rural * 2 - 1, N = this.net();
     let tot = 0; for (const k of TOWN_KINDS) if (!Veh.bus(k[0]) && k[0] !== 'car_bus') tot += k[1] * (1 + k[2] * rr);
     let kind = 'car', t = R() * tot; for (const k of TOWN_KINDS) { if (k[0] === 'car_bus') continue; t -= k[1] * (1 + k[2] * rr); if (t <= 0) { kind = k[0]; break; } }
     if (sv) kind = sv.kind || kind; else if (this.force) kind = this.force; else if (!N && this.busDue()) kind = 'car_bus';
     const edge = Veh.pedal(kind), z = (edge ? TOWN_EDGE : TOWN_LANE)[dir], yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-    if (!sv && (x < this.w.T.rdx0 + 30 || x > this.w.T.rdx1 - 30)) return;
+    if (!sv && Math.abs(x - p.x) < Sim.r(RD_NEAR)) return;   // (a street that ends inside the circle sends its cars off at its end, never beside the player)
     if (!sv) {
       for (const k of this.cars) if (k.mode === 'route' ? Math.hypot(k.x - x, k.z - z) < 70 : k.dir === dir && !k.edge === !edge && Math.abs(k.x - x) < 70) return;
       if (N && Math.abs(x - N.kx) < 40) return;
@@ -683,7 +684,7 @@ const Town = {
     if ((this.rdN -= dt) <= 0) { this.rdN = Sim.E ? .5 : 1.3; this.rdTraffic(e); }
     if ((this.lotT = (this.lotT || 0) - dt) <= 0) { this.lotT = Sim.E ? .4 : 1.2; this.lots(e); this.shopCars(); }
     else if (Garage.pend) { const g = Garage.pend; Garage.cars(g[0], g[1], e, g[2], g[3], g[4]); }
-    if (this.carT <= 0) { this.carT = 1.6 + this.R() * 2; if (town && this.cars.length < Math.round((Walk.night ? 4 : 9) * (w.T.pop || 1))) this.spawnCar(e); }
+    if (this.carT <= 0) { this.carT = 1.6 + this.R() * 2; if (town && (this.cars.length < Math.round((Walk.night ? 4 : 9) * (w.T.pop || 1)) || !N && this.busDue())) this.spawnCar(e); }   // (its bus comes when it is due, whatever the roads bring)
   },
   near(x, z, y) { for (const c of this.ppl) if (Math.abs(c.x - x) < 6 && Math.abs(c.z - z) < 6 && Math.abs(c.y - y) < 6) return true; return false; },
   path(N, bi, bo) {

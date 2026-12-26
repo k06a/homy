@@ -6,7 +6,8 @@
 //   in      cars come from the road into the lanes, none jumps as it does, and they pass the house;
 //   stand   nobody stands in the street longer than STAND seconds, save at a stop of its own, parked, or behind the player;
 //   out     the decision alone: with a car coming the one in the stall waits, with the lane empty it sets off;
-//   fit     a stall between two wide cars is no stall for a third.
+//   fit     a stall between two wide cars is no stall for a third;
+//   far     a car that has to turn round where the land is not loaded does so all the same (it stood across the lane, 60 cars behind it).
 // SEED=777 another world, WHY=1 the cars that stood.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
@@ -63,5 +64,16 @@ try {
   assert(Math.abs(o.stood[0]) < .2 && Math.abs(o.stood[1]) < 5, `in its stall it faces the shop, between the lines: ${JSON.stringify(o)}`);
   assert(o.come === false && o.gone && o.far, `out of the stall only while the lane is free: ${JSON.stringify(o)}`);
   assert(o.slim && !o.wide, `a stall is taken by a car that fits it: ${JSON.stringify(o)}`);
+  const f = await page.evaluate(() => {
+    const T = G.Town, p = G.Walk.p, RD = G.dbg.ROAD; let x = 0; for (let d = 500; d < 4000 && !x; d += 50) for (const s of [1, -1]) if (!x && !T.loaded(p.x + s * d, RD.ln[0]) && !T.loaded(p.x + s * (d + 60), RD.ln[0])) x = p.x + s * d;
+    const out = []; T.cars.splice(0); for (const [k, yaw] of [[0, -1], [1, 1], [0, 0]]) {   // (facing the other way, or across, off its lane)
+      const c = T.build('car', x, 0, 0, { solo: 1, seed: 7 }); if (T.cars.indexOf(c) < 0) T.cars.push(c); const dir = k ? -1 : 1;
+      Object.assign(c, { x, z: T.lz(Object.assign(c, { dir })) + 14, yaw: yaw * Math.PI / 2, mode: 'back', v: 0, stuck: 0, rev: 0, lost: 0 }); T.place(c, 0); const x0 = c.x; let t = 0;
+      for (; t < 20 && T.cars.includes(c) && !(c.mode === 'lane' && Math.abs(c.z - T.lz(c)) < 1 && (c.x - x0) * dir > 30); t += 1 / 30) T.update(1 / 30, p);
+      out.push([+t.toFixed(1), c.mode, Math.round((c.x - x0) * dir), +(c.z - T.lz(c)).toFixed(1)]); T.cars.splice(0); }
+    return { x: x - p.x, out };
+  });
+  assert(f.x && f.out.every(q => q[0] < 15), `far: a car turned round where the land is not loaded drives on: ${JSON.stringify(f)}`);
+  console.log(`ok far: turned round ${Math.round(f.x)} cells away, on land that is not loaded: ${JSON.stringify(f.out)}`);
   console.log('ok out, fit: the lane is looked at before backing out, a stall is measured before it is taken');
 } finally { await b.close(); }
