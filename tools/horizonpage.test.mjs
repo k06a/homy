@@ -23,18 +23,21 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CODE = '01550971093c00411c700090118149088108000200000000000000009204910180';
 const SETTLED = `(()=>{ const w = G.Walk.w; window.TS = window.TS || performance.now(); return performance.now() - TS > 150000 || w.lods[3].size > 20 && !w.ltodo.length && !w.lloc.length && !w.lpend.size && !w.lready.length && !!w._idle })()`;
 const POSE = `(()=>{ const W = G.Walk, p = W.p; W.night = false; W.dayT = 400; p.pitch = -.3; return 1 })()`;
-// (still: the shadow map follows a change of the land over a few frames, so a frame is taken when two in a row agree)
+// (still: the shadow map follows a change of the land over a few frames, so a frame is taken when two in a row agree. And the whole picture is
+// taken without the law, with it and without it again: where the first and the last differ something else moved on meanwhile, the shadows of a
+// cascade that is drawn anew every so many frames, and the three are taken again. A slow machine blamed the law for it, 5178 pixels of shade)
 const MEASURE = `(()=>{ const W = G.Walk, w = W.w, rt = G.Render.rt, n = rt.w * rt.h;
   const df = (a, b, f) => { let d = 0; for (let i = 0; i < a.length; i += 4) if ((a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) && (!f || f(i >> 2))) d++; return d; };
   hzMode('full'); hzFrame(true); window.HZG = 59; for (let i = 0; i < 4 && w.hzFloor; i++) { const d = hzLine().d, q = w.lodQ(d), f = w.hzFloor(W.cam.eye[0], W.cam.eye[2], d); window.HZG = Math.min(window.HZG, f, Math.floor(f / q) * q + 1); } const hz = hzLine(), E = .006, under = i => hzSlope(i) < hz.a - E, over = i => hzSlope(i) > hz.a + E;
   const still = law => { let a = hzFrame(law); for (let t = 0; t < 10; t++) { const b = hzFrame(law); if (!df(a, b)) return b; a = b; } return a; };
   let noise = -1, fullA, fullB; for (let t = 0; t < 6; t++) { const a = hzFrame(true), c = hzFrame(true); noise = df(a, c); if (noise <= n * .002) { fullA = a; break; } }
   if (!fullA) return 'HZ ' + JSON.stringify({ noise, px: n });
-  fullB = still(false); fullA = still(true); window.T0 = []; w.lods.forEach((m, k) => { for (const [key, l] of m) T0.push([k, key, l.x0, l.z0, l.x1, l.z1, l.f ? l.m * 2 + 2 : l.y1]); }); const full = df(fullA, fullB), fullOver = df(fullA, fullB, over), ys = []; for (let i = 0; i < n; i++) if (fullA[i * 4] !== fullB[i * 4] || fullA[i * 4 + 1] !== fullB[i * 4 + 1]) ys.push([i % rt.w, Math.floor(i / rt.w), +hzSlope(i).toFixed(3), fullA[i*4], fullA[i*4+1], fullA[i*4+2], fullB[i*4], fullB[i*4+1], fullB[i*4+2]]);
+  let drift = [], fullC = null; for (let t = 0; t < 8; t++) { fullB = still(false); fullA = still(true); fullC = still(false); drift.push(df(fullB, fullC)); if (drift[t] <= n * .0002) break; }
+  window.T0 = []; w.lods.forEach((m, k) => { for (const [key, l] of m) T0.push([k, key, l.x0, l.z0, l.x1, l.z1, l.f ? l.m * 2 + 2 : l.y1]); }); const full = df(fullA, fullB), fullOver = df(fullA, fullB, over), ys = []; for (let i = 0; i < n; i++) if (fullA[i * 4] !== fullB[i * 4] || fullA[i * 4 + 1] !== fullB[i * 4 + 1]) ys.push([i % rt.w, Math.floor(i / rt.w), +hzSlope(i).toFixed(3), fullA[i*4], fullA[i*4+1], fullA[i*4+2], fullB[i*4], fullB[i*4+1], fullB[i*4+2]]);
   const res = {}; for (const law of [0, 1]) { hzMode('none'); const s = still(law); hzMode('far'); const x = still(law); res[law] = { under: df(x, s, under), over: df(x, s, over) }; }
   let low = 0; for (let i = 0; i < n; i++) if (under(i)) low++;
   hzMode('full');
-  return 'HZ ' + JSON.stringify({ px: n, low, noise, full, fullOver, ys: ys.filter((v, i) => i % 20 === 0), off: res[0], on: res[1], d: Math.round(hz.d), a: +hz.a.toFixed(5), R: Math.round(hz.R), eye: Math.round(hz.E), body: window.HZG, law: !!G.Horizon, hid: w.hid, lods: w.lods.map(m => m.size).join(','), lodC: Math.round(w.lodC) }) })()`.replace(/\n/g, ' ');
+  return 'HZ ' + JSON.stringify({ px: n, low, noise, drift, full, fullOver, ys: ys.filter((v, i) => i % 20 === 0), off: res[0], on: res[1], d: Math.round(hz.d), a: +hz.a.toFixed(5), R: Math.round(hz.R), eye: Math.round(hz.E), body: window.HZG, law: !!G.Horizon, hid: w.hid, lods: w.lods.map(m => m.size).join(','), lodC: Math.round(w.lodC) }) })()`.replace(/\n/g, ' ');
 // the plan: all the far land thrown away and made again with the law on. The tiles wholly behind the horizon are not asked for, and the
 // tiles left unmade are each hidden whole by the horizon, by their real tops (the plan knows no top before a tile is made, and takes
 // the highest thing the world can have).

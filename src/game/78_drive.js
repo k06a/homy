@@ -387,8 +387,9 @@ const Drive = {
     if (air0 > .15 && !c.air) { const k = -vy0; if (k > 10) { c.shake = Math.min(1, k / 45); Sfx.play('step', c); } c.bump = Math.max(c.bump, k / 30); }
     c.bump = Math.max(c.bump, hit / 25);
     if (!c.ghost && (Math.abs(c.y - y0) > 1e-4 || Math.abs(c.tilt - t0) > 1e-5 || Math.abs((c.bank || 0) - b0) > 1e-5) && this.buried(c, c.x, c.z, c.yaw, 1)) {
-      const y1 = c.y, t1 = c.tilt, b1 = c.bank; c.y = y0; c.tilt = t0; if (!S.lean) c.bank = b0;
-      if (this.buried(c, c.x, c.z, c.yaw, 1)) { c.y = y1; c.tilt = t1; if (!S.lean) c.bank = b1; } else { const hung = c.air > .5; c.vy = hung ? 0 : Math.min(0, c.vy); c.tw = 0; c.bw = 0; if (hung) this.slip(c, dt); }
+      // (what touched it before holds nobody up, but the springs press nobody who only touches into the blocks: on a steep bank a car sank through its side)
+      const y1 = c.y, t1 = c.tilt, b1 = c.bank, in1 = this.caught(c); c.y = y0; c.tilt = t0; if (!S.lean) c.bank = b0;
+      if (this.caught(c) || !in1 && this.buried(c, c.x, c.z, c.yaw, 1)) { c.y = y1; c.tilt = t1; if (!S.lean) c.bank = b1; } else { const hung = c.air > .5; c.vy = hung ? 0 : Math.min(0, c.vy); c.tw = 0; c.bw = 0; if (hung) this.slip(c, dt); }
     }
     if (c.veh.tl) this.lift(c, dt, c.mode === 'farm' && !c.fon);
   },
