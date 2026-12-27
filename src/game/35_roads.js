@@ -544,9 +544,11 @@ const Roads = {
       }
       return out;
     }
+    // (the cells first, the marks after: a cell that is made here asks for the roads of other places, which mark them as theirs, and a
+    // road marked before that was given a second time)
+    const C = []; for (let gz = g0z; gz <= g1z; gz++) for (let gx = g0x; gx <= g1x; gx++) C.push(this.candCell(T, N, gx, gz, noRail));
     const st = (N._cst = ((N._cst || 0) + 1) | 0);
-    for (let gz = g0z; gz <= g1z; gz++) for (let gx = g0x; gx <= g1x; gx++) {
-      const L = this.candCell(T, N, gx, gz, noRail);
+    for (const L of C) {
       for (let i = 0; i < L.length; i++) {
         const r = L[i];
         if (r._cs !== st && r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) { r._cs = st; out.push(r); }

@@ -98,9 +98,10 @@ const Air = {
       let lo = 1e9, hi = -1e9, sum = 0, n = 0, wet = 0, mt = 0;
       for (let v = V0; v <= AIR_V1 && ok; v += 47) for (let u = -AIR_UL; u <= AIR_UL; u += 68) {
         const h = T.natC(x + u * dx + v * nx, z + u * dz + v * nz); if (T.m > .25 && (T.m > .4 || ++mt > 4)) { ok = false; break; }
-        if (h < WL + 1) { wet++; continue; } if (h < lo) lo = h; if (h > hi) hi = h; sum += h; n++;
+        if (h < WL + 1) { if (++wet > 20) { ok = false; break; } continue; } if (h < lo) lo = h; if (h > hi) hi = h; sum += h; n++;
+        if (hi - lo > 48) { ok = false; break; }   // (no use to ask on: these two only grow)
       }
-      if (!ok || !n || wet > 20 || hi - lo > 48) continue;
+      if (!ok || !n) continue;
       // and at the height of its town: land that lies a storey or more under or over that level is no place for it
       if (Math.abs(sum / n - s.y) > AIR_OFF) continue;
       const y = Math.max(WL0 + 4, s.y);

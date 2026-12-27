@@ -3926,6 +3926,22 @@ Design and migration: `docs/WORLDGEN.md`.
   `src/game/35_track.js`), `Rail.cand` skips the regions whose box misses the query and a loop asks for the airports only of the regions
   its box meets (`RL_REACH_GW`). Tests: `tools/rail.mjs test` (no loop of 8 worlds × 3 sites ×
   25 regions is lost to the bound; the farthest overhang is printed against it), `tools/cone.test.mjs` (the ratchet).
+  The road of a station keeps within `RL_SRD` of the edge of its town, so `Rail.roads` makes only the railways of the regions with a town
+  that near; it made every railway whose line might pass within 1600 cells, and each of them asked for the drafts of its neighbours. Test:
+  `tools/railreach.test.mjs` (no road is lost to the bound; beside no town no railway is made).
+- **A mark on a record belongs to one question, so no other question may start while it is in use.** `Roads.cand` marked the roads it had
+  given and made the cells of the land as it came to them; a cell being made asks for other roads, their marks replaced its own, and a
+  road was given twice: a pair of roads that is one road, a junction with itself. First everything that may ask is asked, then the marks
+  begin (`Roads.cand`, `Rail.cand`). Test: `tools/railreach.test.mjs` (300 places of three fresh worlds).
+- **A question is asked in the order of its price, and no further than the answer is open.** The place of a settlement is chosen among a
+  dozen spots, 31 columns of land each, and nine spots of ten are no place: all 31 were read, and the settlements round it made, before
+  the first look at what they said. Now the spot is left at the column that settles it, the ring round it is read when the spot itself
+  will do, and the neighbours (each asks for its own) come last (`Settle.look`); an airport leaves a place at the column that is too much
+  (`Air.find`); a street of a town reads the ground of each place once and passes over a step that is too dear before it is priced
+  (`way` in `Weave.grow`). The answers are the same to the cell, so no gate is needed: the golden worlds prove it. What an early answer
+  must not skip is what a later line reads from the last column asked (the water level `WL` of a lake in the hills). The first look at
+  a fresh place reads 32 to 59 % less land for it. `tools/cone.test.mjs` keeps the old ceilings, from before the railways tied the towns
+  together, as the goal, and prints how many times over it today's generator is (2 to 5, roads up to 14).
 - **A step inside a generator costs what it changes, not the size of the whole.** After each placed lot the town plan summed its
   2D table again over up to 1700² cells and copied the whole raster; finding a door flooded the town with an array per cell. Measure
   before guessing (`node --cpu-prof`, self time under `Settle.plan`), then keep incremental structures (running counts per row, typed

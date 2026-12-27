@@ -358,6 +358,7 @@
  "rail:stand0": 450,
  "rail:stand1": 450,
  "raildrive": 104,
+ "railreach": 60,
  "railtwice": 42,
  "railwhole": 86,
  "railx:0": 300,

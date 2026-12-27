@@ -2,6 +2,8 @@
 // answer, in a fresh copy of the game (the path of a worker). For a few pinned worlds it counts the calls of the full-detail relief
 // (Terr.nat), the settlement cells looked up, the roads planned and the time, and prints where the time went (sites, look, road lines,
 // profiles, bridges, junctions, lava).
+// `goal`: the ceilings before the towns were tied together by railways (which ask for the land round every town they pass). They are what the
+// staged generator is to come back to (docs/WORLDGEN.md §1, §8); what is asked for today is printed beside them, so the debt stays in sight.
 // Also the near ring of far tiles (see below). A ratchet: the counts may not grow past tools/cone.known.json (10% over the numbers it was set from, since a world legitimately changes a
 // little with every generator rule). Each phase of the generator migration must make them smaller; `UPDATE=1 node tools/cone.test.mjs`
 // then lowers the ceilings (it never raises one). Times are printed, not gated: they differ between machines.
@@ -12,6 +14,8 @@ import { game, ROOT } from './gen/load.mjs';
 const FILE = path.join(ROOT, 'tools/cone.known.json'), known = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {}, UPD = !!process.env.UPDATE;
 const WORLDS = [{ seed: 20261129, relief: ['canyon'] }, { seed: 777, relief: ['volcano', 'canyon'] }, { seed: 4242, relief: [] }];
 const AT = [4000, 9000];   // a point well away from home (the home neighbourhood is planned with the world, not on the first look)
+const cap = v => Math.ceil(v * 1.1), low = (got, lim) => Object.assign(Object.fromEntries(Object.keys(got).map(k => [k, lim ? Math.min(lim[k], cap(got[k])) : cap(got[k])])), lim && lim.goal ? { goal: lim.goal } : {});
+const debt = (got, lim) => { if (lim && lim.goal) console.log('   times the goal: ' + Object.keys(got).filter(k => lim.goal[k]).map(k => `${k} ${(got[k] / lim.goal[k]).toFixed(1)}`).join(' · ')); };
 let bad = 0; const fail = m => { bad++; console.log('FAIL', m); }, next = {};
 const t0 = performance.now();
 for (const w of WORLDS) {
@@ -24,9 +28,8 @@ for (const w of WORLDS) {
   const key = `${w.seed}/${w.relief.join('+') || 'plain'}`, lim = known[key];   // not by gw: a new generator version must not grow the cone either
   console.log(`${key}: first look ${Math.round(ms)} ms · Terr.nat ${got.nat} · settlement cells ${got.cells} · roads ${got.roads}`);
   console.log('   ' + Object.entries(prof).sort((a, b) => b[1].ms - a[1].ms).map(([k, v]) => `${k} ${Math.round(v.ms)} ms/${v.n}`).join(' · '));
-  const cap = v => Math.ceil(v * 1.1);
   if (lim) for (const k in got) { if (got[k] > lim[k]) fail(`${key}: ${k} ${got[k]} over the ceiling ${lim[k]} (the first column's cone grew: docs/WORLDGEN.md)`); }
-  next[key] = lim ? Object.fromEntries(Object.keys(got).map(k => [k, Math.min(lim[k], cap(got[k]))])) : Object.fromEntries(Object.keys(got).map(k => [k, cap(got[k])]));
+  next[key] = low(got, lim); debt(got, lim);
   if (!lim) console.log(`   (no ceiling for ${key} yet: ${UPD ? 'set' : 'run with UPDATE=1 to set it'})`);
   else if (Object.keys(got).some(k => cap(got[k]) < lim[k])) console.log(`   smaller than the ceiling: UPDATE=1 lowers it`);
 }
@@ -46,7 +49,7 @@ for (const w of WORLDS) {
   const got = { nat: n1, cells: T._stm ? T._stm.size : 0, plans }, key = 'ring/' + spec.seed + '/' + (spec.biome || spec.relief.join('+')), lim = known[key];
   console.log(`${key}: first tile ${Math.round(ms1)} ms · Terr.nat ${n1} · ring of 205 m tiles ${Math.round(ms4)} ms · settlement cells ${got.cells} · town plans ${plans}`);
   if (lim) for (const k in got) { if (got[k] > lim[k]) fail(`${key}: ${k} ${got[k]} over the ceiling ${lim[k]} (the near ring's cone grew: docs/WORLDGEN.md)`); }
-  next[key] = lim ? Object.fromEntries(Object.keys(got).map(k => [k, Math.min(lim[k], Math.ceil(got[k] * 1.1))])) : Object.fromEntries(Object.keys(got).map(k => [k, Math.ceil(got[k] * 1.1)]));
+  next[key] = low(got, lim); debt(got, lim);
   }
 }
 // The coarse decisions (where a town, an airport, the line of a road goes) read the land without what the finer levels add to it

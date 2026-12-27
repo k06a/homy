@@ -190,15 +190,18 @@ const Weave = {
       const C = new Float64Array(NW).fill(Infinity), B = new Int32Array(NW).fill(-1), Hp = [], Hc = [];
       const push = (k, c) => { let i = Hp.length; Hp.push(k); Hc.push(c); while (i) { const u = (i - 1) >> 1; if (Hc[u] <= c) break; Hp[i] = Hp[u]; Hc[i] = Hc[u]; i = u; } Hp[i] = k; Hc[i] = c; };
       const pop = () => { const k = Hp[0], lk = Hp.pop(), lc = Hc.pop(); if (Hp.length) { let i = 0; const n = Hp.length; for (;;) { let m = 2 * i + 1; if (m >= n) break; if (m + 1 < n && Hc[m + 1] < Hc[m]) m++; if (Hc[m] >= lc) break; Hp[i] = Hp[m]; Hc[i] = Hc[m]; i = m; } Hp[i] = lk; Hc[i] = lc; } return k; };
+      // (the middle of a piece lies half way between two cells: the ground is asked for once at every such place, by its number i, j in half
+      // cells. No step costs less than its length, so one that is too dear at that price is not looked at)
+      const W2 = 2 * W, K = new Float64Array(W2 * W2), stepK = (i, j, x, z) => K[j * W2 + i] || (K[j * W2 + i] = step(x, z));
       const step = (x, z) => { const f = fit(x, z); return f > 40 || o.shun && o.shun(x, z) ? 60 : 1 + WV_WF * Math.max(0, f - 2) + (o.jit ? o.jit * hk(9, ((x | 0) * 7919 + (z | 0)) & 0xfffff) : 0); };
-      const D16 = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1], [2, 1], [1, 2], [-1, 2], [-2, 1], [-2, -1], [-1, -2], [1, -2], [2, -1]];
+      const DI = [1, 1, 0, -1, -1, -1, 0, 1, 2, 1, -1, -2, -2, -1, 1, 2], DJ = [0, 1, 1, 1, 0, -1, -1, -1, 1, 2, 2, 1, -1, -2, -2, -1], DL = DI.map((d, m) => Math.sqrt(d * d + DJ[m] * DJ[m]) * G);
       C[S0] = 0; push(S0, 0);
       while (Hp.length) {
-        const k = pop(), c = C[k]; if (k === T0) break; const i = k % W, j = (k - i) / W;
+        const c0 = Hc[0], k = pop(), c = C[k]; if (c0 > c) continue; if (k === T0) break; const i = k % W, j = (k - i) / W, x0 = cx(i), z0 = cx(j) - X + Z;   // (come to by a shorter way since: looked at already)
         if (o.stop) { const e = o.stop(cx(i), cx(j) - X + Z); if (e) { T0 = k; tx = e[0]; tz = e[1]; break; } }
-        for (const [di, dj] of D16) { const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= W || nj >= W) continue; const nx = cx(ni), nz = cx(nj) - X + Z, x0 = cx(i), z0 = cx(j) - X + Z;
+        for (let m = 0; m < 16; m++) { const ni = i + DI[m], nj = j + DJ[m]; if (ni < 0 || nj < 0 || ni >= W || nj >= W) continue; const nx = cx(ni), nz = cx(nj) - X + Z;
           if ((nx - X) ** 2 + (nz - Z) ** 2 > RW2) continue;   // (inside the town: the road meets it at R − 14, on the ground a street may stand on)
-          const L = Math.sqrt(di * di + dj * dj) * G, nc = c + L * .5 * (step((x0 + nx) / 2, (z0 + nz) / 2) + step(nx, nz)), nk = nj * W + ni;
+          const L = DL[m], nk = nj * W + ni; if (c + L >= C[nk]) continue; const nc = c + L * .5 * (stepK(i + ni, j + nj, (x0 + nx) / 2, (z0 + nz) / 2) + stepK(2 * ni, 2 * nj, nx, nz));
           if (nc < C[nk]) { C[nk] = nc; B[nk] = k; push(nk, nc); } }
       }
       const q = []; for (let k = T0; k >= 0; k = B[k]) { if (k === S0 || B[k] < 0) break; q.push(k); }

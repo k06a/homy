@@ -204,7 +204,7 @@ Today a phone gets no workers and plans everything on the main thread; paralleli
 - **Order and worker independence:** every level's chunks computed in raster order on copy A and in a shuffled order across 3 game copies
   on B give the same record hashes (extends `tools/gen.test.mjs determinism`, which checks this for columns and tiles today).
 - **Padding audit:** a guarded reader per chunk throws on a read outside the declared window.
-- **Cone budget:** the number of chunks and the time per level for the first column of several worlds stay under a ceiling (a ratchet).
+- **Cone budget:** the number of chunks and the time per level for the first column of several worlds stay under a ceiling (a ratchet; the goal is kept beside it, `tools/cone.known.json`).
 - **Invariants by property, over many seeds:** no two reservations of one level overlap; every road edge has its two ends; every town
   touches its roads; columns never float (the existing `gen.test` parts town, land, roads keep running).
 - **Seams** (`tools/seam.test.mjs`, 12 worlds: cliffs, seas, rivers, lakes, an island, canyons, volcanoes, rifts): the records of 600

@@ -254,7 +254,7 @@ const Settle = {
     const RK = this.rank(T, gx, gz);
     let kind = RK[0];
     const CEN = RK[2] >= 2 && !near;
-    const E = this.earlier(T, gx, gz);
+    let E = null;   // (the places beside it, asked for when a spot will do)
     for (; kind >= 0; kind--) for (const grow of kind === 1 ? TOWN_LAND : ST_ONE) {
       const ham = RK[1] && !kind ? 1 : 0;
       const hs = kind === 2 ? (RK[2] >= 3 ? .7 + .3 * h(1) : h(1)) : h(1);
@@ -262,26 +262,26 @@ const Settle = {
       // side of its cell lets it be
       const CR = kind === 2; if (CR && (gz === 0 || gz === -1)) R = Math.min(R, Math.floor(((gz ? ST_G - 130 : ST_G - SLOT - 150) - ST_SK - RD_RING - RD_CLS[3].w - RD_CLS[3].sk + HS_BAND - 2) / 2.12));
       if (kind === 1 && grow > 1 && (gz === 0 || gz === -1)) R = Math.min(R, Math.floor(((gz ? ST_G - 130 : ST_G - SLOT - 150) - ST_SK) / 2.12));
-      const Rs = R + ST_SK, C = [], has = {}, bd = (x, z) => E.length ? this.band(E, x, z, kind ? Math.round(R * 1.12) : this.vilR(T, gx, gz, x, z, R, ham), kind) : null;
+      const Rs = R + ST_SK, C = [], has = {}, bd = (x, z) => (E || (E = this.earlier(T, gx, gz))).length ? this.band(E, x, z, kind ? Math.round(R * 1.12) : this.vilR(T, gx, gz, x, z, R, ham), kind) : null;
       // how far from its middle the place holds the land beside the home street: a city counts its ring with the earthwork
       const Rf = Math.round(R * 1.12), Kh = CR ? Math.max(Rs, Rf + RD_RING + RD_CLS[3].w + RD_CLS[3].sk - HS_BAND) : Rs, lnk = CR && gz === -1 && Math.abs(gx - Math.floor(hx / ST_G)) <= 2;
       for (let tr = 0; tr < (CEN ? ST_CEN_TRY : ST_GEO_TRY); tr++) {
         const x = Math.round(gx * ST_G + Rs + h(2 + tr * 16) * (ST_G - 2 * Rs)); let z = Math.round(gz * ST_G + Rs + h(3 + tr * 16) * (ST_G - 2 * Rs));
         let off = 0; if (z + Kh > -130 && z - Kh < SLOT + 150) { z = gz >= 0 ? SLOT + 150 + Kh : -130 - Kh; off = gz >= 0 ? 64 : -64; }
         if (Math.hypot(x - hx, z - hz) < Rs + 260) continue;
-        let c = this.look(T, x, z, R, kind, bd(x, z));
-        if (CR && off) for (let k = 1; k <= 2 && !c && z + k * off >= gz * ST_G + Rs && z + k * off <= (gz + 1) * ST_G - Rs; k++) c = this.look(T, x, z + k * off, R, kind, bd(x, z + k * off));
-        if (c && lnk) { const z2 = Math.max(this.linkOff(Rf, c.y), gz * ST_G + Rs); if (z2 < c.z) c = this.look(T, x, z2, R, kind, bd(x, z2)) || c; }
+        let c = this.look(T, x, z, R, kind, bd);
+        if (CR && off) for (let k = 1; k <= 2 && !c && z + k * off >= gz * ST_G + Rs && z + k * off <= (gz + 1) * ST_G - Rs; k++) c = this.look(T, x, z + k * off, R, kind, bd);
+        if (c && lnk) { const z2 = Math.max(this.linkOff(Rf, c.y), gz * ST_G + Rs); if (z2 < c.z) c = this.look(T, x, z2, R, kind, bd) || c; }
         if (c) { C.push(c); has[c.t] = 1; }
         if (tr < 2) for (let k = 0; k < 2; k++) {
           const p = T.geoPull(x, z, k, R + (k ? 30 : 60), 900); if (!p || p[0] < gx * ST_G + Rs || p[0] > (gx + 1) * ST_G - Rs || p[1] < gz * ST_G + Rs || p[1] > (gz + 1) * ST_G - Rs) continue;
           if (p[1] + Kh > -130 && p[1] - Kh < SLOT + 150 || Math.hypot(p[0] - hx, p[1] - hz) < Rs + 260) continue;
-          const q = this.look(T, p[0], p[1], R, kind, bd(p[0], p[1])); if (q) { C.push(q); has[q.t] = 1; }
+          const q = this.look(T, p[0], p[1], R, kind, bd); if (q) { C.push(q); has[q.t] = 1; }
         }
         if (tr < 2) {
           let p = T.geoPull(x, z, 1, R + 10, ST_G); for (let it = 0; it < 4 && p; it++) { p = T.geoPull(p[0], p[1], 0, R + 50, ST_G); if (p) p = T.geoPull(p[0], p[1], 1, R + 10, ST_G); }
           if (p && p[0] >= X0 + Rs && p[0] <= X0 + ST_G - Rs && p[1] >= Z0 + Rs && p[1] <= Z0 + ST_G - Rs && !(p[1] + Kh > -130 && p[1] - Kh < SLOT + 150) && Math.hypot(p[0] - hx, p[1] - hz) >= Rs + 260) {
-            const q = this.look(T, p[0], p[1], R, kind, bd(p[0], p[1])); if (q) { C.push(q); has[q.t] = 1; }
+            const q = this.look(T, p[0], p[1], R, kind, bd); if (q) { C.push(q); has[q.t] = 1; }
           }
         }
       }
@@ -289,7 +289,7 @@ const Settle = {
         let cx = I.x, cz = I.z, rr = I.r; if (I.sub) for (const q of I.sub) if (q[2] > (rr === I.r ? 0 : rr)) { cx = q[0]; cz = q[1]; rr = q[2]; }
         if (rr < R * .8) continue; cx = Math.round(clamp(cx, X0 + Rs, X0 + ST_G - Rs)); cz = Math.round(clamp(cz, Z0 + Rs, Z0 + ST_G - Rs));
         if (cz + Kh > -130 && cz - Kh < SLOT + 150 || Math.hypot(cx - hx, cz - hz) < Rs + 260) continue;
-        const q = this.look(T, cx, cz, R, kind, bd(cx, cz)); if (q) { C.push(q); has[q.t] = 1; }
+        const q = this.look(T, cx, cz, R, kind, bd); if (q) { C.push(q); has[q.t] = 1; }
       }
       if (!C.length) continue;
       let tot = 0; for (const t in ST_GEO) if (has[t]) tot += ST_GEO[t];
@@ -301,38 +301,43 @@ const Settle = {
     return null;
   },
   // what the spot (x, z) offers to a settlement of radius R: { t: river | coast | lake | mount | plain, sc: how good, y: its level } or null
+  // (nine spots of ten are no place, and the land of a spot is 31 columns: so each column is asked only while the answer is open. What can
+  // no longer be level enough, too far from level, on a slope that is no mountain's, is left at once; the ring round it is asked when the
+  // spot itself will do; the places beside it (bd, a function: each asks for its own neighbours first) last of all. The answer is the same)
   look(T, x, z, R, kind, bd) {
     const v0 = T.natC(x, z); if (v0 < WL + 1.5 || T.gco < .002) return null; const gtd = T.gtd;
     const m0 = T.m, grw = T.grw, rb = T.grd < 1e8 ? T.geoDist(x, z) - grw : T.geoDist(x, z) - 25, mt = m0 > .2;
+    const lim0 = [34, 44, 56][kind], tol = ST_TOL[kind], need = ST_LVL * 20, vs = [];
     let lo = v0, hi = v0, sum = v0, n = 1, wet = 0, steep = 0, ws = 0, wl = 0, ring = 0;
-    const vs = [];
     for (let i = 1; i < 21; i++) {
       const a = i * 2.4, rr = i < 9 ? R * .55 : R, v = T.natC(x + Math.cos(a) * rr, z + Math.sin(a) * rr);
       if (T.m > .2) steep++;
-      if (v < WL + 1.5) { wet++; if (i < 9 && wet > 2 || wet > 7) return null; continue; }
-      if (v < lo) lo = v; if (v > hi) hi = v; sum += v; n++; if (vs) vs.push(v);
+      if (!mt && steep && steep + 20 - i <= 5) return null;
+      if (v < WL + 1.5) { wet++; if (i < 9 && wet > 2 || wet > 7) return null; }
+      else { if (v < lo) lo = v; if (v > hi) hi = v; sum += v; n++; let k = vs.length; vs.push(v); while (k > 0 && vs[k - 1] > v) { vs[k] = vs[k - 1]; k--; } vs[k] = v; }
+      if (hi - lo > lim0 * (mt || steep + 20 - i > 5 ? 2.4 : 1)) return null;
+      // (the most of them that lie within the tolerance of one level, and all that are still to come: too few)
+      let most = 0; for (let p = 0, q = 0; q < vs.length; q++) { while (vs[q] - vs[p] > tol * 2) p++; if (q - p + 1 > most) most = q - p + 1; }
+      if (most + 20 - i < need) return null;
     }
-    for (let i = 0; i < 10; i++) {
-      const a = i * TAU / 10 + .26, v = T.natC(x + Math.cos(a) * (R + 70), z + Math.sin(a) * (R + 70));
-      if (v < WL - .5) { if (T.sea || T.gco < 0) ws++; else wl++; } else ring += v;
-    }
-    let t = ws >= 2 ? 'coast' : rb > R + 6 && rb < R + 110 ? 'river' : wl >= 3 ? 'lake' : mt || steep > 5 ? 'mount' : 'plain', I = null;
-    {
-      I = T.isle(x, z);
-      if (I) t = 'island';
-      else if (ws >= 2 && rb > R + 6 && rb < R + 160) t = 'mouth';
-      else if (ws >= 2) {
-        const f = D => { let k = 0; for (let i = 0; i < 24; i++) { const a = i * TAU / 24; if (T.geoE(x + Math.cos(a) * D, z + Math.sin(a) * D) < 0) k++; } return k / 24; };
-        if (Math.min(f(R + 1800), f(R + 3300)) < .3) t = 'bay';
-      } else if (t === 'river' && gtd < R + 140) t = 'conf';
-    }
-    const rel = hi - lo, lim = [34, 44, 56][kind] * (t === 'mount' ? 2.4 : 1);
-    let y = Math.max(WL + 4, Math.round(sum / n));
-    const flat = y => { let lv = 0; for (const v of vs) if (Math.abs(v - y) <= ST_TOL[kind]) lv++; return lv >= ST_LVL * 20; };
-    if (vs && !flat(y)) return null;
+    const hill = mt || steep > 5, rel = hi - lo; if (rel > lim0 * (hill ? 2.4 : 1) || !hill && steep) return null;
+    // (the water a place lies over is that of the last spot of the ring: a lake up in the hills has a level of its own. So that spot is first)
+    const rv = [], ask = i => { const a = i * TAU / 10 + .26, v = rv[i] = T.natC(x + Math.cos(a) * (R + 70), z + Math.sin(a) * (R + 70)); if (v < WL - .5) { rv[i] = 0; if (T.sea || T.gco < 0) ws++; else wl++; } };
+    ask(9); const wy = WL + 4; let y = Math.max(wy, Math.round(sum / n));
+    const flat = y => { let lv = 0; for (const v of vs) if (Math.abs(v - y) <= tol) lv++; return lv >= need; };
+    if (!flat(y)) return null;
+    for (let i = 0; i < 9; i++) ask(i); for (let i = 0; i < 10; i++) ring += rv[i];
+    let t = ws >= 2 ? 'coast' : rb > R + 6 && rb < R + 110 ? 'river' : wl >= 3 ? 'lake' : hill ? 'mount' : 'plain';
+    if (t !== 'mount' && (mt || steep)) return null; const I = T.isle(x, z);
+    if (I) { if (t === 'mount' && (mt || steep || rel > lim0)) return null; t = 'island'; }
+    else if (ws >= 2 && rb > R + 6 && rb < R + 160) t = 'mouth';
+    else if (ws >= 2) {
+      const f = D => { let k = 0; for (let i = 0; i < 24; i++) { const a = i * TAU / 24; if (T.geoE(x + Math.cos(a) * D, z + Math.sin(a) * D) < 0) k++; } return k / 24; };
+      if (Math.min(f(R + 1800), f(R + 3300)) < .3) t = 'bay';
+    } else if (t === 'river' && gtd < R + 140) t = 'conf';
+    const lim = lim0 * (t === 'mount' ? 2.4 : 1); if (rel > lim) return null;
     // (within the levels the places beside it leave: judged at the level of its own land first, and at the moved one too)
-    if (bd) { if (bd[1] < Math.max(bd[0], WL + 4)) return null; const y1 = clamp(y, Math.max(bd[0], WL + 4), bd[1]); if (y1 !== y) { y = y1; if (!flat(y)) return null; } }
-    if (rel > lim || t !== 'mount' && (mt || steep)) return null;
+    const b = bd && bd(x, z); if (b) { if (b[1] < Math.max(b[0], wy)) return null; const y1 = clamp(y, Math.max(b[0], wy), b[1]); if (y1 !== y) { y = y1; if (!flat(y)) return null; } }
     const val = ring && 10 - ws - wl ? ring / (10 - ws - wl) - sum / n : 0;
     const sc = -rel / lim - wet * .06 + (t === 'river' || t === 'conf' ? 1 - Math.abs(rb - R - 40) / 80 : t === 'coast' || t === 'island' ? ws / 10 : t === 'mouth' ? 1 + ws / 10 - Math.abs(rb - R - 40) / 160 : t === 'bay' ? .8 + ws / 10 : t === 'lake' ? wl / 10 : t === 'mount' ? clamp(val / 60, -1, 1) : 0);
     return { x, z, t, sc, y, sea: ws >= 2 ? 1 : 0, isl: I ? I.id : 0 };

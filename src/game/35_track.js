@@ -48,6 +48,7 @@ const RL_CARS = 3, RL_U = 110, RL_GAP = 1.5, RL_LEN = (RL_CARS + 1) * RL_U + RL_
 // platform and towards the town, steps down to the forecourt. RL_HL: half its length · RL_HD: its depth · RL_HT: the height of its walls ·
 // RL_HW: the half width of the bed there on the hall's side (the platform, the hall, the steps and a forecourt)
 const RL_REACH = 3000;
+const RL_TR = ST_G / 2, RL_SRD = 700;   // a town lies in its cell, so no larger than this from its middle; the road of a station lies no farther than this beyond the edge of its town (the farthest of 100 regions: 370; one that would is not built, Rail.sroad)
 const RL_XR = 64;
 const RL_EDGE = 380, RL_FILL = 40;
 const RL_RMIN = 60, RL_AIR = 60;   // RL_AIR: a railway goes round an airfield this much farther out than a road does
@@ -491,13 +492,19 @@ const Rail = {
     const R = []; for (let k = V.length - 2; k >= 0; k -= 2) R.push(V[k], V[k + 1]);
     const W = Roads.clip(Roads.smooth(R), s, 0), e = { x: E[0], z: E[1], R: 14, y: q.y, kind: 1, gx: s.gx, gz: s.gz, b: s.b, name: q.name || s.name, stn: q };
     const o = Roads.mk('st' + r.key + ':' + r.st.indexOf(q), this.scls(q), W, s, e); if (o.n < 3) return q.rd = null;
+    if (!q.s.stub) for (let i = 0; i < o.n; i++) if (Math.hypot(o.px[i] - s.x, o.pz[i] - s.z) > s.R + this.srd) return q.rd = null;   // (Rail.roads looks no farther round a town)
     o.stn = q; return q.rd = o;
   },
+  srd: RL_SRD,
   // the station roads whose line may pass the rectangle (none while a railway is being made: see sroad)
   roads(T, x0, z0, x1, z1, out) {
     if (!this.ok(T) || this.mk) return out;
     const M0 = 1600, M1 = 3600, lines = [];
-    this.regs(T, x0 - M0, z0 - M0, x1 + M0, z1 + M0, lines, this.loop);
+    // (a railway is long to make and drags its neighbours in: only those with a town whose station road can come here are asked for)
+    const D = this.srd, D1 = D + RL_TR; for (let rz = Math.floor((z0 - D1) / RL_G); rz <= Math.floor((z1 + D1) / RL_G); rz++) for (let rx = Math.floor((x0 - D1) / RL_G); rx <= Math.floor((x1 + D1) / RL_G); rx++) {
+      const W = this.towns(T, rx, rz); if (!W || !W.S.some(s => s.x + s.R + D >= x0 && s.x - s.R - D <= x1 && s.z + s.R + D >= z0 && s.z - s.R - D <= z1)) continue;
+      const r = this.loop(T, rx, rz); if (r) lines.push(r);
+    }
     this.trCand(T, x0 - M1, z0 - M1, x1 + M1, z1 + M1, lines);
     for (const r of lines) for (const q of r.st) {
       const m = q.s && q.s.stub ? M1 : M0, k = this.wrap(r, q.i), qx = r.px[k], qz = r.pz[k];
@@ -524,7 +531,7 @@ const Rail = {
   // the railways of the regions around a rectangle (of: Rail.loop, or Rail.draft for whoever asks while a railway is being made)
   regs(T, x0, z0, x1, z1, out, of) {
     if (!this.ok(T)) return out;
-    for (let rz = Math.floor(z0 / RL_G) - 1; rz <= Math.floor(z1 / RL_G) + 1; rz++) for (let rx = Math.floor(x0 / RL_G) - 1; rx <= Math.floor(x1 / RL_G) + 1; rx++) {
+    const D = RL_REACH + RL_TR; for (let rz = Math.floor((z0 - D) / RL_G); rz <= Math.floor((z1 + D) / RL_G); rz++) for (let rx = Math.floor((x0 - D) / RL_G); rx <= Math.floor((x1 + D) / RL_G); rx++) {
       const W = this.towns(T, rx, rz); if (!W || W.box[0] > x1 || W.box[2] < x0 || W.box[1] > z1 || W.box[3] < z0) continue;
       const r = of.call(this, T, rx, rz); if (r && r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r);
     }
@@ -552,9 +559,9 @@ const Rail = {
       }
       return out;
     }
+    const C = []; for (let gz = g0z; gz <= g1z; gz++) for (let gx = g0x; gx <= g1x; gx++) C.push(this.candCell(T, gx, gz));   // (first the cells, then the marks: Roads.cand)
     const I = this.init(T), st = (I._cst = ((I._cst || 0) + 1) | 0);
-    for (let gz = g0z; gz <= g1z; gz++) for (let gx = g0x; gx <= g1x; gx++) {
-      const L = this.candCell(T, gx, gz);
+    for (const L of C) {
       for (let i = 0; i < L.length; i++) {
         const r = L[i];
         if (r._rcs !== st && r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) { r._rcs = st; out.push(r); }

@@ -8,6 +8,8 @@
 //   5. the traditions are what they say: a planned grid is ordered, a medina has dead ends and no order, a star has its avenues
 //   6. cost: the record of a city in well under the old plan's time. Measured as work, not by the wall clock (tools/cost.mjs: processor
 //      time in units of a gauge): the limit of 150 ms was missed on a loaded runner of the merge queue (173 ms) by a record that takes 74
+//      The record alone, with the net of roads, railways and paths round the town made before it: what the net costs whoever asks first is
+//      the matter of tools/cone.test.mjs (printed here too), and grew the figure to 270 ms while the record itself took 120
 // Anton (2026-12-02, City Bonnieux): more roads than cars, far too many streets for so small a town. Towns to the measure
 // of real small towns (WVS_GW; run with GW=<WVS_GW − 1> to see the old generator fail 7 and 8):
 //   7. asphalt (roadway and lines) is at most a quarter of the town's ground on average (it was 31 %; a small historic town is 15-25 %)
@@ -95,14 +97,14 @@ const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(v => (v - m) **
 
 {
   // ---- 3, 4, 6: the record on real land ----
-  const X = loadWorld(); let n = 0, ends = 0, short = 0, rimOff = 0; const CM = meter(); const seeds = FULL ? [20261129, 20261139, 20261200, 20261201, 20261202, 20261203, 20261204] : [20261129, 20261139, 20261201];
+  const X = loadWorld(); let n = 0, ends = 0, short = 0, rimOff = 0; const CM = meter(), NM = meter(); const seeds = FULL ? [20261129, 20261139, 20261200, 20261201, 20261202, 20261203, 20261204] : [20261129, 20261139, 20261201];
   for (const seed of seeds) {
     const { T, out } = towns(X, seed, GW, 3), { T: T2, out: out2 } = towns(X, seed, GW, 3);
     for (let i = 0; i < out.length; i++) {
-      const s = out[i], V = CM.run(() => X.Weave.make(T, s)); n++;
+      const s = out[i], V = NM.run(() => X.Weave.make(T, s)); n++;
       const V2 = X.Weave.make(T2, out2[i]), id = `${seed} ${s.gx},${s.gz} ${s.cu} k${s.kind} ${V.tr.core}+${V.tr.ext}`;
       ok(JSON.stringify(V.st) === JSON.stringify(V2.st) && V.G.D.length === V2.G.D.length && V.G.D.every((v, k) => v === V2.G.D[k]), `3: ${id}: not the same record from a fresh world`);
-      delete s.wv; const V3 = X.Weave.make(T, s); ok(JSON.stringify(V3.st) === JSON.stringify(V.st), `3: ${id}: not the same record twice`);
+      delete s.wv; const V3 = CM.run(() => X.Weave.make(T, s)); ok(JSON.stringify(V3.st) === JSON.stringify(V.st), `3: ${id}: not the same record twice`);
       ok(!JSON.stringify(V, (k, v) => v instanceof Float32Array ? 0 : v).includes('"T"'), `3: ${id}: the record holds a reference`);
       // 4: on the land and inside the town
       let wetN = 0, outN = 0;
@@ -122,6 +124,7 @@ const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(v => (v - m) **
     }
   }
   const tt = CM.ms();   // (ms of the reference machine: tools/cost.mjs)
+  console.log(`with the roads, railways and paths round it asked for the first time: ${(NM.ms() / n).toFixed(0)} ms each`);
   console.log(`records: ${n} towns on real land, ${(tt / n).toFixed(0)} ms each (${(CM.raw() / n).toFixed(0)} ms of this processor, ${CM.slow().toFixed(2)} times the reference machine) · ${ends} roads in, ${short} short of a street · ${rimOff.toFixed(0)} cells of street off the ground of their town`);
   ok(tt / n < 150, `6: a town's record takes ${(tt / n).toFixed(0)} ms (must be < 150)`);
 
