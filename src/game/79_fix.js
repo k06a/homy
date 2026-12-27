@@ -478,9 +478,10 @@ const Fix = {
     if (o.air && (F >= Y - 1 || Math.hypot(o.x - o.air[0], o.z - o.air[1]) > 2.5)) o.air = null;   // (off the top of the ladder: on the ledge)
     if (o.air) return r;
     if (F >= 0 && F < Y - 3) { o.cl = { x: o.x, z: o.z, y0: o.y, to: F, yaw: Math.atan2(-(o.nx || 0), -(o.nz || 1)) }; return 1; }   // a drop: down the ladder
-    const g = Ground.at(o.x, o.z, o.y); if (g != null) Nav.lift(o, g, dt); else o.y = Ground.road(o.x, o.z, o.y);
-    return r;
+    this.floor(o, dt); return r;
   },
+  // his feet to the floor under them
+  floor(o, dt) { const g = Ground.at(o.x, o.z, o.y); if (g != null) Nav.lift(o, g, dt); else o.y = Ground.road(o.x, o.z, o.y); },
   // up or down the ladder that stands at a ledge of his way
   ledge(o, dt) {
     const c = o.cl, v = FIX.climb * (o.hurry ? 1.5 : 1) * dt, d = c.to - o.y;
@@ -567,7 +568,7 @@ const Fix = {
     const e = o.edge; if (!e) return false;
     const dx = e[0] - o.x, dz = e[1] - o.z, d = Math.hypot(dx, dz) || 1, k = Math.min(d, FIX.run * dt); o.nx = dx / d; o.nz = dz / d; o.x += o.nx * k; o.z += o.nz * k; o.yaw = _turn(o.yaw, Math.atan2(o.nx, o.nz), dt * 8); o.gait += (1 - o.gait) * Math.min(1, dt * 9);
     const F = Ground.cell(Walk.w, Math.floor(o.x), Math.floor(o.z), Math.floor(o.y + .01) + 1, 1);
-    if (F >= 0 && F < o.y - FIX.hop) o.cl = { x: e[0], z: e[1], y0: o.y, to: F, yaw: Math.atan2(-o.nx, -o.nz) }; else { const g = Ground.at(o.x, o.z, o.y); if (g != null) Nav.lift(o, g, dt); }
+    if (F >= 0 && F < o.y - FIX.hop) o.cl = { x: e[0], z: e[1], y0: o.y, to: F, yaw: Math.atan2(-o.nx, -o.nz) }; else this.floor(o, dt);
     return true;
   },
   // where a builder stands at the back of the truck (the bed: new blocks out of it, debris into it)
