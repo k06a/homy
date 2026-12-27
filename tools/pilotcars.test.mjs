@@ -39,7 +39,12 @@ const N = way(0, 0, 0);   // my way: north along x = 0
 // ---- up a hill: one that stands on my way is on my level however high the way has climbed there; one on a bridge over it is not ----
 { const G0 = .17, P = { n: 401, rd: {}, x: new Float32Array(401), z: Float32Array.from({ length: 401 }, (_, i) => i) }; Town.hAt = (x, z) => z * G0; const W = Object.assign(P, { L: 400, at: N.at }), me = car(W, 100, 44); me.y = 17; me.route = { path: P, s: 100 };
   const up = car(way(0, 0, 0), 160, 0); up.y = 160 * G0; ok(look(me, [up]) < 44, 'one standing 60 cells up a climb is seen'); const br = car(way(0, 0, 0), 160, 0); br.y = 160 * G0 + 17; ok(look(me, [br]) > 1e8, 'one on a bridge over the climb is not in the way');
-  const lo = car(way(0, 0, 0), 160, 0); lo.y = 17 - 12; ok(look(me, [lo]) > 1e8, 'nor one on the road under it'); }
+  const lo = car(way(0, 0, 0), 160, 0); lo.y = 17 - 12; ok(look(me, [lo]) > 1e8, 'nor one on the road under it');
+  // and it costs next to nothing: every driver asks it of everybody near, in every frame. It walked the way sample by sample for each of them,
+  // and asked the ground for its height every time: a town on a hill took four times as long a frame
+  let asked = 0, read = 0; Town.hAt = (x, z) => { asked++; return z * G0; }; const Q = { ...P, z: new Proxy(P.z, { get: (o, k) => { if (k !== 'length') read++; return o[k]; } }) }; delete Q.pw; const you = { ...me, route: { path: Q, s: 100 } };
+  let on = 0; for (let f = 0; f < 60; f++) for (let i = 0; i < 40; i++) { const z = 60 + i * 5; if (Pilot.level(you, { x: 3, z, y: z * G0 }, 6)) on++; }
+  ok(on === 2400, 'everybody up and down the climb is on my level: ' + on + ' of 2400'); ok(asked < 100, 'the height of the way is asked once a place, not once a look: ' + asked); ok(read < 2400 * 100, 'a look walks the way in strides: ' + (read / 2400).toFixed(0) + ' samples a look'); }
 // ---- who may tell the driver not to look at the vehicles: the two callers that keep a schedule of their own, nobody else ----
 { const dir = new URL("../src/game/", import.meta.url), own = [];
   for (const f of fs.readdirSync(dir)) fs.readFileSync(new URL(f, dir), "utf8").split("\n").forEach(l => { if (/^\s*\/\//.test(l)) return; for (const m of l.matchAll(/(\w+) = \{[^{}]*\bcars: false[^{}]*\}/g)) own.push(f + " " + m[1]); });

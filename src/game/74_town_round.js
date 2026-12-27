@@ -117,8 +117,8 @@ Town.avClear = function (c, B, s, s1, o, go) {
   const D = Math.max(4, s1 - s), T = D / (ROUND.vp * .8), kk = ROUND.k, clr = ROUND.clr, side = Math.sign(o), lo = Math.min(side * (c.wid / 2 + 1), o + side * c.wid / 2) - (side < 0 ? ROUND.gap : 0), hi = Math.max(side * (c.wid / 2 + 1), o + side * c.wid / 2) + (side > 0 ? ROUND.gap : 0), yaw = B.at(s)[2];
   const p = Walk.p; if (p && !Walk.ride && Pilot.level(c, p, 8)) { const [a, y, off] = this.avAt(B, p.x, p.z, s + D / 2, D / 2 + 4, D / 2 + 4); if (!off && a > s - 2 && y > lo - 1 && y < hi + 1) return false; }
   for (const k of this.cars) {
-    if (k === c || k.hid || !Pilot.level(c, k, 8)) continue;
-    const reach = Math.abs(k.v) * T * kk + clr + k.len; if (Math.abs(k.x - c.x) > D + reach + 40 || Math.abs(k.z - c.z) > D + reach + 40) continue;
+    if (k === c || k.hid) continue;
+    const reach = Math.abs(k.v) * T * kk + clr + k.len; if (Math.abs(k.x - c.x) > D + reach + 40 || Math.abs(k.z - c.z) > D + reach + 40 || !Pilot.level(c, k, 8)) continue;
     const [a, y, off] = this.avAt(B, k.x, k.z, s + D / 2, D / 2 + Math.abs(k.v) * ROUND.rear + 14, D / 2 + reach), [, kb] = this.avExt(k, B.at(a)[2]);
     if (off || y + kb < lo || y - kb > hi) continue;   // not beside this stretch, or not on the side the move takes
     const still = Math.abs(k.v || 0) < .5, d = a - s;

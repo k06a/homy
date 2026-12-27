@@ -3081,6 +3081,8 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   On a climb of one in nine that is seventy cells of road: two cars on a hill forgot each other, met anew, and forgot again. `Pilot.level`
   asks for the height of the road where the other one stands, by the slope the driver's own way has, and every look at others asks it (cars ahead,
   people and animals, the meeting on a track, the room to back into). A bridge over the road and a road under it stay other levels.
+  It is asked of everybody near by every driver in every frame, so it costs next to nothing: the cheap looks (how far, which way) come first, the
+  way is walked in strides, a height is asked once a place. Its first form took a town on a hill from 230 s to over 1200 in `walls`.
   Tests: `tools/pilotcars.test.mjs` (up a hill, a bridge over, a road under), `giveway`, part 14.
 - **A car rolls back by its rear axle, and over ground that was looked at.** Whatever makes a car on its way roll back (the meeting on a
   track, a place to pass behind it, the ground ahead given to another one), the rear axle leads: pushed back by the front one a car folds

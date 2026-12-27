@@ -31,7 +31,7 @@ const ctx = vm.createContext({ console });
 vm.runInContext(VM_FAST +
   'const Anim = { t: 0 }, Town = { cars: [], stood: k => !!(k.route && k.route.at) };\n' + src('73_kin.js') 
   + '\nKin.geo = c => ({ st: 1, wb: c.len * .6, af: c.len * .3, ar: -c.len * .3 });\n' + src('74_town_meet.js') 
-  + '\nconst clamp = (v, a, b) => v < a ? a : v > b ? b : v, PILOT_CTL = {}, KICK_VEH = {}, Pilot = { arr: P => P, proj: (W, x, z, s) => { let b = s, m = 1e9; for (let i = Math.max(0, Math.round(s) - 160); i <= Math.min(W.L, s + 160); i++) { const q = W.at(i), d = Math.hypot(q[0] - x, q[1] - z); if (d < m) { m = d; b = i; } } return b; }, ' + /\n  level\(c, q, tol\) \{[\s\S]*?\n  \},/.exec(src('73_pilot.js'))[0] + ' }, ROAD_UP = .3, Ent = { reg() {} };\n' + src('74_town_draw.js') 
+  + '\nconst clamp = (v, a, b) => v < a ? a : v > b ? b : v, PILOT_CTL = {}, KICK_VEH = {}, Pilot = { arr: P => P, proj: (W, x, z, s) => { let b = s, m = 1e9; for (let i = Math.max(0, Math.round(s) - 160); i <= Math.min(W.L, s + 160); i++) { const q = W.at(i), d = Math.hypot(q[0] - x, q[1] - z); if (d < m) { m = d; b = i; } } return b; }, ' + /\n  level\(c, q, tol, far = LV_R\) \{[\s\S]*?\n  \},/.exec(src('73_pilot.js'))[0] + ' }, ROAD_UP = .3, LV_R = 176, LV_ST = 8, Walk = {}, Ent = { reg() {} };\n' + src('74_town_draw.js') 
   + '\nglobalThis.X = { Town, Anim, Kin, Pilot };', ctx);
 const { Town, Anim, Kin, Pilot } = ctx.X;
 const bad = [], ok = (c, s) => { console.log((c ? 'ok   ' : 'FAIL ') + s); if (!c) bad.push(s); };

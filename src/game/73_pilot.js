@@ -51,7 +51,7 @@ const PILOT_TIERS = [
 const PILOT_LINK = { arc: 4.5, lock: .9, margin: 1, sp: .8, cell: 2, max: 3000 };
 // The street traffic of Town: as PILOT_TR, and it has judged the other vehicles itself (Town.round spaces its cars and sends them round each
 // other; two sets of rules holding one car do not agree on who waits, so until Town.round is folded into Pilot.cars the traffic keeps to its own)
-const ROAD_UP = .3;   // the steepest a way climbs, and a little (Pilot.level)
+const ROAD_UP = .3, LV_R = 176, LV_ST = 8;   // the steepest a way climbs, and a little; how far a driver looks for others on it, and the stride of that look (Pilot.level)
 const TOWN_TR = { thr: PILOT_TR.thr, cars: false, shoo: false };
 const PILOT_TRAIT = { skill: 1, aggr: .5, care: .5, patience: .5, back: .5, courtesy: .5 };
 // the drivers by trade: a taxi driver backs up and squeezes through like nobody else; the police press on and wait for nobody; a bus driver
@@ -461,7 +461,7 @@ const Pilot = {
   cars(c, W, s, mov) {
     const N = this.pace, K = Vcls.get(c), brk = K.brk * N.cf, v = Math.abs(c.v), hl = c.len / 2, hw = (c.wid || 6) / 2 + N.cw, look = v * N.ch + v * v / (2 * brk) + N.ca;
     c.cwt = null; const near = this._nearC || (this._nearC = []); near.length = 0;
-    for (const q of Town.cars) { if (q === c || !q || q.hid || q.alt > 0 || !this.level(c, q, 6) || mov && Math.abs(q.v || 0) < .3 || Occ.linked(c, q)) continue; const dx = q.x - c.x, dz = q.z - c.z, R = look + hl + (q.len || 10) + Math.abs(q.v || 0) * 4 + 8; if (dx * dx + dz * dz < R * R) near.push(q); }
+    for (const q of Town.cars) { if (q === c || !q || q.hid || q.alt > 0 || mov && Math.abs(q.v || 0) < .3 || Occ.linked(c, q)) continue; const dx = q.x - c.x, dz = q.z - c.z, R = look + hl + (q.len || 10) + Math.abs(q.v || 0) * 4 + 8; if (dx * dx + dz * dz < R * R && this.level(c, q, 6)) near.push(q); }
     if (!near.length) return 1e9;
     const vs = Math.max(v, 3), TH = (look + c.len) / vs + N.ct, B = this._cs || (this._cs = new Float64Array(5 * 96)); let lim = 1e9;
     for (const q of near) {
@@ -485,11 +485,18 @@ const Pilot = {
   },
   // Is q on the level of the driver c: at the height of c, or at the height the way of c has over there. A way climbs: fifty cells up a
   // steep track the one it leads to is nine cells higher, and two that met there forgot one another over and over (Town.pass), while a car
-  // that stood on the way up was seen from 35 cells. (tol: cells up or down; the way is asked only for one that a road of ROAD_UP could reach)
-  level(c, q, tol) {
+  // that stood on the way up was seen from 35 cells. (tol: cells up or down; far: how far off the asker cares; the way is asked only for one that a road of ROAD_UP could reach)
+  // Every driver asks this of everybody near in every frame: the way is walked in strides of LV_ST samples,
+  // nothing is made on the way, and a height once asked is kept with the way for a while (P.lv; the ground there may still be loading)
+  level(c, q, tol, far = LV_R) {
     const d = Math.abs((q.y || 0) - c.y); if (d <= tol) return true;
-    const R = c.route, P = R && R.path; if (!P || !P.rd || d > tol + ROAD_UP * Math.hypot(q.x - c.x, q.z - c.z)) return false;
-    const j = clamp(Math.round(this.proj(this.arr(P), q.x, q.z, R.s, 160, 160)), 0, P.n - 1); return Math.abs((q.y || 0) - Town.hAt(P.x[j], P.z[j], P)) <= tol;
+    const R = c.route, P = R && R.path; if (!P || !P.rd) return false;
+    const h2 = (q.x - c.x) * (q.x - c.x) + (q.z - c.z) * (q.z - c.z), up = (d - tol) / ROAD_UP; if (h2 > far * far || h2 < up * up) return false;
+    const X = P.x, Z = P.z, a = clamp(Math.round(R.s) - far, 0, P.n - 1), b = clamp(Math.round(R.s) + far, 0, P.n - 1); let j = a, m = 1e18;
+    for (let i = a; i <= b; i += LV_ST) { const dx = X[i] - q.x, dz = Z[i] - q.z, e = dx * dx + dz * dz; if (e < m) { m = e; j = i; } }
+    const t = Walk.w ? Walk.w.tick | 0 : 0, L = P.lv && t - P.lv.t < 300 && t >= P.lv.t ? P.lv : (P.lv = { t, y: new Map() }), k = Math.round(j / LV_ST); let y = L.y.get(k);
+    if (y === undefined) { const i = Math.min(P.n - 1, k * LV_ST); L.y.set(k, y = Town.hAt(X[i], Z[i], P)); }
+    return Math.abs((q.y || 0) - y) <= tol;
   },
   // people and animals near the way (Nav.bodies, with how they move): the driver lets them go and passes only behind one that crosses,
   // never in front of it. Whoever is in the corridor of the car, or will be before its tail is past that point (and a moment more, the
@@ -499,7 +506,7 @@ const Pilot = {
   life(c, W, s, rev, skip, mov) {
     const K = Vcls.get(c), T = this.trait(c), N = this.pace, brk = K.brk * N.lf, v = Math.abs(c.v), hl = c.len / 2, hw = (c.wid || 6) / 2 + N.lw + T.courtesy, sg = rev ? -1 : 1, look = v * v / (2 * brk) + N.la;
     c.wq = null; c.lk1 = 1; let lim = 1e9; const near = this._near || (this._near = []); near.length = 0;
-    for (const e of Nav.bodies) { const q = e.o; if (e.car || q === skip || !this.level(c, q, 6) || mov && Math.hypot(q.vx || 0, q.vz || 0) < .3) continue; const dx = q.x - c.x, dz = q.z - c.z; if (dx * dx + dz * dz < (look + hl + 16) ** 2) near.push(q); }
+    for (const e of Nav.bodies) { const q = e.o; if (e.car || q === skip || mov && Math.hypot(q.vx || 0, q.vz || 0) < .3) continue; const dx = q.x - c.x, dz = q.z - c.z; if (dx * dx + dz * dz < (look + hl + 16) ** 2 && this.level(c, q, 6)) near.push(q); }
     if (!near.length) { c.hb = 0; return lim; }
     const vs = Math.max(v, 3), t2 = (c.len + 3) / vs + N.lt + T.courtesy;
     for (let e = 0; e <= look; e += 2) {

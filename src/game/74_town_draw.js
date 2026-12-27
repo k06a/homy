@@ -28,12 +28,12 @@ Object.assign(Town, {
   pass(c, P, s, dt) {
     const q0 = Pilot.arr(P).at(s), fx = Math.sin(q0[2]), fz = Math.cos(q0[2]), look = 40 + Math.abs(c.v) * 2.5 + c.len, E0 = c.enc; let k0 = null, best = 1e9;
     for (const k of this.cars) {
-      if (k === c || k.edge || k.hid || !Pilot.level(c, k, 8)) continue;
+      if (k === c || k.edge || k.hid) continue;
       const ek = E0 && E0.cars.includes(k); if (Math.cos(k.yaw - q0[2]) > (ek ? .7 : -.3)) continue;   // (one that stands across the road is still the one that c meets)
       const dx = k.x - c.x, dz = k.z - c.z, a = dx * fx + dz * fz;
       if (a <= 0 || a > look + k.len / 2 + Math.abs(k.v) * 2.5 + (ek ? 120 : 0)) continue;
       if (Math.abs(dx * fz - dz * fx) > (c.wid + k.wid) / 2 + (ek ? 24 : 10)) continue;
-      if (a < best) { best = a; k0 = k; }
+      if (a < best && Pilot.level(c, k, 8)) { best = a; k0 = k; }
     }
     c.loA = -(c.x - q0[0]) * Math.cos(q0[2]) + (c.z - q0[1]) * Math.sin(q0[2]);
     let tgt = 0; c.phold = 1e9; c.pvm = 0; const pyb0 = c.pyb; c.pyb = 0;
@@ -174,7 +174,7 @@ Object.assign(Town, {
   outFree(c) {
     const Q = this.backWay(c, 1); if (!Q) return true;
     for (const k of this.cars) {
-      if (k === c || k.still || k.mode === 'park' || !Pilot.level(c, k, 8) || Math.abs(k.x - c.x) > 160 || Math.abs(k.z - c.z) > 160) continue;
+      if (k === c || k.still || k.mode === 'park' || Math.abs(k.x - c.x) > 160 || Math.abs(k.z - c.z) > 160 || !Pilot.level(c, k, 8)) continue;
       const w = (k.wid + c.wid) / 2 + 1, near = (x, z) => Q.some(q => (q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < w * w), B = this.backWay(k);
       if (B && B.some(q => near(q[0], q[1]))) return false;   // another one is backing out there
       if (k.route && k.route.at && k.route.path.rv) continue;   // it stands in its own stall
@@ -216,12 +216,12 @@ Object.assign(Town, {
     }
     for (const k of this.cars) if (k !== c && k !== k0 && !k.edge && !(c.ywP && k.ywP && k.units.length < 2) && !(inLot && k.route && k.route.at && k.route.path.rv && !k.v)) for (const u of k.units) {
       const n = Math.max(1, Math.round(u.len / u.wid)), fx = Math.sin(u.yaw), fz = Math.cos(u.yaw);
-      if (Pilot.level(c, u, 8)) for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2; probe(u.x + fx * o, u.z + fz * o, u.wid / 2, k.mode === 'you' ? 'you' : null, k); }
+      if (Pilot.level(c, u, 8, 120)) for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2; probe(u.x + fx * o, u.z + fz * o, u.wid / 2, k.mode === 'you' ? 'you' : null, k); }
     }
-    for (const k of this.cars) if (k !== c && k.loS != null && Math.cos(k.yaw - c.yaw) < 0 && Pilot.level(c, k, 8)) { const C = this.avClaim(k); if (C) for (const q of C) probe(q[0], q[1], k.wid / 2, null); }
-    if (!this.backWay(c)) for (const k of this.cars) if (k !== c && k !== k0 && Pilot.level(c, k, 8)) { const Q = this.backWay(k); if (Q) for (const q of Q) probe(q[0], q[1], k.wid / 2, null, k); }
-    for (const e of Nav.bodies) { const q = e.o; if (e.car || q === p || !Pilot.level(c, q, 6)) continue; const w = q.no ? q : null; probe(q.x, q.z, .5, w); if (q.vx * q.vx + q.vz * q.vz > 1) probe(q.x + q.vx * .8, q.z + q.vz * .8, .5, w); }
-    if (!Walk.ride && (!this.ride || this.ride.car !== c) && Pilot.level(c, p, 8)) probe(p.x, p.z, .7, 'you');
+    for (const k of this.cars) if (k !== c && k.loS != null && Math.cos(k.yaw - c.yaw) < 0 && Pilot.level(c, k, 8, 120)) { const C = this.avClaim(k); if (C) for (const q of C) probe(q[0], q[1], k.wid / 2, null); }
+    if (!this.backWay(c)) for (const k of this.cars) if (k !== c && k !== k0 && Pilot.level(c, k, 8, 120)) { const Q = this.backWay(k); if (Q) for (const q of Q) probe(q[0], q[1], k.wid / 2, null, k); }
+    for (const e of Nav.bodies) { const q = e.o; if (e.car || q === p || !Pilot.level(c, q, 6, 120)) continue; const w = q.no ? q : null; probe(q.x, q.z, .5, w); if (q.vx * q.vx + q.vz * q.vz > 1) probe(q.x + q.vx * .8, q.z + q.vz * .8, .5, w); }
+    if (!Walk.ride && (!this.ride || this.ride.car !== c) && Pilot.level(c, p, 8, 120)) probe(p.x, p.z, .7, 'you');
     const rg = P.one ? 0 : this.roundGap(c), hd = Math.max(3 + Math.max(0, c.v) * .65, gk && rg && this.stood(gk) ? rg : 0);
     if (gap - hd < lim) lim = Math.max(0, gap - hd); else { why = null; gk = null; }
     const wd = this.wallAhead(c, dt, k => {
