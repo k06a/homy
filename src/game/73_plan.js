@@ -122,7 +122,7 @@ const Plan = {
   // the search, a slice at a time: a generator that yields every few hundred poses (Pilot.job spreads it over frames, so a driver thinking
   // never stalls the game) and returns { P, n, g, room } or null. o: arc (cells a move), lock (share of full lock), cell / nh (the grid of
   // poses: cells, headings a turn), sp (outline points), margin, max (poses looked at), hw (weight of the heuristic), rs (false: the old
-  // heuristic, no Reeds–Shepp: as in build 347), room, R, cones, tol, yt
+  // heuristic, no Reeds–Shepp: as in build 347), room, R, cones, tol, yt, not (what Pilot.man was held on here, c.mno: the first move is none of those)
   *gen(c, gx, gz, gyaw, o = {}) {
     const g = Kin.geo(c), wb = g.wb, sa = Vcls.get(c).sa * (o.lock || PLAN_LOCK), tm = Math.tan(sa), rmin = wb / tm, dk = this.discs(c, o.margin, Math.min(o.sp || 1.2, .6), PLAN_INF);   // (the outline never sparser than .6 and a little out: no corner of a wall slips in between)
     const ks = o.rs === false ? 1 : Math.max(1, wb / PLAN_WB), ARC = (o.arc || PLAN_ARC) * ks, CELL = (o.cell || 1) * ks, NH = o.nh || PLAN_H, NS = Math.max(2, Math.ceil(ARC / .8)), rs = o.rs !== false;   // (ks: a bus gets longer arcs on a coarser grid, as a car's to its size)
@@ -168,8 +168,9 @@ const Plan = {
       const i = pop(), a = N[i]; n++;
       const k0 = key(a.x, a.z, a.y); if (best.get(k0) < a.g - 1e-6) continue;
       if (RS_HYP(a.x - rgx, a.z - rgz) < tol && Math.abs(_wrap(a.y - gyaw)) < yt) { end = i; break; }
-      if (rs && (n % 6 === 1 || RS_HYP(a.x - rgx, a.z - rgz) < 2 * rmin + c.len)) { const S = shot(a); if (S) { end = i; tail = S; break; } }
+      if (rs && !(o.not && a.p < 0) && (n % 6 === 1 || RS_HYP(a.x - rgx, a.z - rgz) < 2 * rmin + c.len)) { const S = shot(a); if (S) { end = i; tail = S; break; } }
       for (let dir = 1; dir >= -1; dir -= 2) for (let e = 0; e < steers.length; e++) {
+        if (a.p < 0 && o.not && (dir === o.not.d || o.not.tab.some(q => q[0] === dir && q[1] === Math.sign(steers[e])))) continue;
         // the arc: ARC cells along it in NS steps, each pose checked
         let x = a.x, z = a.z, y = a.y, h = a.h, ok = true; const d = steers[e], td = tans[e];
         for (let q = 0; q < NS && ok; q++) { y += dir * st * td / wb; x += dir * st * Math.sin(y); z += dir * st * Math.cos(y); if (this.free(room, dk, x, z, y)) h = 0; else { const t = h && this.hits(room, dk, x, z, y); if (!t || t > h) ok = false; else h = t; } }

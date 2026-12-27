@@ -20,6 +20,7 @@
 // See docs/ARCHITECTURE.md, "Nothing is inside anything".
 const OCC_SLACK = .3;   // cells: bodies that touch do not overlap (two cars bumper to bumper, a person leaning on a car)
 const OCC_STEPS = 45;   // how many steps of time ahead a body is looked for (a count of steps, not a speed)
+const OCC_SKIN = .05;   // cells a touch may deepen in a step the physics has made (Occ.leaves)
 const Occ = {
   miss: 0, last: null, at: null, _grid: new Map(), _gPool: [], _gN: 0, _gStamp: -1,
   reset() { this.pend = []; this.miss = 0; this.last = null; this._grid.clear(); this._gN = 0; this._gStamp = -1; },
@@ -128,6 +129,19 @@ const Occ = {
     if (c.mode !== 'you') return this.inside(w, c, x, z, yaw, o);
     const sg = w.sg; w.sg = 1; try { return this.inside(w, c, x, z, yaw, o); } finally { w.sg = sg; }
   },
+  // A contact is one-sided: it holds a body from going deeper and never from coming away (the contact law of every physics engine: Signorini's
+  // condition, a contact pushes and does not pull). The outline is looked at a cell apart, so the edge of a block gets in between two points,
+  // and a quarter of a cell back one of them lies in it: the way out was "in the blocks", and the car stood there for good. With o.leave a
+  // column the body of unit u already touched where the car stands does not count at a pose where it is no deeper in the body than there: coming away from it, or sliding along it
+  // (deep: how far inside the box of the body, by its nearest side, the middle of the column lies). (ux, uz, us, uc): the unit at that pose
+  // leave: 1 from where the car stands, or the pose [x, z, yaw] it comes from (Occ.keep, once the step is made). A step already made has been
+  // judged by the physics, before the springs moved the body by a hair: such a step may be deeper by OCC_SKIN while the touch is under a cell
+  // (the slop of a contact solver, Catto 2006). Without it the two disagreed for good about one and the same hair, sixty times a second
+  leaves(c, u, X, Z, ux, uz, us, uc, hl, hw, sh, q) {
+    const deep = (x, z, s, k) => { const dx = X + .5 - x, dz = Z + .5 - z; return Math.min(hl - Math.abs(dx * s + dz * k - sh), hw - Math.abs(dx * k - dz * s)); };
+    const [x0, z0, , s0, k0] = q.length ? Drive.upose(c, u, q[0], q[1], q[2]) : Drive.upose(c, u, c.x, c.z, c.yaw), was = deep(x0, z0, s0, k0);
+    const d = deep(ux, uz, us, uc); return was > -.71 && (d < was + 1e-6 || q.length > 0 && d < 1 && d < was + OCC_SKIN);
+  },
   inside(w, c, x, z, yaw, o) {
     const fine = o && o.fine, soft = o && o.soft, sk = o && o.slack != null ? o.slack : this.slack(c);
     for (const u of c.units) {
@@ -151,7 +165,7 @@ const Occ = {
       for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
         if (i > -na && i < na && j > -nb && j < nb && (j || i % 3)) continue;
         const a = sh + hl * i / na, b = hw * j / nb, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = Math.round(uy - sl * a + rb * b);
-        const Y = Ground.hit(w, X, Z, by + sk, by + top, soft ? 2 : 0); if (Y >= 0) return this.at = [X, Y, Z];
+        const Y = Ground.hit(w, X, Z, by + sk, by + top, soft ? 2 : 0); if (Y >= 0 && !(o && o.leave && this.leaves(c, u, X, Z, ux, uz, us, uc, hl, hw, sh, o.leave))) return this.at = [X, Y, Z];
       }
     }
     return null;
@@ -357,7 +371,7 @@ const Occ = {
   keep(c, q, dt) {
     if (c.ofT > 0) c.ofT -= dt || 0;
     if (!q || c.hid || !this.guarded(c) || c.x === q[0] && c.z === q[1] && c.yaw === q[2] || !Number.isFinite(c.x + c.z + c.yaw)) return;
-    if (!this.ready(c) || !Town.loaded(q[0], q[1]) || !this.solid(c, c.x, c.z, c.yaw, { soft: 1 })) return;   // (only where all its blocks are loaded: never a land made on the spot for this question)
+    if (!this.ready(c) || !Town.loaded(q[0], q[1]) || !this.solid(c, c.x, c.z, c.yaw, { soft: 1, leave: q })) return;   // (only where all its blocks are loaded: never a land made on the spot for this question)
     const b = this.at, y = c.y, t = c.tilt; c.y = q[3]; c.tilt = q[4]; const was = this.solid(c, q[0], q[1], q[2], { soft: 1 }); c.y = y; c.tilt = t;
     if (was) { if (!(c.ofT > 0)) { c.ofT = 2; if (this.fit(c, { R: 8, turn: 0 })) c.v = 0; } return; }   // inside before this step too: out to the nearest free pose (deterministic rings; tried again every 2 s)
     c.x = q[0]; c.z = q[1]; c.yaw = q[2]; c.y = q[3]; c.tilt = q[4]; c.kt = q[5]; c.v = 0; c.hit = 1; c.wbk = b; this.held++;

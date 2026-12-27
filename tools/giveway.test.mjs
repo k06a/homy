@@ -13,7 +13,14 @@
 //  9. back    a car that rolls back along its way keeps its heading, whoever told it to back up (Town.placeRoute, not the pose of this file):
 //             the rear axle leads as soon as it rolls back. Pushed back by the front one a car folds up and turns about;
 //  10. aside  a car that has moved over and backs up to a place to pass comes back to the middle of the track as it goes: that is the ground
-//             the place was tried from. It kept to the side, forty cells along a bank nobody had looked at, and stuck there for good.
+//             the place was tried from. It kept to the side, forty cells along a bank nobody had looked at, and stuck there for good;
+//  11. near   of the two that meet on a track the one with a place at hand backs up, though the other one has a wider place two hundred
+//             cells behind it (a pickup rolled back 470 cells along a track, before a quad that stood by the end of it);
+//  12. long   and one that does have far to go gets there: the meeting is not called off on the way;
+//  13. beside a place that is not wide enough for both is one only where the other one can move over as well (it was sent to a place next to the
+//             mouth of a sunken lane, and the other one stood in the lane between its walls for half a minute, until the meeting was off);
+//             and a place just as wide as is needed is a wide one, not a half one;
+//  14. slope  nor is it on a climb, where one stands ten cells above the other (they lost one another at eight, and began anew each second).
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -24,7 +31,7 @@ const ctx = vm.createContext({ console });
 vm.runInContext(VM_FAST +
   'const Anim = { t: 0 }, Town = { cars: [], stood: k => !!(k.route && k.route.at) };\n' + src('73_kin.js') 
   + '\nKin.geo = c => ({ st: 1, wb: c.len * .6, af: c.len * .3, ar: -c.len * .3 });\n' + src('74_town_meet.js') 
-  + '\nconst clamp = (v, a, b) => v < a ? a : v > b ? b : v, PILOT_CTL = {}, KICK_VEH = {}, Pilot = { arr: P => P }, Ent = { reg() {} };\n' + src('74_town_draw.js') 
+  + '\nconst clamp = (v, a, b) => v < a ? a : v > b ? b : v, PILOT_CTL = {}, KICK_VEH = {}, Pilot = { arr: P => P, proj: (W, x, z, s) => { let b = s, m = 1e9; for (let i = Math.max(0, Math.round(s) - 160); i <= Math.min(W.L, s + 160); i++) { const q = W.at(i), d = Math.hypot(q[0] - x, q[1] - z); if (d < m) { m = d; b = i; } } return b; }, ' + /\n  level\(c, q, tol\) \{[\s\S]*?\n  \},/.exec(src('73_pilot.js'))[0] + ' }, ROAD_UP = .3, Ent = { reg() {} };\n' + src('74_town_draw.js') 
   + '\nglobalThis.X = { Town, Anim, Kin, Pilot };', ctx);
 const { Town, Anim, Kin, Pilot } = ctx.X;
 const bad = [], ok = (c, s) => { console.log((c ? 'ok   ' : 'FAIL ') + s); if (!c) bad.push(s); };
@@ -87,13 +94,30 @@ const arms = [[-130, 0], [0, -130], [130, 0], [0, 130]], turn = (i, j) => { cons
 { const P = () => way([[0, 0], [150, 0]]), q = run([car(P(), 20), car(P(), 20)], 60); ok(!q.left, 'twins: two on one spot part ' + JSON.stringify(q)); }
 { let n = 0; for (const off of [0, 3, 9]) { const first = rev => { seed = 100; const M = [[-120, 0], [0, 0], [0, 120]], a = car(lane(M, 6), 50 + off), b = car(lane(M.slice().reverse(), 6), 50); 
   Town.cars = rev ? [b, a] : [a, b]; Town.ywT = 0; Town.giveWay(0); return a.ywC ? 'b' : b.ywC ? 'a' : '-'; }; const p = first(0), q = first(1); if (p !== q || p === '-') n++; } ok(!n, 'order: the same car goes first whoever asks first'); }
-{ let n = 0, bad = 0, wide = 0; const P = { n: 900 }; Kin.rmin = c => c.len * .9;
+const PF = Town.placeFits; Town._wayFree = () => true;
+{ let n = 0, bad = 0, wide = 0; const P = { n: 900, at: s => [s, 0, Math.PI / 2] }; Kin.rmin = c => c.len * .9;
   for (const o of [9.3, 11.1, 13]) for (const len of [16, 27, 40]) for (let gap = 6; gap < 140; gap += 7) for (const v of [0, 12]) {
     const c = { len: 16, wid: 7, v: 0, route: { path: P, s: 300 } }, k = { len, wid: 11.5, v, route: { path: P, s: 500 } }, need = 11.1, E = {}, best = gap + (c.len + len) / 2;
     Town.placeFits = (x, P, sp, want, oMin) => x === c && o >= oMin - .01 ? o : null; c.lroom = 9.3;   // (only the one has a place to pull into, o wide)
     Town.passPlan(E, c, k, need, true, best, 5); if (!E.mode) continue; n++; const rest = need - E.o > .5 ? Town.loLen(k, need - E.o) : 0; if (rest) wide++;
     if (E.sp + Town.loLen(c, need) + c.len / 2 + rest + v * v / 24 > 300 + gap) bad++; }
   ok(n > 50 && wide > 10 && !bad, `track: the place to pass leaves room for both to get there: ${bad} of ${n} do not (${wide} where the other one moves over too)`); }
+{ let bad = []; const P = { n: 900, at: s => [s, 0, Math.PI / 2] }; for (const far of [60, 120, 200]) for (const at of [6, 15, 30]) for (const swap of [0, 1]) {
+    const c = { id: 'c', len: 27, wid: 12, v: 0, route: { path: P, s: 500 } }, k = { id: 'k', len: 11, wid: 4, v: 0, route: { path: P, s: 300 } }, need = 9.5, E = {}, best = 40; c.lroom = 6; k.lroom = 6;
+    Town.placeFits = (x, P, sp, want, oMin) => x === c ? sp <= 500 - far ? want : null : sp <= 300 - at && oMin <= 6 ? 6 : null;   // (the one: wide, far behind; the other: a half place close behind)
+    if (swap) Town.passPlan(E, k, c, need, true, best, 6); else Town.passPlan(E, c, k, need, true, best, 6);
+    if (!E.mode || E.pl !== k) bad.push(`${far} against ${at}: ${E.mode ? E.pl.id : 'nobody'}`); }
+  ok(!bad.length, 'near: the one with a place at hand backs up ' + bad.join('; ')); }
+{ const bad = [], W = d => ({ n: 900, at: s => [d > 0 ? s : 899 - s, 0, d * Math.PI / 2] }), A = W(1), B = W(-1), need = 10;
+  for (const len of [11, 24]) for (const wall of [200, 230, 260]) {   // (walls close to the track beyond x = wall: there nobody can move over)
+    const c = { len: 24, wid: 12, v: 0, route: { path: A, s: 250 }, lroom: 6 }, k = { len, wid: 10, v: 0, route: { path: B, s: 899 - 320 }, lroom: 6 }, E = {};
+    Town._wayFree = (x, X, Z) => X + x.len / 2 < wall || Math.abs(Z) < .1; Town.placeFits = (x, P, sp, want, oMin) => x === c && sp + 60 < wall ? Math.min(sp < 60 ? want : 6, want) >= oMin ? sp < 60 ? want : 6 : null : null;
+    Town.passPlan(E, c, k, need, true, 70, 6); if (!E.mode) { bad.push(`${len}, wall ${wall}: no place`); continue; }
+    const rest = E.sp + Town.loLen(c, E.o) + c.len * .6; if (E.o < need - .5 && rest + c.len / 2 + len + Town.loLen(k, need - E.o) * .5 > wall) bad.push(`${len}, wall ${wall}: stands at ${rest.toFixed(0)}`); }
+  Town.placeFits = PF; const tried = []; Town._wayFree = () => { tried.push(1); return true; };
+  const o = Town.placeFits({ len: 24, wid: 12 }, A, 100, 15, 6.5, 13), F = Town._wayFree; let e = 0; Town._wayFree = (x, X, Z) => Math.abs(Z) < 15.1; e = Town.placeFits({ len: 24, wid: 12 }, A, 100, 15, 6.5, 13);
+  if (o !== 15 || e !== 13) bad.push(`a place 13 wide taken for one of ${e}`);
+  ok(!bad.length, 'beside: a half place only where the other one can move over ' + bad.join('; ')); }
 { const W = (z0, d) => ({ n: 900, one: true, L: 899, at: s => [d * s + (d < 0 ? 899 : 0), z0, d * Math.PI / 2] }), A = W(0, 1), B = W(0, -1), out = [];
   Pilot.near = () => true; Town.passRoom = () => 5; Town.backLen = () => 20; Town.placeFits = (x, P, sp, want, oMin) => x.seed === 2 && sp < 320 ? want : null; Town._wayFree = () => true;
   for (const yaw of [1.65, 2.4, 3.02, .1]) { const mk = (seed, path, s, y, wid, len) => ({ seed, len, wid, v: 0, y: 0, yaw: y, mode: 'route', kt: { rx: 0, rz: 0 }, route: { path, s }, x: path.at(s)[0], z: 0 });
@@ -115,4 +139,11 @@ const arms = [[-130, 0], [0, -130], [130, 0], [0, 130]], turn = (i, j) => { cons
     for (let i = 0; i < 400 && c.enc && c.enc.back; i++) { Town.pass(c, P, c.route.s, 1 / 30); if (!c.pyb) break; c.v = -5; c.route.s += c.v / 30; if (phy) { const q = Town.loWay(c, P).at(c.route.s); c.x = q[0]; c.z = q[1]; c.yaw = q[2]; } else Town.placeRoute(c, 1 / 30); }
     const z = Math.abs(c.z); if (z > 1.5) far.push(`${e} aside, ${phy ? 'by its line' : 'on rails'}: ${z.toFixed(1)}`); }
   ok(!far.length, 'aside: a car that backs up to a place to pass comes back to the middle of the track ' + far.join('; ')); }
+{ for (const up of [0, .17]) { const P = way([[0, 0], [600, 0]], 60), B = way([[600, 0], [0, 0]], 60), out = []; P.one = B.one = true; P.rd = B.rd = {}; Town.hAt = (x, z, P) => x * up; Town.placeFits = () => null; Pilot.arr = P => ({ L: P.n - 1, at: s => { const i = Math.max(0, Math.min(P.n - 2, Math.round(s))); return [P.x[i], P.z[i], Math.atan2(P.x[i + 1] - P.x[i], P.z[i + 1] - P.z[i])]; } });
+  for (const far of [60, 150, 215]) {
+    const mk = (seed, path, s, len, wid) => { const q = Pilot.arr(path).at(s), c = { seed, len, wid, v: 0, y: 0, x: q[0], z: q[1], yaw: q[2], off: 0, dist: 0, gait: 0, veh: {}, inst: {}, mode: 'route', kt: null, route: { path, s } }; c.units = [c]; Kin.sync(c, false); return c; };
+    const c = mk(1, P, 400, 24, 10), k = mk(2, B, P.n - 1 - 440, 11, 4); Town.placeFits = (x, P, sp, want, oMin) => x === c && sp <= 400 - far ? want : null; c.lroom = k.lroom = 3; Town.cars = [c, k];
+    let t = 0, n = 0, E = null; for (; t < 90; t += 1 / 30) { Town.pass(c, P, c.route.s, 1 / 30); Town.pass(k, B, k.route.s, 1 / 30); const e = c.enc; for (const x of [c, k]) x.y = x.x * up; if (e && e.mode && e !== E) { E = e; n++; } if (E && E.mode && E.pl === c && !E.back) break; c.v = c.pyb ? -5 : 0; k.v = Math.min(5, Math.max(0, k.phold - 1)); for (const x of [c, k]) { x.route.s += x.v / 30; Town.placeRoute(x, 1 / 30); } }
+    if (t > far / 5 + 12 || c.route.s < 400 - far - 6 || n !== 1) out.push(`${far} back: ${t < 90 ? 'after ' + t.toFixed(0) + ' s at ' : 'never there, at '}${(400 - c.route.s).toFixed(0)}, ${n} meetings`); }
+  ok(!out.length, (up ? 'slope: up a climb ' : 'long: ') + 'one that backs up far gets to the place it was sent to ' + out.join('; ')); } }
 console.log(bad.length ? bad.length + ' FAILED' : 'ok'); process.exit(bad.length ? 1 : 0);

@@ -191,7 +191,7 @@ const Drive = {
     for (let i = -nb; i <= nb; i++) for (let j = -1; j <= 1; j += 2) { const a = ol * i / nb, b = ow * j, dx = o.x + os * a + oc * b - ux, dz = o.z + oc * a - os * b - uz; if (Math.abs(dx * s + dz * c) < hl && Math.abs(dx * c - dz * s) < hw) return true; }
     return false;
   },
-  buried(c, x, z, yaw, soft) { return !!Occ.solid(c, x, z, yaw, { soft, slack: DRIVE_STEP + 1 }); },
+  buried(c, x, z, yaw, soft, leave) { return !!Occ.solid(c, x, z, yaw, { soft, slack: DRIVE_STEP + 1, leave }); },   // (leave: on the way to that pose from where it stands, Occ.leaves)
   // folded into Occ (71_occ.js): arrow properties keep Pilot callers working with zero duplicate body/world scans
   _occOk: (c, x, z, yaw, air) => !Occ.solid(c, x, z, yaw, { soft: 1, slack: DRIVE_STEP + 1 }) && (air || !Drive.brink(c, x, z, yaw)),
   free: (c, x, z, yaw) => {
@@ -258,8 +258,8 @@ const Drive = {
   glide(c, ny, d, dt, b) {
     if (!c.ghost && (c.mode === 'you' || (c.buT = (c.buT || 0) - dt) <= 0) && this.buried(c, c.x, c.z, c.yaw, 1)) this.unstick(c); if (c.buT <= 0) c.buT = .25;
     const air = c.air > .05; let stuck = null;
-    const groundOk = (x, z, yaw) => !Susp.wall(c, x, z, yaw) && this.poised(c, x, z, yaw, () => !Occ.solid(c, x, z, yaw, { soft: 1, slack: DRIVE_STEP + 1 }) && !(d && this.bump(c, x, z, yaw, d < 0 ? -1 : 1)));
-    const ok = (x, z, yaw) => c.ghost && !Occ.ready(c) || (air || groundOk(x, z, yaw)) && !this.buried(c, x, z, yaw, 1) || !air && (stuck == null ? (stuck = !groundOk(c.x, c.z, c.yaw)) : stuck) && !this.buried(c, x, z, yaw);
+    const groundOk = (x, z, yaw) => !Susp.wall(c, x, z, yaw) && this.poised(c, x, z, yaw, () => !Occ.solid(c, x, z, yaw, { soft: 1, slack: DRIVE_STEP + 1, leave: 1 }) && !(d && this.bump(c, x, z, yaw, d < 0 ? -1 : 1)));
+    const ok = (x, z, yaw) => c.ghost && !Occ.ready(c) || (air || groundOk(x, z, yaw)) && !this.buried(c, x, z, yaw, 1, 1) || !air && (stuck == null ? (stuck = !groundOk(c.x, c.z, c.yaw)) : stuck) && !this.buried(c, x, z, yaw, 0, 1);
     const fx = Math.sin(ny + (b || 0)), fz = Math.cos(ny + (b || 0));
     if (d && !c.ghost) Crash.crush(c, c.x + fx * d, c.z + fz * d, ny, d < 0 ? -1 : 1);
     if (ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }

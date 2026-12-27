@@ -99,7 +99,7 @@ Object.assign(Town, {
     if (c.units && c.units.length > 1) return 0;   // (nobody backs up a trailer along a lane)
     const s = Math.sin(c.yaw), k = Math.cos(c.yaw); let r = 30;
     for (const o of this.cars) {
-      if (o === c || Math.abs(o.y - c.y) > 8) continue; const dx = o.x - c.x, dz = o.z - c.z, b = -(dx * s + dz * k), co = Math.abs(Math.cos(o.yaw - c.yaw)), si = Math.abs(Math.sin(o.yaw - c.yaw));
+      if (o === c || !Pilot.level(c, o, 8)) continue; const dx = o.x - c.x, dz = o.z - c.z, b = -(dx * s + dz * k), co = Math.abs(Math.cos(o.yaw - c.yaw)), si = Math.abs(Math.sin(o.yaw - c.yaw));
       if (b > 0 && b < 80 && Math.abs(dx * k - dz * s) < (c.wid + o.wid * co + o.len * si) / 2 + 1) r = Math.min(r, b - c.len / 2 - (c.tail || 0) - (o.len * co + o.wid * si) / 2 - (o.head || 0) - (Math.cos(o.yaw - c.yaw) > 0 && o.v > 0 ? o.v * o.v / 20 : 0));   // (one that comes on needs its way to stop)
     }
     return Math.max(0, r);

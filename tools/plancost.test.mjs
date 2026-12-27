@@ -7,6 +7,7 @@
 //  3. a search makes little: under 20 KB of objects a pose looked at (it was 150 KB: the loop ran inside the generator, unoptimised,
 //     every number of it an object, and every shot at the goal built arrays of poses to throw away);
 //  4. a search in slices (as Pilot.job runs it over frames) finds the way of the search at once, and hands out a slice every 256 poses.
+//  5. a search told that one way is held (o.not: Pilot.man ran into something there) begins the other way, and still gets to the goal.
 import assert from 'node:assert';
 import { loadPlan, run, made, SCENES, car } from './plancost.lib.mjs';
 const T = loadPlan(), { Plan, RS } = T;
@@ -51,4 +52,9 @@ for (const name of ['park', 'behind']) {
   let dig = 0; for (const p of r.value.P) dig = (dig * 31 + Math.round(p.x * 1000) * 7 + Math.round(p.z * 1000) * 13 + Math.round(p.y * 1000)) % 1000000007;
   assert.strictEqual(dig, R[name].dig, name + ': in slices another way'); assert.strictEqual(n, Math.floor((R[name].n + 1) / 256), name + ': slices');
 }
+// 5
+{ const said = [];
+  for (const name of ['open', 'round', 'park', 'behind', 'nose']) { const S = SCENES[name](), first = not => { const G = Plan.gen(S.c, S.g[0], S.g[1], S.g[2], Object.assign({ cones: S.cones, R: 40 }, S.o, { not })); let r; do r = G.next(); while (!r.done); return r.value && r.value.P[1].dir; };
+    const d = first(0); assert(d, name); for (const not of [1, -1]) { const e = first({ d: not, tab: [[not, 1]] }); assert(e == null || e === -not, `${name}: held going ${not > 0 ? 'on' : 'back'}, the plan goes that way again`); said.push(e == null ? 0 : 1); } }
+  assert(said.reduce((a, b) => a + b) >= 8, 'the other way is found: ' + said); console.log(`held one way, the plan begins the other way: ${said.reduce((a, b) => a + b)} of ${said.length} found`); }
 console.log('ok');

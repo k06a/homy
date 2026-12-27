@@ -6,6 +6,9 @@
 // 2. blocks through a car on open ground, lower than a step or two: it stands on them, where it was (no jump to the side);
 // 3. a car that hangs by its nose, its tail, its middle or a side on something 13 cells up slides off and stands on its wheels; nobody
 //    works its pedals.
+// 4. a contact is one-sided: a car whose nose has got under the cap of a toadstool backs out of it, and does not get any deeper into it
+//    (the points of the outline a cell apart had let the edge of the cap in; from then on every pose a quarter of a cell back was "in the
+//    blocks" as well, and the car stood there for good: rdend, a pickup at the end of a track).
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -58,6 +61,27 @@ try {
     down(r, 'a car hung by ' + name + ' comes down onto its wheels:'); assert.ok(r.off < 26, 'and lies near: ' + JSON.stringify(r));
     pass(`hung by ${name}: down on its wheels ${JSON.stringify(r)}`);
   }
+
+  // 4. the nose under a cap on a stalk, a pickup about the pose it was found in: backing takes it out, whatever tenth of a cell it stands at
+  const cap = await ev(`(() => { const out = []; const lay = on => { box(-3, -1, 2, 2, 12, 13, on); box(-2, -2, 0, 3, 12, 12, on); };
+    for (const yaw of [-.09, 0, .06]) for (let k = -3; k <= 6; k++) {
+      const c = G.Town.build('car_pickup', AT[0] + .5, AT[1] + .1, 0, { solo: 1, seed: 9 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); Object.assign(c, { y: AT[2], mode: 'back', dir: 1, v: 0, edge: false, empty: true, tilt: 0, bank: 0, vy: 0, sg: null }); G.Town.place(c, 0);
+      go(c, .3); lay(1); const z0 = AT[1] + .1 - k * .1; Object.assign(c, { x: AT[0] + .5, z: z0, yaw, v: 0 }); G.Kin.sync(c, false); const was = G.Drive.buried(c, c.x, c.z, c.yaw, 1);
+      if (!was) { for (let i = 0; i < 90; i++) G.Drive.phys(c, G.Pilot.pedals(c, -6, .5), 0, 1 / 30); out.push([yaw, k, +(z0 - c.z).toFixed(1), +(c.yaw - yaw).toFixed(2)]); } lay(0); gone(c); }
+    return out; })()`);
+  assert.ok(cap.length > 9, 'poses in which the outline lets the car be: ' + cap.length);
+  assert.ok(cap.every(r => r[2] > 6 && Math.abs(r[3]) < .05), 'a car backs straight out of what its nose has touched: [yaw, k, cells back, turned by] ' + JSON.stringify(cap.filter(r => !(r[2] > 6 && Math.abs(r[3]) < .05))));
+  // …and a pickup beside such a stalk with the wheel hard over, looked after as in the traffic (Occ.keep): backing or going on it gets away. The
+  // look after the step had a law of its own, and put back every frame what the physics had let go
+  const side = await ev(`(() => { const out = []; const lay = on => { box(6, 8, 2, 2, 4, 5, on); box(7, 7, 0, 3, 4, 4, on); };
+    for (const [X, Z, yaw] of [[.67, .68, .149], [.69, .3, .15], [1.43, .6, .071], [-1.45, -.04, .4548], [4.44, -1.2, -.74]]) for (const dir of [-1, 1]) for (const st of [-.9, 0, .9]) {
+      const c = G.Town.build('car_pickup', AT[0] + .5, AT[1] + .1, 0, { solo: 1, seed: 9 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); Object.assign(c, { y: AT[2], mode: 'route', dir: 1, v: 0, edge: false, empty: true, tilt: 0, bank: 0, vy: 0, sg: null }); G.Town.place(c, 0); go(c, .3); lay(1);
+      const x0 = AT[0] + X, z0 = AT[1] + Z; Object.assign(c, { x: x0, z: z0, yaw, v: 0, steer: st }); G.Kin.sync(c, false); if (!G.Drive.buried(c, c.x, c.z, c.yaw, 1)) {
+        for (let i = 0; i < 60; i++) { const q = G.Occ.pose(c); G.Drive.phys(c, G.Pilot.pedals(c, dir * 6, .5), st, 1 / 30); G.Occ.keep(c, q, 1 / 30); } out.push([X, dir, st, +Math.hypot(c.x - x0, c.z - z0).toFixed(1)]); } lay(0); gone(c); }
+    return out; })()`);
+  assert.ok(side.length > 20 && side.every(r => r[3] > 3), 'a pickup beside a stalk gets away whichever way it turns the wheel: [x, way, wheel, cells in 2 s] ' + JSON.stringify(side.filter(r => r[3] <= 3)));
+  pass(`and one beside the stalk, the wheel hard over, in ${side.length} of ${side.length}, the least ${Math.min(...side.map(r => r[3]))} cells in 2 s`);
+  pass(`a pickup with its nose under a cap backs out in ${cap.length} poses of ${cap.length}, the least ${Math.min(...cap.map(r => r[2]))} cells in 3 s`);
   assert.deepEqual(errs, [], 'no errors');
   console.log(`✅ ${ok} checks passed`);
 } finally { await browser.close(); }

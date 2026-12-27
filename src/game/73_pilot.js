@@ -51,6 +51,7 @@ const PILOT_TIERS = [
 const PILOT_LINK = { arc: 4.5, lock: .9, margin: 1, sp: .8, cell: 2, max: 3000 };
 // The street traffic of Town: as PILOT_TR, and it has judged the other vehicles itself (Town.round spaces its cars and sends them round each
 // other; two sets of rules holding one car do not agree on who waits, so until Town.round is folded into Pilot.cars the traffic keeps to its own)
+const ROAD_UP = .3;   // the steepest a way climbs, and a little (Pilot.level)
 const TOWN_TR = { thr: PILOT_TR.thr, cars: false, shoo: false };
 const PILOT_TRAIT = { skill: 1, aggr: .5, care: .5, patience: .5, back: .5, courtesy: .5 };
 // the drivers by trade: a taxi driver backs up and squeezes through like nobody else; the police press on and wait for nobody; a bus driver
@@ -207,27 +208,32 @@ const Pilot = {
   *planG(c, gx, gz, gyaw, o = {}) {
     const g = Kin.geo(c), r0x = c.x + Math.sin(c.yaw) * g.ar, r0z = c.z + Math.cos(c.yaw) * g.ar, rgx = gx + Math.sin(gyaw) * g.ar, rgz = gz + Math.cos(gyaw) * g.ar;
     const room = o.room || Plan.box(c, r0x, r0z, rgx, rgz, o), t0 = now(); let n = 0;
+    // a move that ran into something the plan had thought clear (Pilot.man, c.mno) is not planned again from the same spot: a driver who cannot
+    // go on backing goes forward first (the recovery behaviour of a mobile robot: the way it came by is open). The search saw the car
+    // touch, let it slide along at the least margin, and gave the same move into the same stalk again and again. Held the other way as well,
+    // it tries that way back with another turn of the wheel: what was held at this spot stays ruled out (a tabu list, Glover 1989)
+    const hb = c.mno, not = hb && Math.hypot(c.x - hb.x, c.z - hb.z) < 1.5 ? hb : null; if (!not) c.mno = null;
     let K = null;
     // no room to turn at all (a bus nose first in a blind alley a little wider than it is): back out the way it came first, as a driver does,
     // then (a short search from there) on to the goal; without that second part the way back alone, and the next plan starts where it ends.
     // (Before the tiers: in such an alley their searches only spend their whole budget, half a minute of a bus driver thinking)
-    if (o.shuffle !== false && !o.tiers) { const B = Plan.back(c, room);
+    if (o.shuffle !== false && !o.tiers && !not) { const B = Plan.back(c, room);
       if (B) { const e = B.P[B.P.length - 1], S = yield* Plan.gen(c, gx, gz, gyaw, Object.assign({}, o, PILOT_LINK, { room, from: e })); n += Plan.last.n;
         return this.mk(c, Plan.moves(c, S ? { P: B.P.concat(S.P.slice(1)), g: B.g } : B), n, o, S ? 'back+link' : 'back', t0, room); } }
     for (const t of o.tiers || PILOT_TIERS) {
       if (t.k === 'shuffle') { if (o.shuffle === false || K) continue;
         // the K-turn for the heading, then (a short search from where it ends) on to the goal itself; without the second part the K-turn
         // alone is kept for the end, when nothing finer finds a way either (the driver steers on from there)
-        K = Plan.shuffle(c, gyaw, { room, cones: o.cones }); if (!K) continue;
+        K = Plan.shuffle(c, gyaw, { room, cones: o.cones }); if (!K || not && K.P[1] && K.P[1].dir === not.d) { K = null; continue; }
         const e = K.P[K.P.length - 1], S = yield* Plan.gen(c, gx, gz, gyaw, Object.assign({}, o, PILOT_LINK, { room, from: e })); n += Plan.last.n;
         if (S) return this.mk(c, Plan.moves(c, { P: K.P.concat(S.P.slice(1)), g: K.g }), n, o, 'shuffle+link', t0, room);
         continue;
       }
-      const S = yield* Plan.gen(c, gx, gz, gyaw, Object.assign({}, o, t, { room })); n += Plan.last.n; if (S) return this.mk(c, Plan.moves(c, S), n, o, t.k || 'plan', t0, room);
+      const S = yield* Plan.gen(c, gx, gz, gyaw, Object.assign({}, o, t, { room, not })); n += Plan.last.n; if (S) return this.mk(c, Plan.moves(c, S), n, o, t.k || 'plan', t0, room);
     }
-    if (o.shuffle !== false && !K) K = Plan.shuffle(c, gyaw, { room, cones: o.cones });
+    if (o.shuffle !== false && !K && !not) K = Plan.shuffle(c, gyaw, { room, cones: o.cones });
     if (K) return this.mk(c, Plan.moves(c, K), n, o, 'shuffle', t0, room);
-    return null;
+    c.mno = null; return null;   // (nothing the other way either: the next look is free again)
   },
   mk(c, moves, n, o, how, t0, room) { return { moves, i: 0, s: null, hold: 0, n, how, ms: now() - t0, v: (o && o.v || 8) * (.7 + this.trait(c).back * .6), room, dk: Plan.discs(c, .5, .4, PLAN_INF) }; },   // (room, dk: the blocks as the plan saw them, the body a little bigger than it is: see manIn)
   // a manoeuvre worked out over a few frames: J.step(ms) works on it for at most ms milliseconds and returns undefined while it is not done,
@@ -235,6 +241,12 @@ const Pilot = {
   job(c, gx, gz, gyaw, o) {
     const G = this.planG(c, gx, gz, gyaw, o); let done = false, val;
     return { step(ms) { if (done) return val; const t = now() + ms; for (;;) { const r = G.next(); if (r.done) { done = true; return (val = r.value); } if (now() > t) return undefined; } } };
+  },
+  // a push that got nowhere is remembered with the spot it was tried on (c.mno: the direction, the side the wheels were turned to): the next
+  // plan made within a cell and a half of it begins with another move (planG, Plan.gen `not`)
+  heldOn(c, d) {
+    let B = c.mno; if (!B || Math.hypot(c.x - B.x, c.z - B.z) >= 1.5) B = c.mno = { x: c.x, z: c.z, d, tab: [] };
+    B.d = d; B.tab.push([d, Math.abs(c.steer || 0) < .2 ? 0 : -Math.sign(c.steer)]);   // (the stick and the angle of the wheels have opposite signs, track)
   },
   // one step of a manoeuvre: each move at a walking pace, braking to a stop at its end; standing, the wheels are turned for the next move
   // before the car rolls (as a driver turns the wheel at the cusp). Returns true once the last move is done
@@ -250,7 +262,7 @@ const Pilot = {
     const rem = m.dir > 0 ? L - M.s : M.s;
     // no way on along the move: something the plan did not know of holds the car (a rail, a kerb post, a car that came since), or somebody
     // stands on it for good. The manoeuvre is given up (M.no) for the caller to look again from where the car stands
-    if (M.at == null || Math.abs(M.s - M.at) > .3 || M.on !== M.i || rem < .3) { M.at = M.s; M.on = M.i; M.idle = 0; } else if (!(M.hold > 0) && (M.idle += dt) > (M.go ? MAN_NO.push : MAN_NO.wait)) { M.no = 1; return true; }
+    if (M.at == null || Math.abs(M.s - M.at) > .3 || M.on !== M.i || rem < .3) { M.at = M.s; M.on = M.i; M.idle = 0; } else if (!(M.hold > 0) && (M.idle += dt) > (M.go ? MAN_NO.push : MAN_NO.wait)) { M.no = 1; if (M.go) this.heldOn(c, m.dir); return true; }
     if (M.hold > 0) M.hold -= dt;
     let vt = M.hold > 0 || rem < .3 ? 0 : m.dir * Math.min(M.v, Math.sqrt(2 * K.brk * .3 * Math.max(0, rem - .2)) + .6);
     // somebody steps into the move, or a vehicle on the move will be in its way: wait for them (the move goes on where it was)
@@ -449,7 +461,7 @@ const Pilot = {
   cars(c, W, s, mov) {
     const N = this.pace, K = Vcls.get(c), brk = K.brk * N.cf, v = Math.abs(c.v), hl = c.len / 2, hw = (c.wid || 6) / 2 + N.cw, look = v * N.ch + v * v / (2 * brk) + N.ca;
     c.cwt = null; const near = this._nearC || (this._nearC = []); near.length = 0;
-    for (const q of Town.cars) { if (q === c || !q || q.hid || q.alt > 0 || Math.abs((q.y || 0) - c.y) > 6 || mov && Math.abs(q.v || 0) < .3 || Occ.linked(c, q)) continue; const dx = q.x - c.x, dz = q.z - c.z, R = look + hl + (q.len || 10) + Math.abs(q.v || 0) * 4 + 8; if (dx * dx + dz * dz < R * R) near.push(q); }
+    for (const q of Town.cars) { if (q === c || !q || q.hid || q.alt > 0 || !this.level(c, q, 6) || mov && Math.abs(q.v || 0) < .3 || Occ.linked(c, q)) continue; const dx = q.x - c.x, dz = q.z - c.z, R = look + hl + (q.len || 10) + Math.abs(q.v || 0) * 4 + 8; if (dx * dx + dz * dz < R * R) near.push(q); }
     if (!near.length) return 1e9;
     const vs = Math.max(v, 3), TH = (look + c.len) / vs + N.ct, B = this._cs || (this._cs = new Float64Array(5 * 96)); let lim = 1e9;
     for (const q of near) {
@@ -471,6 +483,14 @@ const Pilot = {
     }
     return lim;
   },
+  // Is q on the level of the driver c: at the height of c, or at the height the way of c has over there. A way climbs: fifty cells up a
+  // steep track the one it leads to is nine cells higher, and two that met there forgot one another over and over (Town.pass), while a car
+  // that stood on the way up was seen from 35 cells. (tol: cells up or down; the way is asked only for one that a road of ROAD_UP could reach)
+  level(c, q, tol) {
+    const d = Math.abs((q.y || 0) - c.y); if (d <= tol) return true;
+    const R = c.route, P = R && R.path; if (!P || !P.rd || d > tol + ROAD_UP * Math.hypot(q.x - c.x, q.z - c.z)) return false;
+    const j = clamp(Math.round(this.proj(this.arr(P), q.x, q.z, R.s, 160, 160)), 0, P.n - 1); return Math.abs((q.y || 0) - Town.hAt(P.x[j], P.z[j], P)) <= tol;
+  },
   // people and animals near the way (Nav.bodies, with how they move): the driver lets them go and passes only behind one that crosses,
   // never in front of it. Whoever is in the corridor of the car, or will be before its tail is past that point (and a moment more, the
   // more courteous the driver the longer), makes it stop short of them; one walking away from the way frees it as soon as it is out.
@@ -479,7 +499,7 @@ const Pilot = {
   life(c, W, s, rev, skip, mov) {
     const K = Vcls.get(c), T = this.trait(c), N = this.pace, brk = K.brk * N.lf, v = Math.abs(c.v), hl = c.len / 2, hw = (c.wid || 6) / 2 + N.lw + T.courtesy, sg = rev ? -1 : 1, look = v * v / (2 * brk) + N.la;
     c.wq = null; c.lk1 = 1; let lim = 1e9; const near = this._near || (this._near = []); near.length = 0;
-    for (const e of Nav.bodies) { const q = e.o; if (e.car || q === skip || Math.abs(q.y - c.y) > 6 || mov && Math.hypot(q.vx || 0, q.vz || 0) < .3) continue; const dx = q.x - c.x, dz = q.z - c.z; if (dx * dx + dz * dz < (look + hl + 16) ** 2) near.push(q); }
+    for (const e of Nav.bodies) { const q = e.o; if (e.car || q === skip || !this.level(c, q, 6) || mov && Math.hypot(q.vx || 0, q.vz || 0) < .3) continue; const dx = q.x - c.x, dz = q.z - c.z; if (dx * dx + dz * dz < (look + hl + 16) ** 2) near.push(q); }
     if (!near.length) { c.hb = 0; return lim; }
     const vs = Math.max(v, 3), t2 = (c.len + 3) / vs + N.lt + T.courtesy;
     for (let e = 0; e <= look; e += 2) {

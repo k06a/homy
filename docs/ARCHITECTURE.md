@@ -1775,6 +1775,18 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
   at all, steered on without a plan and shoved the van in front out of its place. Now a start in contact is a start: along the way
   out no more points of the outline may stand in something than a step before (the rule the follower has, `Pilot.manIn`), and from
   the first clear pose on every pose is clear. Tests: `tools/plancost.test.mjs` (scene `nose`), `tools/escape.test.mjs` (`boxed6`).
+- **A contact pushes one way only.** What touches a car keeps it from going deeper and never from coming away (the condition of Signorini, the
+  one every contact solver holds). A car whose bonnet had come under the cap of a giant toadstool could not leave it: every pose near by
+  still touched, so every step was refused, backwards as well. `Occ.leaves` tells the two apart by the depth of the touch before and after
+  the step, and everybody who judges a step asks it: the physics (`Drive.glide`), the ground under the wheels (`Drive.buried`) and the
+  look after the step (`Occ.keep`), which allows `OCC_SKIN` more, as the springs move the body by a hair in between. When the physics alone
+  knew it, the look after the step put the car back sixty times a second. Test: `tools/ledge.test.mjs`, scene 4 (a cap on a stalk, a stalk
+  beside a car with its wheels hard over, 23 and 24 poses).
+- **What got nowhere is not tried again from the same spot.** A driver who had pushed for two seconds against something the plan did not know
+  gave the manoeuvre up, planned anew from the same place with the same room, and got the same first move, for minutes. The spot keeps the
+  moves it refused (`Pilot.heldOn`, `c.mno`: direction and side of the wheels) and the next plan begins with another one (`Plan.gen`, `not`); it is
+  the tabu list of Glover (1989). When nothing else is found the list is dropped. Tests: `tools/plancost.test.mjs` (held one way),
+  `tools/pilotcars.test.mjs` (the move remembered; none for a driver who only waited).
 - **A driver's look-ahead measures the way from the height of the way, not from its own.** `Town.wallAhead` takes every cell of the
   way ahead against the way's height there (`Town.hAt` on the path), the same for every kind and length of vehicle: measured from the
   middle of a 40-cell lorry on a deck climbing at 1/9, its own road 20 cells ahead was a "wall" and it stood two minutes at the viaduct
@@ -3058,6 +3070,18 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   `tools/rdend.test.mjs` (two in a row).
   A meeting is one thing of both drivers: it holds until they are past each other, whichever way one of them stands meanwhile
   (across the road, pushed aside). Test: `giveway`, part 8.
+- **Who makes room is told by one measure, and a meeting gets the time its way takes.** The cost of a place is the way to it, twice over
+  when it is backed, and `PASS_HALF` cells more when it is not wide enough for both and the other one moves over as well. A place wide
+  enough used to beat every other one however far it was: a pickup was sent 211 cells back along a track before a quad that had a
+  place eighty cells behind it. And the meeting was called off after 40 s whatever had been agreed; now it is `PASS_T` and the time of the way
+  on top (`E.lim`). A place not wide enough for both is one only where the other one can move over too (`Town.besideFits`): next to the
+  mouth of a sunken lane there was a place for the one, and the other one stood between its walls until the meeting was off.
+  Tests: `giveway`, parts 11 to 13, `tools/escape.test.mjs` (`meetlane`, `meetbay`).
+- **On one level means on one way, not at one height.** Drivers left out of account everybody more than eight cells above or below them.
+  On a climb of one in nine that is seventy cells of road: two cars on a hill forgot each other, met anew, and forgot again. `Pilot.level`
+  asks for the height of the road where the other one stands, by the slope the driver's own way has, and every look at others asks it (cars ahead,
+  people and animals, the meeting on a track, the room to back into). A bridge over the road and a road under it stay other levels.
+  Tests: `tools/pilotcars.test.mjs` (up a hill, a bridge over, a road under), `giveway`, part 14.
 - **A car rolls back by its rear axle, and over ground that was looked at.** Whatever makes a car on its way roll back (the meeting on a
   track, a place to pass behind it, the ground ahead given to another one), the rear axle leads: pushed back by the front one a car folds
   up and turns about, as a trailer does. Only one of the reasons was asked for by name, so a car that backed up for another reason came

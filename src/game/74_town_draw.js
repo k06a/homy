@@ -1,6 +1,8 @@
 // ---------- route driving, single-track passing, drawing, tapping and session persistence ----------
 // Extends Town (74_town.js, 74_town_spawn.js) with single-track passing (pass), route stepping (stepRoute, placeRoute),
 // body/crew/line drawing (mat, draw, ghost, drawLines), picking/tapping, and Ent('cars').
+// a meeting on a track of one lane (Town.pass): the seconds it is given beside the way to the place, and what a place not wide enough for both costs, in cells of way
+const PASS_T = 40, PASS_HALF = 24;
 Object.assign(Town, {
   pidN: 0,
   loCtl: { ...PILOT_CTL, pp: .7, st: .7 },
@@ -26,7 +28,7 @@ Object.assign(Town, {
   pass(c, P, s, dt) {
     const q0 = Pilot.arr(P).at(s), fx = Math.sin(q0[2]), fz = Math.cos(q0[2]), look = 40 + Math.abs(c.v) * 2.5 + c.len, E0 = c.enc; let k0 = null, best = 1e9;
     for (const k of this.cars) {
-      if (k === c || k.edge || k.hid || Math.abs(k.y - c.y) > 8) continue;
+      if (k === c || k.edge || k.hid || !Pilot.level(c, k, 8)) continue;
       const ek = E0 && E0.cars.includes(k); if (Math.cos(k.yaw - q0[2]) > (ek ? .7 : -.3)) continue;   // (one that stands across the road is still the one that c meets)
       const dx = k.x - c.x, dz = k.z - c.z, a = dx * fx + dz * fz;
       if (a <= 0 || a > look + k.len / 2 + Math.abs(k.v) * 2.5 + (ek ? 120 : 0)) continue;
@@ -74,7 +76,7 @@ Object.assign(Town, {
           if (!E.over) c.phold = Math.max(0, gap0 - Math.max(0, E.sp + Lp + pl.len * .6 - ps) - rest - 4);
           tgt = Math.min(c.lroom, Math.max(0, need - E.o));
         }
-        if (E.t > 40) { c.enc = null; if (ko) k0.enc = null; }
+        if (E.t > (E.lim || PASS_T)) { c.enc = null; if (ko) k0.enc = null; }
       }
     }
     const yb = c.pyb === 1 || c.pyb === 2 ? c.enc && c.enc.mode && c.enc.pl === c && c.enc.back ? 2 : 1 : 0, re = c.loS == null || yb !== (c.loB | 0) || Math.abs(c.loA - this.loOf(c, s)) > 4;
@@ -86,27 +88,45 @@ Object.assign(Town, {
     if (kq > 1e-4 && s < c.loS + c.loL) { const vm = Math.max(5, Math.sqrt(6 / kq)); c.pvm = c.pvm ? Math.min(c.pvm, vm) : vm; }
     return c.lo;
   },
+  // which of the two makes room, and where. One measure for both: the way to the place, twice over when it is backed, and a little (PASS_HALF)
+  // when the place is not wide enough for both and the other one moves over as well. A place wide enough used to beat any other however far
+  // it was: a pickup was sent 211 cells back along a track before a quad that had a place eighty cells behind it
   passPlan(E, c, k0, need, ko, best, other) {
     let win = null;
-    for (const full of [1, 0]) for (const x of win ? [] : ko ? [c, k0] : [c]) {
+    for (const x of ko ? [c, k0] : [c]) {
       const y = x === c ? k0 : c, oth = x === c ? other : c.lroom || 0, R = x.route, P = R.path, s = R.s;
-      const ahead = best - (c.len + k0.len) / 2 - y.v * y.v / 24 - 6, oMin = full ? need : Math.max(need / 2, need - oth), Lx = this.loLen(x, need);
+      const ahead = best - (c.len + k0.len) / 2 - y.v * y.v / 24 - 6, oMin = Math.max(need / 2, need - oth), Lx = this.loLen(x, need);
       const gap = ahead - Lx - x.len / 2, fwd = Math.min(gap, P.n - 40 - s), back = Math.min(220, s - 6), cand = [];
       for (let d = 0; d <= fwd; d += 3) cand.push([s + d, d]);
       for (let d = 3; d <= back; d += 3) cand.push([s - d, d * 2 + 12]);
       cand.sort((p, q) => p[1] - q[1]);
-      for (const [sp, cost] of cand) {
-        if (win && cost >= win.cost) break;
-        const o = this.placeFits(x, P, sp, need + 2, oMin);
-        if (o == null || sp - s > gap - (need - o > .5 ? this.loLen(y, need - o) : 0)) continue;   // (short of the other one, back as well as forward; and where the place is not wide enough for both the other one needs its length to move over)
-        win = { x, sp, o, cost, back: sp < s - .5 }; break;
+      for (const [sp, way] of cand) {
+        if (win && way >= win.cost) break;
+        const o = this.placeFits(x, P, sp, need + 2, win && way + PASS_HALF >= win.cost ? need : oMin, need); if (o == null) continue;
+        const cost = way + (o < need - .01 ? PASS_HALF : 0);
+        if (win && cost >= win.cost || sp - s > gap - (need - o > .5 ? this.loLen(y, need - o) : 0)) continue;   // (short of the other one, back as well as forward; and where the place is not wide enough for both the other one needs its length to move over)
+        if (o < need - .5 && !this.besideFits(y, Pilot.arr(P).at(sp + this.loLen(x, o) + x.len * .6), x.len, need - o)) continue;
+        win = { x, sp, o, cost, back: sp < s - .5, far: Math.abs(sp - s) };
       }
     }
     if (!win) { E.wait = 1.5; return; }
-    E.mode = 1; E.pl = win.x; E.sp = win.sp; E.o = win.o; E.back = win.back; E.over = false; E.t = 0;
+    E.mode = 1; E.pl = win.x; E.sp = win.sp; E.o = win.o; E.back = win.back; E.over = false; E.t = 0; E.lim = PASS_T + win.far / 4;   // (the time the meeting is given: that of the way to the place on top. Forty seconds for all called it off thirty cells before the place, and it began anew)
   },
-  placeFits(x, P, sp, want, oMin) {
-    const W = Pilot.arr(P), os = [want, (want + oMin) / 2, oMin, want * .85, want * .7, want * .55].filter(o => o >= oMin - .01).sort((p, q) => q - p);
+  // may y move over by d beside a car of length l that stands at q (its place is not wide enough for both)? The run-in, which ends where
+  // the two meet, and the way along it: next to the mouth of a sunken lane there is a place for the one and none for the other
+  besideFits(y, q, l, d) {
+    const R = y.route; if (!R || !R.path) return true;   // (the player: nobody knows the way they take)
+    const W = Pilot.arr(R.path), Ly = this.loLen(y, d), s0 = Pilot.proj(W, q[0], q[1], R.s, 40, 400) - (l + y.len) / 2;
+    for (let a = -Ly; a <= l + y.len; a += 3) {
+      const i = a < 0, p = W.at(Math.max(0, s0 + a)), e = i ? this.loAt(0, d, a + Ly, Ly) : d, h = p[2] - (i ? Math.atan(this.loSl(0, d, a + Ly, Ly)) : 0), m = e + Math.min(1.2, e);
+      if (s0 + a > R.s && !this._wayFree(y, p[0] - Math.cos(p[2]) * m, p[1] + Math.sin(p[2]) * m, h)) return false;
+    }
+    return true;
+  },
+  // how far x can move over at the place that begins at sp: at most want, at least oMin, null: not even that. just: the width that is
+  // enough for both, tried by name (a place just that wide was found a finger narrower and counted as a half one)
+  placeFits(x, P, sp, want, oMin, just) {
+    const W = Pilot.arr(P), os = [want, just || want, (want + oMin) / 2, oMin, want * .85, want * .7, want * .55].filter(o => o >= oMin - .01).sort((p, q) => q - p);
     for (const o of os) {
       const Lc = this.loLen(x, o), Lb = this.loLen(x, o); let ok = true;
       for (let a = 0, h = x.len * .6; a <= Lc + h + Lb && ok; a += 1.5) {
@@ -154,7 +174,7 @@ Object.assign(Town, {
   outFree(c) {
     const Q = this.backWay(c, 1); if (!Q) return true;
     for (const k of this.cars) {
-      if (k === c || k.still || k.mode === 'park' || Math.abs(k.y - c.y) > 8 || Math.abs(k.x - c.x) > 160 || Math.abs(k.z - c.z) > 160) continue;
+      if (k === c || k.still || k.mode === 'park' || !Pilot.level(c, k, 8) || Math.abs(k.x - c.x) > 160 || Math.abs(k.z - c.z) > 160) continue;
       const w = (k.wid + c.wid) / 2 + 1, near = (x, z) => Q.some(q => (q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < w * w), B = this.backWay(k);
       if (B && B.some(q => near(q[0], q[1]))) return false;   // another one is backing out there
       if (k.route && k.route.at && k.route.path.rv) continue;   // it stands in its own stall
@@ -196,12 +216,12 @@ Object.assign(Town, {
     }
     for (const k of this.cars) if (k !== c && k !== k0 && !k.edge && !(c.ywP && k.ywP && k.units.length < 2) && !(inLot && k.route && k.route.at && k.route.path.rv && !k.v)) for (const u of k.units) {
       const n = Math.max(1, Math.round(u.len / u.wid)), fx = Math.sin(u.yaw), fz = Math.cos(u.yaw);
-      if (Math.abs(u.y - c.y) < 8) for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2; probe(u.x + fx * o, u.z + fz * o, u.wid / 2, k.mode === 'you' ? 'you' : null, k); }
+      if (Pilot.level(c, u, 8)) for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2; probe(u.x + fx * o, u.z + fz * o, u.wid / 2, k.mode === 'you' ? 'you' : null, k); }
     }
-    for (const k of this.cars) if (k !== c && k.loS != null && Math.cos(k.yaw - c.yaw) < 0 && Math.abs(k.y - c.y) < 8) { const C = this.avClaim(k); if (C) for (const q of C) probe(q[0], q[1], k.wid / 2, null); }
-    if (!this.backWay(c)) for (const k of this.cars) if (k !== c && k !== k0 && Math.abs(k.y - c.y) < 8) { const Q = this.backWay(k); if (Q) for (const q of Q) probe(q[0], q[1], k.wid / 2, null, k); }
-    for (const e of Nav.bodies) { const q = e.o; if (e.car || q === p || Math.abs(q.y - c.y) > 6) continue; const w = q.no ? q : null; probe(q.x, q.z, .5, w); if (q.vx * q.vx + q.vz * q.vz > 1) probe(q.x + q.vx * .8, q.z + q.vz * .8, .5, w); }
-    if (!Walk.ride && (!this.ride || this.ride.car !== c) && Math.abs(p.y - c.y) < 8) probe(p.x, p.z, .7, 'you');
+    for (const k of this.cars) if (k !== c && k.loS != null && Math.cos(k.yaw - c.yaw) < 0 && Pilot.level(c, k, 8)) { const C = this.avClaim(k); if (C) for (const q of C) probe(q[0], q[1], k.wid / 2, null); }
+    if (!this.backWay(c)) for (const k of this.cars) if (k !== c && k !== k0 && Pilot.level(c, k, 8)) { const Q = this.backWay(k); if (Q) for (const q of Q) probe(q[0], q[1], k.wid / 2, null, k); }
+    for (const e of Nav.bodies) { const q = e.o; if (e.car || q === p || !Pilot.level(c, q, 6)) continue; const w = q.no ? q : null; probe(q.x, q.z, .5, w); if (q.vx * q.vx + q.vz * q.vz > 1) probe(q.x + q.vx * .8, q.z + q.vz * .8, .5, w); }
+    if (!Walk.ride && (!this.ride || this.ride.car !== c) && Pilot.level(c, p, 8)) probe(p.x, p.z, .7, 'you');
     const rg = P.one ? 0 : this.roundGap(c), hd = Math.max(3 + Math.max(0, c.v) * .65, gk && rg && this.stood(gk) ? rg : 0);
     if (gap - hd < lim) lim = Math.max(0, gap - hd); else { why = null; gk = null; }
     const wd = this.wallAhead(c, dt, k => {

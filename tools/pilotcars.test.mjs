@@ -36,6 +36,10 @@ const N = way(0, 0, 0);   // my way: north along x = 0
   ok(look(me, [car(way(10.5, 0, 0), 150, 0)]) > 1e8, 'one parked at the kerb, brushing room');
   ok(look(me, [car(way(8, 0, 0), 150, 0)]) < 30, 'one standing well into my lane');
   ok(look(me, [car(way(10.5, 0, 0), 150, 4)]) < 1e8, 'one rolling that close beside is not passed'); }
+// ---- up a hill: one that stands on my way is on my level however high the way has climbed there; one on a bridge over it is not ----
+{ const G0 = .17, P = { n: 401, rd: {}, x: new Float32Array(401), z: Float32Array.from({ length: 401 }, (_, i) => i) }; Town.hAt = (x, z) => z * G0; const W = Object.assign(P, { L: 400, at: N.at }), me = car(W, 100, 44); me.y = 17; me.route = { path: P, s: 100 };
+  const up = car(way(0, 0, 0), 160, 0); up.y = 160 * G0; ok(look(me, [up]) < 44, 'one standing 60 cells up a climb is seen'); const br = car(way(0, 0, 0), 160, 0); br.y = 160 * G0 + 17; ok(look(me, [br]) > 1e8, 'one on a bridge over the climb is not in the way');
+  const lo = car(way(0, 0, 0), 160, 0); lo.y = 17 - 12; ok(look(me, [lo]) > 1e8, 'nor one on the road under it'); }
 // ---- who may tell the driver not to look at the vehicles: the two callers that keep a schedule of their own, nobody else ----
 { const dir = new URL("../src/game/", import.meta.url), own = [];
   for (const f of fs.readdirSync(dir)) fs.readFileSync(new URL(f, dir), "utf8").split("\n").forEach(l => { if (/^\s*\/\//.test(l)) return; for (const m of l.matchAll(/(\w+) = \{[^{}]*\bcars: false[^{}]*\}/g)) own.push(f + " " + m[1]); });
@@ -56,13 +60,14 @@ const N = way(0, 0, 0);   // my way: north along x = 0
   Object.assign(Pilot, { near: () => true, life: () => who ? 0 : 1e9, cars: () => 1e9, pedals: (c, vt) => vt, track: () => 0 }); Town.place = () => {};
   D.phys = (c, vt, st, dt) => { c.v = vt; if (!held) { c.x += Math.sin(c.yaw) * vt * dt; c.z += Math.cos(c.yaw) * vt * dt; } };
   const turn = (sec, at) => { const c = car(N, 0, 0), M = { moves: [{ dir: 1, R: way(0, -c.len * .3, 0, 30) }, { dir: -1, R: way(0, -c.len * .3, 0, 30) }], i: 0, v: 8 }; held = who = 0;
-    for (let t = 0; t < sec; t += 1 / 30) { at(t); if (Pilot.man(c, M, 1 / 30)) return [t, !!M.no]; } return [null, !!M.no]; };
+    for (let t = 0; t < sec; t += 1 / 30) { at(t); if (Pilot.man(c, M, 1 / 30)) return [t, !!M.no, c.mno ? c.mno.d : 0]; } return [null, !!M.no]; };
   const free = turn(60, () => {}); ok(free[0] != null && !free[1], 'a manoeuvre with nothing in its way is driven to its end: ' + free);
   const rail = turn(60, t => { held = t > 2; }); ok(rail[1] && rail[0] < 6, 'held by something it pushes against, it is given up within seconds: ' + rail);
+  ok(rail[2] === 1, 'and the driver knows which way it was held: ' + rail[2]);
   { const ph = D.phys; let far = 0, k = 0; D.phys = (c, vt, st, dt) => { c.v = vt; if (c.z < 8) c.z += vt * dt; else { c.x += vt * dt; c.z += (k++ & 8 ? .1 : -.1); far = Math.max(far, Math.abs(c.x)); } }; const slid = turn(60, () => {}); D.phys = ph;
     ok(slid[1] && far < 9, 'slid off along a wall, still rolling: given up where it left the way, not driven on (' + far.toFixed(1) + ' cells off): ' + slid); }   // (a pickup went 164 cells along a rail so)
   const man = turn(60, t => { who = t > 1 && t < 7; }); ok(man[0] != null && !man[1], 'somebody walks across: waited for, and driven to its end: ' + man);
-  const post = turn(60, t => { who = t > 1; }); ok(post[1] && post[0] < 20, 'somebody stands on it for good: given up: ' + post);
+  const post = turn(60, t => { who = t > 1; }); ok(post[1] && post[0] < 20, 'somebody stands on it for good: given up: ' + post); ok(!post[2], 'nobody was run into there: that way is free once they have gone');
   Object.assign(Pilot, P0); D.phys = () => {}; delete Town.place; }
 // two cars driven on by what they see (the brakes and the pull of their class, a thirtieth of a second a step): [touched, both through, least gap]
 const drive = (A, B, T, vmA, vmB, step) => {
