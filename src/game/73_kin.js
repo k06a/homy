@@ -14,7 +14,7 @@
 // API for the drivers of the game (the taxi, the police…): Kin.follow(c, line, s, dt) puts the car with its middle at s along a Navi line;
 // Kin.rmin(c) is the smallest radius it can turn; Kin.round(points, R) rounds the corners of a way; Kin.drive(c, st, dt) is one step of the
 // steering of a driven car (st: -1 … 1, the joystick) and gives the yaw rate.
-const KIN_R = 26;
+const KIN_R = 26, KIN_JOG = 3.5;
 const KIN_G = 49;   // gravity, cells/s² (9.8 m/s², 5 cells to the metre)   // the corners of a way along the roads: a fire engine (the widest turn of the services) still makes them
 const Kin = {
   // the axles of a model, in cells from its middle (+ ahead): wb — the wheelbase, af / ar — the front and the rear axle (rs: the other way
@@ -130,6 +130,40 @@ const Kin = {
         const y = y0 + Math.sin(tl) * zt; hk.y = !dt || hk.y == null ? y : hk.y + (y - hk.y) * Math.min(1, dt * 10); u.y = hk.y; u.tilt = tl;
       }
     }
+  },
+  // A way laid from pieces (a road, the street it runs into, a guess through a village) has jogs of a few cells where two pieces meet: a step
+  // aside, a corner in three short pieces, a hook past the corner and back. The arc round() can put between two short pieces is as small as
+  // they are, so bends stayed there that no vehicle takes: a driver stopped and turned round in three moves on an open street. So around every
+  // corner that gets an arc of less than half of R, the way is drawn again through the points it has that make it smoothest: the polyline
+  // simplified within a tolerance (Imai and Iri 1988: a shortest path over the chords that stay near the way, KIN_JOG), its cost
+  // the turns, each the dearer the smaller the arc that fits it. A way without a jog stays point for point as it is.
+  unjog(P, R) {
+    const n = P.length; if (n < 4) return P; const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), dir = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
+    const turn = (a, b, c) => { const l = Math.min(len(a, b), len(b, c)); if (l < 1e-3) return 40; const t = Math.abs(_wrap(dir(b, c) - dir(a, b))); return t < .02 ? 0 : t * t * Math.max(1, R * Math.tan(Math.min(t, 3) / 2) / (l / 2)); };
+    const cum = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + len(P[i - 1], P[i]));
+    const W = []; for (let i = 1; i < n - 1; i++) {   // where the arc is too small: the stretches to draw again
+      const l = Math.min(len(P[i - 1], P[i]), len(P[i], P[i + 1])), t = Math.abs(_wrap(dir(P[i], P[i + 1]) - dir(P[i - 1], P[i]))); if (t < .5 || l / 2 / Math.tan(Math.min(t, 3) / 2) > R / 2) continue;
+      const a = Math.max(0, cum[i] - R * 1.4), b = Math.min(cum[n - 1], cum[i] + R * 1.4), w = W[W.length - 1]; if (w && a < w[1] && b - w[0] < R * 5) w[1] = b; else W.push([w ? Math.max(a, w[1]) : a, b]);
+    }
+    if (!W.length) return P; const out = []; let at = 0;
+    for (const [a, b] of W) {
+      while (at < n && cum[at] <= a) out.push(P[at++]);
+      const Q = [out[out.length - 1]], step = R * .35; let i = at, s = cum[at - 1];   // the points of the stretch, a long piece cut into steps
+      for (; i < n && (s < b || i < 2); i++) { const p = P[i - 1], q = P[i], l = cum[i] - cum[i - 1], m = Math.min(6, Math.ceil(l / step)); for (let k = 1; k <= m; k++) { s = cum[i - 1] + l * k / m; if (s <= a) continue; Q.push(k === m ? q : [p[0] + (q[0] - p[0]) * k / m, p[1] + (q[1] - p[1]) * k / m]); if (s >= b && k < m) break; } if (s >= b) break; }
+      const m = Q.length; if (m < 4 || m > 48) continue;
+      const pre = out.length > 1 ? out[out.length - 2] : null, post = P[i + 1] && s >= cum[i] - 1e-6 ? P[i + 1] : P[i];
+      const seg = (p, u, v) => { const x = v[0] - u[0], z = v[1] - u[1], L = x * x + z * z, f = L ? clamp(((p[0] - u[0]) * x + (p[1] - u[1]) * z) / L, 0, 1) : 0; return Math.hypot(u[0] + x * f - p[0], u[1] + z * f - p[1]); };
+      // (the new way lies on the old one, not the other way round: the tip of a hook may be left out however long it is, an island may not be crossed)
+      const ok = (x, y) => { if (y === x + 1) return true; for (const f of [.2, .35, .5, .65, .8]) { const p = [Q[x][0] + (Q[y][0] - Q[x][0]) * f, Q[x][1] + (Q[y][1] - Q[x][1]) * f]; let d = 1e9; for (let k = x; k < y && d > KIN_JOG; k++) d = Math.min(d, seg(p, Q[k], Q[k + 1])); if (d > KIN_JOG) return false; } return true; };
+      const C = new Float64Array(m * m).fill(1e9), F = new Int16Array(m * m).fill(-1);   // C[x·m + y]: the cheapest way whose last piece goes from x to y
+      for (let y = 1; y < m; y++) for (let x = 0; x < y; x++) {
+        if (!ok(x, y)) continue; if (!x) { C[y] = pre ? turn(pre, Q[0], Q[y]) : 0; continue; }
+        for (let v = 0; v < x; v++) { if (C[v * m + x] > 1e8) continue; const c = C[v * m + x] + turn(Q[v], Q[x], Q[y]) + .002; if (c < C[x * m + y]) { C[x * m + y] = c; F[x * m + y] = v; } }
+      }
+      let bx = -1, bc = 1e9; for (let x = 0; x < m - 1; x++) { const c = C[x * m + m - 1] + (post && post !== Q[m - 1] ? turn(Q[x], Q[m - 1], post) : 0); if (c < bc) { bc = c; bx = x; } }
+      if (bx < 0) continue; const R1 = [Q[m - 1]]; for (let x = bx, y = m - 1; x > 0;) { R1.push(Q[x]); const v = F[x * m + y]; y = x; x = v; } out.push(...R1.reverse()); while (at < n && cum[at] <= s + 1e-6) at++;
+    }
+    for (; at < n; at++) out.push(P[at]); return out;
   },
   // the corners of a way (points [x, z]) rounded into arcs of radius R, or as much of it as the two pieces next to a corner leave room for
   round(P, R) {

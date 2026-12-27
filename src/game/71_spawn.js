@@ -34,6 +34,7 @@ const Spawn = {
     if (Town.cars.indexOf(c) >= 0) return c;   // (it is in the world already: asked again, nothing happens, as at the door)
     const y = this.level(c, c.x, c.z, o); c.y = y; for (const u of c.units) u.y = y;
     if (o && o.put) o.put(c); else Town.place(c, 1);
+    if (how !== 'must' && Town.keptAt(c.x, c.z, c.yaw)) return null;   // (a lane kept free gets nobody new, 74_town_kept.js)
     return Occ.add(c, how);
   },
   // the same at point s of a line of ways (Navi.at): a car that was nowhere yet comes into the world on its way

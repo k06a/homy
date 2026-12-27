@@ -122,7 +122,7 @@ for (const f of files) {
 // ---- 5: Spawn by itself ----
 {
   const ctx = vm.createContext({ console, Math }), log = [];
-  vm.runInContext(VM_FAST + `var log = [], wl = 0, Town = { cars: [], place(c, dt) { log.push('place'); } },
+  vm.runInContext(VM_FAST + `var log = [], wl = 0, kept = 0, Town = { cars: [], keptAt: () => !!kept, place(c, dt) { log.push('place'); } },
     Occ = { hull: c => !!c.hull, rest(c, x, z) { return wl - .45; }, add(c, how) { log.push('door ' + how + ' y ' + c.y + ' units ' + c.units.map(u => u.y).join(',')); Town.cars.push(c); return c; } },
     Ground = { land(x, z) { wl = x; log.push('land ' + x); return 0; }, road(x, z, y, room, by) { log.push('road ' + [x, z, y, room, by.r || '-', by.yaw].join(' ')); return y == null ? 70 : y + .5; } },
     Navi = { at(l, s) { return { x: s, z: 2, yaw: 1 }; } };\n` + read('71_spawn.js') + '\n;globalThis.S = { Spawn, log, Town };', ctx);
@@ -131,6 +131,8 @@ for (const f of files) {
   Spawn.way(c, 'must'); eq('one that is in the world already', [...L], []);
   c = car(); Spawn.way(c, 'fit', { y: 80, r: 'R', put: () => L.push('put') }); eq('by its level and its road, laid out by its maker', [...L], ['road 5 6 80 1 R 0.5', 'put', 'door fit y 80.5 units 80.5,80.5']); L.length = 0;
   c = car(); Spawn.on(c, {}, 33, 'must'); eq('on a line', [...L], ['road 33 2  1 - 1', 'place', 'door must y 70 units 70,70']); L.length = 0;
+  ctx.kept = 1; c = car(); eq('nobody new in a lane kept free (74_town_kept.js)', [Spawn.way(c, 'skip'), Spawn.way(car(), 'fit'), Town.cars.includes(c)], [null, null, false]); L.length = 0;
+  c = car(); Spawn.way(c, 'must'); eq('but who must be there is', Town.cars.includes(c), true); ctx.kept = 0; L.length = 0;
   c = car({ hull: 1, x: 90 }); Spawn.place(c, 'fit'); eq('a hull at its place', [...L], ['land 90', 'place', 'door fit y 89.55 units 89.55,89.55']); L.length = 0;
   c = car(); Spawn.place(c, 'skip', 71); eq('a car of a place', [...L], ['place', 'door skip y 71 units 71,71']); L.length = 0;
   c = car({ y: 66 }); Spawn.place(c, 'must'); eq('left where it was', [...L], ['place', 'door must y 66 units 66,64']); L.length = 0;

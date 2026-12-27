@@ -592,13 +592,13 @@ const Walk = {
       Under.tick(dt, p); Town.update(dt, p); RdFar.frame(p, dt); Arm.tick(dt, p); Fest.tick(dt, p);
       Sport.tick(dt, p); Ball.tick(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p);
       if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); Quake.update(dt, p, w); }
-      Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p);
+      Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Cruise.tick(dt, p); Film.tick(dt); Fix.update(dt, p);
       Ice.tick(dt, p); Grass.tick(dt, w); Till.tick(dt, w); Relax.tick(dt, p, w);
       Law.mind(); Nav.keep(dt);
     }
     Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); Art.tick(dt);
     Boom.update(dt); Crash.update(dt); Dent.tick(dt); Jet.update(dt); Smoke.update(dt); Flood.update(dt); Hist.tidy(dt);
-    Splash.tick(dt);
+    Splash.tick(dt); Puddle.tick(dt);
     {
       const bx = w.meta.box, ly = w.meta.ly || 0;
       const ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h;
@@ -768,6 +768,7 @@ const Walk = {
     }
     cam.roll = this.tpOn() || VR.two ? 0 : Drive.roll(p.yaw);
     this.third(cam, dt);
+    if (Cine.on && Cine.frame(cam, dt)) this.body = true;
     cam.far = w.inf ? Math.max(1200, w.farR() * 1.15 + 400) : 1200;
     Render.far = cam.far; Render.fogD = w.inf && !this.planet ? w.farR() * FADE0 / .45 : 0;   // (no outlines where the land of a flat world goes over into the sky)
     const fk = BigMap.flyTick(), wf = cam.fov; cam.near = .35; cam.all = fk >= 0;

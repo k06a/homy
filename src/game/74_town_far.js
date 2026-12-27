@@ -157,7 +157,7 @@ const RdFar = {
     this.all = false;
     // what a lane new to the list asks for (its path: 0.4 ms; the tables of its cars: 50 µs each, some 60 a lane) is done only while
     // the frame has time for it: the cars of such a lane come a few frames later, the nearest roads first
-    let spent = 0, late = false;
+    let spent = 0, late = false; const kept = !!Town.kq;
     for (const r of this.L) {
       const hy = this.hy(w, r); if (!hy) continue;
       const C = RD_CLS[r.cls], rn = r.n;
@@ -177,7 +177,7 @@ const RdFar = {
           if (s > P.n - 80) { e.end = 1; e.b = -1; e.row = null; continue; }   // (the last cells of a lane are the town's: rdTraffic)
           const i = s | 0, f = s - i, x = P.x[i] + (P.x[i + 1] - P.x[i]) * f, z = P.z[i] + (P.z[i + 1] - P.z[i]) * f, d = Math.hypot(x - p.x, z - p.z);
           const bd = b >= 0 && due >> b & 1;   // its set is filled anew now: it is in it again only if it is put there
-          if (d > Rd) { if (bd) { b = e.b = -1; e.row = null; } if (b < 0) { e.ep = ep; e.wk = Fa + (d - Rd); e.w = 0; } continue; }
+          if (d > Rd || kept && Town.keptAt(x, z, Math.atan2(P.x[i + 1] - P.x[i], P.z[i + 1] - P.z[i]))) { if (bd) { b = e.b = -1; e.row = null; } if (b < 0) { e.ep = ep; e.wk = Fa + Math.max(0, d - Rd); e.w = 0; } continue; }
           let wb = d < G[1] ? 0 : d < G[2] ? 1 : d < G[3] ? 2 : 3; if (b >= 0 && wb !== b && d >= G[b] * .94 && (b > 2 || d < G[b + 1] * 1.06)) wb = b;   // (a car at the border of two sets stays in the one it is in)
           e.w = wb; e.ep = -1;
           const dcc = E ? Math.hypot(x - c0.x, z - c0.z) : d; let hid = live.has(F.id * 4194304 + (e.j & 4194303));   // its living car is there (maybe held up far behind this place)

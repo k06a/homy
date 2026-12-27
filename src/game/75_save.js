@@ -307,6 +307,7 @@ const Save = {
     } catch (e) { console.error(e); toast(tr('⚠️ Не получилось склонировать: ', '⚠️ Clone failed: ') + (e && e.message || e), 5000); return null; }
   },
   create(w) {
+    if (store.ro) { this.id = null; return; }   // (a page that keeps nothing makes no saved world)
     const n = this.list().length + 1;
     this.id = this.nid(); this.name = tr('🏡 Дом {0}', '🏡 Home {0}', n);
     store.set('cur', this.id); this.index({ name: this.name, seed: w.seed >>> 0, code: w.code }); this.thumbT = 0; this.touch(); this.t = 0;

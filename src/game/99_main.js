@@ -386,13 +386,13 @@ window.G = {
   Circus, CIRCUS, Dent, DENT, dentModel, Odds, ODD_KIND, Ice, ICE, Quake, QUAKE, Bloom, BLOOM, Farm, FARM, Field, FIELD, FIELD_GW,
   Night, NIGHT, Nest, NEST, Mote, Art, ART, ArtFx, ArtUI, ART_USE, Optic, Planets, ART_PLANETS, MIND_TOY, toast,
   Beam, Shade, SHADE, Lamps, LAMP, Grip, Flare, Fest, FEST, FEST_FOOD, FEST_ACT, IceVan, ICEVAN, Mind, MIND_SAY,
-  Lock, LOCK, Dm, Bg, Grass, GRASS, Log, Jet, JET, Kin, Pilot, Plan, Rail, Train, MeshW, GENW, BoomCore,
+  Lock, LOCK, Dm, Bg, Grass, GRASS, Log, Jet, JET, Kin, KIN_JOG, Pilot, Plan, Rail, Train, MeshW, GENW, BoomCore,
   LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Wet, Recs, CellOut, cellRuns, MAT, Fix, FIX,
   FarLayer, FarCache, Roads, RD_CLS, Span, Tunnel, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall,
   Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel,
   Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Etho, ETHO,
   Leash, LEASH, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Rent, Glide, Coaster, Lift, LIFT, Hoist, HOIST, HOIST_RUN, HOIST_PH, Plane, Air, Airway,
-  SKY, Boat, Drive, Susp, SUSP, Roll, ROLL, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed,
+  SKY, Boat, Drive, Susp, SUSP, Roll, ROLL, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Cruise, CRUISE, Cine, CINE, CINE_SHOTS, Film, FILM, Puddle, PUD, Life, Ent, Feed,
   Sim, Nav, Flora, Lv, lvHash, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, PPL, RNG,
   Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Babble, BAB_L,
   Radio, RADIO_ST, RADIO_G, Horn, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, trI, bench,
@@ -414,6 +414,7 @@ if (!IN_WORKER) (async () => {
   try {
     const sp = $('#homy_sp'); if (sp) sp.remove();
     DB.open(); // warm hsh IndexedDB connection immediately
+    if (Film.page) { store.ro = 1; Game.toStart(); Film.open(); return; }
     await Save.legacy();
     if (Net.linkCode()) { if (!store.get('nofarc', 0)) FarCache.pre(); Game.toStart(); Net.join(Net.linkCode()); return; }
     const cur = store.get('cur');

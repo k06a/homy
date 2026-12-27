@@ -6,6 +6,7 @@
 //
 //   Ground.at(x, z, y, o)    the height to stand at near y, as a number of cells with a fraction on a ramp; null: nothing to stand on
 //   Ground.drop(x, z, y, n)  the floor cell at or under y within n cells (whole cells, water passed through, no ramp tops); null
+//   Ground.stuff(x, z, y)    what the ground near y is made of (a material of 08_mats.js); -1: none
 //   Ground.top(x, z, y, n)   the top of whatever is there under y within n cells (a crown, a roof, the land), also from inside it; null
 //   Ground.from(x, z, y)     at() near y, else near the land, else the land: for an asker whose known height may be stale
 //   Ground.rise(x0, z0, x1, z1, y)   how much higher one stands at the second place than at the first (0: one of them holds nothing)
@@ -105,6 +106,8 @@ const Ground = {
     return null;
   },
   drop(x, z, y, n) { const Y = this.cell(Walk.w, Math.floor(x), Math.floor(z), Math.floor(y), Math.max(1, Math.floor(y - n) + 1)); return Y < 0 ? null : Y; },
+  // what the ground at (x, z) near height y is made of (MAT), -1: none within reach
+  stuff(x, z, y) { const w = Walk.w, h = this.drop(x, z, y + 3, 8); return h == null ? -1 : w.pm[w.get(Math.floor(x), h - 1, Math.floor(z))]; },
   top(x, z, y, n) { const Y = this.roof(Walk.w, Math.floor(x), Math.floor(z), Math.floor(y) - 1, Math.max(0, Math.floor(y - n))); return Y < 0 ? null : Y; },
   sky(X, Z) {
     const w = Walk.w, c = w.look(X >> 4, Z >> 4); if (!c) return -1;

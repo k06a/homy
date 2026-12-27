@@ -133,7 +133,8 @@ const runG = g => { let r; while (!(r = g.next()).done); return r.value; };
 const store = {
   get(k, d) { if (IN_WORKER) return d;   // a worker has no storage: the default, never the "hole" (which reads as 0 and broke new Set(store.get(…)))
     try { const v = localStorage.getItem('hsh.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('hsh.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  ro: 0,   // 1: a page that keeps nothing (98_film.js): what it would write is dropped
+  set(k, v) { if (this.ro) return true; try { localStorage.setItem('hsh.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   del(k) { try { localStorage.removeItem('hsh.' + k); } catch (e) {} },
 };
 

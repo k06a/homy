@@ -207,7 +207,7 @@ Object.assign(Town, {
           const t0 = P.fw && P.due ? P.due.get(j) : null; if (t0 != null && t - t0 >= RDFAR.due) { made.add(j); P.due.delete(j); continue; }
           if (late && this.rdFull(P)) { made.add(j); continue; }
           if (!this.rdClear(P, s) || !late && this.rdFull(P)) { if (!late) this.rdWait(P, j, t); continue; }   // (it waits for room behind a living car: its far look stays meanwhile, as below)
-          if (Shut.at(P.x[i], P.z[i])) continue;
+          if (Shut.at(P.x[i], P.z[i]) || this.keptAt(P.x[i], P.z[i], Math.atan2(P.x[i + 1] - P.x[i], P.z[i + 1] - P.z[i]))) continue;
           // (a car that is not made at once, its model is asked of a worker: P.due tells its far look to stay meanwhile, RdFar.frame)
           if (this.rdMake(P, Q, j, s, late)) { made.add(j); if (P.due) P.due.delete(j); } else if (!late) this.rdWait(P, j, t);
         }

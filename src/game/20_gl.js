@@ -190,6 +190,7 @@ uniform vec4 uWind;
 ${WIND_GLSL}
 ${FIELD_GLSL}
 ${WX_GLSL}
+${PUD_GLSL}
 ${GLOW_GLSL}
 ${NEON_GLSL}
 out vec4 o;
@@ -460,7 +461,7 @@ void main(){
   // the weather over this very spot: r — cloud, g — rain, b — thunder
   // (19_wx.js: the same map and the same light for every distance and every way the land is drawn). wl: what is left of the light
   vec4 wx = wxMap(vWorld.xz - uEye.xz); vec3 wl = wxLit(wx);
-  float wo = 1.;   // wo: open to the sky (no rain and no haze of it under a roof)
+  float wo = 1., pud = 0.;   // wo: open to the sky (no rain and no haze of it under a roof); pud: how much this texel mirrors (19_puddle.js)
   float cvb = max(vRot, uCov); bool cov = cvb > 223.5;   // under a cover (35_tunnel.js Cover): the byte of the face or of the body
   if (em < .5) {
     vec3 pw = fwidth(vPos); c = mix(c, vc*.94, smoothstep(2., 5., max(pw.x, max(pw.y, pw.z))));   // far away the material pattern blends into a flat colour (no shimmer)
@@ -483,6 +484,9 @@ void main(){
     if (ndl > 0. && !(cov && lg.r < .004)) sh = uShOn > .5 && m != 29 ? shadow(sp, vWN, n1, lg.r) : lg.r;   // (under a cover no sun: the far part of the mountain over it is in no shadow map)
     if (sn.y < .999) ndl = floor((.25 + .75*ndl)*7. + .5)/7.;   // the sea: a few flat tones over the slopes of the waves
     wo = lg.a; c = wxWet(c, wx, wo);   // wet in the rain
+    if (vWN.y > .5 && (${PUD.on.map(m => 'm == ' + m).join(' || ')}) && wx.g*wo > .02) {   // hard level ground in the rain: puddles, and a sheen between them (19_puddle.js)
+      float pf = 1. - smoothstep(${PUD.far[0].toFixed(1)}, ${PUD.far[1].toFixed(1)}, distance(vWorld, uEye)); if (pf > 0.) { float pa = pudAt(vWorld.xz, wx.g*wo)*pf; c *= mix(1., ${PUD.dark.toFixed(2)}, pa); pud = max(pa, ${PUD.sheen.toFixed(2)}*wx.g*wo*pf); }
+    }
     vec3 lit = uAmb*(ind*(.39 + .61*lg.r)*(1. + .75*(1. - lg.a))*wl.x) + uSunC*(max(ndl, 0.)*sh*wl.y);   // a cloud takes the sun away, a thundercloud the light of the sky too
     // the classic light: no sun as such, faces are simply toned by where they look
     if (uShOn < -.5) lit = uAmb*wl.z*((.39 + .61*lg.r)*mix(ind, wn.y < -.5 ? .9 : sn.y < .999 ? floor((.4 + .75*dot(wn, uSun))*7. + .5)/7. : .72 + .32*dot(wn, uSun), lg.r));
@@ -557,7 +561,7 @@ void main(){
   c = mix(c, uFogCol, max(cov ? 0. : 1. - exp(-fd*uFogK), fw2));   // (the haze is the light of the sky scattered on the way: under a cover there is none, a tunnel is seen to its end)
   }
   c = mix(c, uTint.rgb, uTint.a);
-  o = vec4(c, uShow < 1. ? .5 : mix2 > 0. && al*uAlpha > .99 ? .74 - .24*mix2 : al*uAlpha);   // .5: the mark of a body that dissolves (FS_POST draws no outlines through its dither); nothing else writes that alpha
+  o = vec4(c, uShow < 1. ? .5 : mix2 > 0. && al*uAlpha > .99 ? .74 - .24*mix2 : al*uAlpha > .99 && pud > 0. ? 1. + pud : al*uAlpha);   // .5: the mark of a body that dissolves (FS_POST draws no outlines through its dither); nothing else writes that alpha. Over 1: wet ground, by how much it mirrors (Puddle.run)
 }`;
 
 const VS_FS = `#version 300 es
@@ -1092,6 +1096,7 @@ const Render = {
     if (typeof Land !== 'undefined') Land.fr = 1;
     try { Game.draw(t, dt); } finally { if (typeof Land !== 'undefined') Land.fr = fr0; }
     const hl = Hdr.live(); if (!hl) Hdr.hide();
+    Puddle.run(rt);   // what stands in the puddles (19_puddle.js)
     Glare.run(rt, hl ? GLOW.bloomHdr : GLOW.bloom);   // what is over white spills around (20_hdr.js)
     // post-processing (outlines + dithering), also at the low resolution
     gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo2); gl.viewport(0, 0, rt.w, rt.h); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);

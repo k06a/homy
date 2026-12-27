@@ -677,7 +677,7 @@ const Navi = {
     while (this.jobs.length && now() - t < 1.4) { const J = this.jobs[0]; if (J.w !== w) { this.jobs.shift(); continue; } if (!this.step(w, J, Math.max(0.2, 1.4 - (now() - t)))) break; this.jobs.shift(); const raw = J.out.pts; J.cb(this.carWay(raw), raw, J.out); }
   },
   // a way for a car: to the right lane, the corners rounded to a turn a car can drive (Kin.round, 73_kin.js)
-  carWay(raw, R) { return this.line(Kin.round(this.lane(raw), R || KIN_R)); },
+  carWay(raw, R) { return this.line(Kin.round(Kin.unjog(this.lane(raw), R || KIN_R), R || KIN_R)); },
   line(pts) { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { pts, cum, L: cum[cum.length - 1] }; },
   // the point at s along a line: { x, z, yaw (the direction of the line there), i (its piece) }
   at(l, s) {

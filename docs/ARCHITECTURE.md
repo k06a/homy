@@ -1924,6 +1924,43 @@ Test: `tools/offroad.test.mjs` (lands made by hand: a ridge with and without a p
 a banned circle, slices; the worlds of the game: no town crossed through its middle or through a house, every road to a place banned
 and the way still found, the same way twice). navi.test's ratchet of routes that leave the network inside a grown town went down with it.
 
+### The film of a ride
+
+The page opened as `?drive` (or `?drive=<number of the world>`) is another way into the same game: a ride with no end, seen from outside, to
+be watched and not played (`98_film.js`). It is made of what the game has, so that everything seen there is a thing of the world.
+
+- **A ride for show is driven by the driver of the game.** The car is a car of the town, its way is a way of the navigator, it is moved by
+  `Taxi.drive`, with the lights, the rules and the physics of every other vehicle; `Cruise` (`79_cruise.js`) only says where to go next and at
+  what pace (`L.top`), and joins the next way on long before the last one ends. A line of the ride never grows: what lies far behind is cut
+  off it. Where to go follows from the number of the world, so the same number is the same journey.
+- **A lane is kept free by not feeding it, never by taking cars away.** A driver may hold the lane of its way (`Town.keep`,
+  `74_town_kept.js`): whoever would come into the world in that lane ahead of it, going its way, does not come. All doors of the ways ask the
+  same question (`Town.keptAt` in `Spawn.way`, in the stream of a road and in its far look), so it holds for every kind of vehicle at once,
+  and nobody in sight vanishes or swerves for it. The oncoming lane, the lanes beside and the side roads stay as busy as they are: a road
+  with nobody on it is not what was asked for. The hold lapses by itself, and a world shared with other players has none (`Lock.net()`;
+  `Town.net()` is the street net of a town, and asking that one instead left the rule off in every world with a town).
+- **A way is a line a vehicle can drive.** Where two pieces of a way meet (a road and the street it runs into, a guess through a village) there were
+  jogs of a few cells: a hook past the corner and back, a corner in three short pieces. The arc between two short pieces is as small as they
+  are, so every driver of the navigator stopped there and turned round in three moves on an open street. `Kin.unjog` draws the way again
+  round such a corner through the points that make it smoothest, never further than `KIN_JOG` cells off the way (a shortest path over the
+  chords that stay near it, Imai and Iri 1988), before `Kin.round` rounds it. In nine ways of each of three worlds the places that turn by more than
+  100° within 12 cells fell from 84 to 7. It stands in `Navi.carWay`, so it holds for everybody who drives.
+- **A camera that looks for a view is a director with a table, not a script.** `Cine` (`79_cine.js`) has idioms (behind, drifting round, from
+  the side, low at a wheel, ahead, high, waiting in the grass, at a puddle, on a rise), each with the time it may last and the pause before it
+  comes again. A shot is tried before it is shown: rays from the vehicle to the camera at moments of the shot to come, on the way the car
+  is going to drive; what is behind it (water, relief, the low sun, a town), the rain and the bends ahead make its score. Between
+  following shots the camera flies (critically damped springs, the same at any frame rate); a standing camera comes and goes by a cut, and never stands on
+  a carriageway. A shot ends where a phrase of the music begins (`Music.at`), and at once when the vehicle is lost from sight.
+- **A puddle is a look of the ground, not water of the world.** Rain puts no water into the world (above), so where a puddle lies is a function of
+  the place and the rain, the same in the shader and in the game (`Puddle.at`, `PUD_GLSL`, whole-number hashes): it stands on hard level ground under
+  the open sky, grows with the rain and dries with it, and nothing of it is saved or sent. What stands in it is the picture itself, mirrored
+  (`Puddle.run`): so a lamp, a sign or a tail light is in the water without anybody saying so. The WebGPU picture (off by default) has wet
+  ground and no mirror yet.
+- **A page to be watched keeps nothing.** It reads the settings of the device and writes none and makes no saved world (`store.ro`).
+
+Tests: `tools/cruise.test.mjs` (the choice of places, the joint, the kept lane and its doors, the springs, the idioms and their scores, the
+puddles of the shader against those of the game, the corners a vehicle can take, the programme of the sky), `tools/spawn.test.mjs` (the door refuses a kept lane).
+
 ### The home street is a road like any other
 
 - **A road that ends in another road is no dead end.** The roads of the network come to both ends of the home street, and a car that

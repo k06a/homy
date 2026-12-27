@@ -32,7 +32,7 @@ const MU_GROOVE = [
 const MU_WAVE = { snow: 'bell', tropic: 'kal', savanna: 'kal', desert: 'kal', sakura: 'kal' };
 const mod = (a, n) => ((a % n) + n) % n;
 const Music = {
-  on: store.get('mus', 1), g: null, n: 0, t: 0, seed: 1, w: null, vol: .6,
+  on: store.get('mus', 1), g: null, n: 0, t: 0, seed: 1, w: null, vol: .6, at: [],
   m: { home: 1, night: 0, fly: 0, town: 0, sanct: 0, glow: 0, storm: 0, bio: 'meadow' },
   rng(level, i) { return RNG((this.seed ^ Math.imul(level + 1, 0x9E3779B1) ^ Math.imul(i + 1, 0x85EBCA6B)) >>> 0); },
   // phrase n in mood m as a list of notes: { l: layer (0 pad, 1 melody, 2 ripple, 3 bass, 4 sparkles, 5 percussion with p = its kind), b: bar, p: midi pitch, t: beat, v: loudness, d: length }
@@ -194,7 +194,7 @@ const Music = {
     if (!want) return;
     if (this.w !== W) { this.w = W; this.seed = W.seed | 0; this.n = 4 * (Math.floor((Life.T || 0) * 2) & 0xffff); this.t = 0; }   // the piece goes on with the clock of the world
     if (this.t < t + .05) this.t = t + .15;
-    while (this.t - t < 1.2) this.t += this.play(g, this.n++, this.t, this.sense());
+    while (this.t - t < 1.2) { this.at.push(this.t); if (this.at.length > 4) this.at.shift(); this.t += this.play(g, this.n++, this.t, this.sense()); }
   },
   toggle() { this.on = this.on ? 0 : 1; store.set('mus', this.on); this.tick(); },
   // a piece of the score as sound data, for tests and samples: seconds, a mood or a function phrase → mood, seed, first phrase
