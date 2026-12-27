@@ -74,12 +74,14 @@ try {
   // …and a pickup beside such a stalk with the wheel hard over, looked after as in the traffic (Occ.keep): backing or going on it gets away. The
   // look after the step had a law of its own, and put back every frame what the physics had let go
   const side = await ev(`(() => { const out = []; const lay = on => { box(6, 8, 2, 2, 4, 5, on); box(7, 7, 0, 3, 4, 4, on); };
-    for (const [X, Z, yaw] of [[.67, .68, .149], [.69, .3, .15], [1.43, .6, .071], [-1.45, -.04, .4548], [4.44, -1.2, -.74]]) for (const dir of [-1, 1]) for (const st of [-.9, 0, .9]) {
-      const c = G.Town.build('car_pickup', AT[0] + .5, AT[1] + .1, 0, { solo: 1, seed: 9 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); Object.assign(c, { y: AT[2], mode: 'route', dir: 1, v: 0, edge: false, empty: true, tilt: 0, bank: 0, vy: 0, sg: null }); G.Town.place(c, 0); go(c, .3); lay(1);
+    for (const [X, Z, yaw] of [[.67, .68, .149], [.69, .3, .15], [1.43, .6, .071], [-1.45, -.04, .4548], [4.44, -1.2, -.74]]) for (const dir of [-1, 1]) for (const st of [-.9, 0, .9]) for (const mode of ['route', 'you']) {
+      const c = G.Town.build('car_pickup', AT[0] + .5, AT[1] + .1, 0, { solo: 1, seed: 9 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); Object.assign(c, { y: AT[2], mode, dir: 1, v: 0, edge: false, empty: true, tilt: 0, bank: 0, vy: 0, sg: null }); G.Town.place(c, 0); go(c, .3); lay(1);
       const x0 = AT[0] + X, z0 = AT[1] + Z; Object.assign(c, { x: x0, z: z0, yaw, v: 0, steer: st }); G.Kin.sync(c, false); if (!G.Drive.buried(c, c.x, c.z, c.yaw, 1)) {
-        for (let i = 0; i < 60; i++) { const q = G.Occ.pose(c); G.Drive.phys(c, G.Pilot.pedals(c, dir * 6, .5), st, 1 / 30); G.Occ.keep(c, q, 1 / 30); } out.push([X, dir, st, +Math.hypot(c.x - x0, c.z - z0).toFixed(1)]); } lay(0); gone(c); }
+        let j = 0; for (let i = 0; i < 60; i++) { const q = G.Occ.pose(c), a = [c.x, c.y, c.z]; G.Drive.phys(c, G.Pilot.pedals(c, dir * 6, .5), st, 1 / 30); G.Occ.keep(c, q, 1 / 30); if (i) j = Math.max(j, Math.hypot(c.x - a[0], c.z - a[2]), Math.abs(c.y - a[1])); } out.push([X, dir, st, +Math.hypot(c.x - x0, c.z - z0).toFixed(1), +j.toFixed(2), mode]); } lay(0); gone(c); }
     return out; })()`);
   assert.ok(side.length > 20 && side.every(r => r[3] > 3), 'a pickup beside a stalk gets away whichever way it turns the wheel: [x, way, wheel, cells in 2 s] ' + JSON.stringify(side.filter(r => r[3] <= 3)));
+  // (a touch is not a burial: whoever puts out what blocks have come over, Drive.unstick, Occ.keep, took it for one and set the car down eleven cells off)
+  assert.ok(side.every(r => r[4] < .7), 'nobody moves a car that touches a stalk to another place: [x, way, wheel, cells in 2 s, the longest step, whose] ' + JSON.stringify(side.filter(r => r[4] >= .7)));
   pass(`and one beside the stalk, the wheel hard over, in ${side.length} of ${side.length}, the least ${Math.min(...side.map(r => r[3]))} cells in 2 s`);
   pass(`a pickup with its nose under a cap backs out in ${cap.length} poses of ${cap.length}, the least ${Math.min(...cap.map(r => r[2]))} cells in 3 s`);
   assert.deepEqual(errs, [], 'no errors');

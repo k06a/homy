@@ -191,6 +191,8 @@ const Drive = {
     for (let i = -nb; i <= nb; i++) for (let j = -1; j <= 1; j += 2) { const a = ol * i / nb, b = ow * j, dx = o.x + os * a + oc * b - ux, dz = o.z + oc * a - os * b - uz; if (Math.abs(dx * s + dz * c) < hl && Math.abs(dx * c - dz * s) < hw) return true; }
     return false;
   },
+  // blocks have come over it: deeper in the body than a touch, which it drives off by itself (OCC_TOUCH, Occ.leaves asked of the pose it stands in)
+  caught(c) { return this.buried(c, c.x, c.z, c.yaw, 1, 1); },
   buried(c, x, z, yaw, soft, leave) { return !!Occ.solid(c, x, z, yaw, { soft, slack: DRIVE_STEP + 1, leave }); },   // (leave: on the way to that pose from where it stands, Occ.leaves)
   // folded into Occ (71_occ.js): arrow properties keep Pilot callers working with zero duplicate body/world scans
   _occOk: (c, x, z, yaw, air) => !Occ.solid(c, x, z, yaw, { soft: 1, slack: DRIVE_STEP + 1 }) && (air || !Drive.brink(c, x, z, yaw)),
@@ -256,7 +258,7 @@ const Drive = {
     return false;
   },
   glide(c, ny, d, dt, b) {
-    if (!c.ghost && (c.mode === 'you' || (c.buT = (c.buT || 0) - dt) <= 0) && this.buried(c, c.x, c.z, c.yaw, 1)) this.unstick(c); if (c.buT <= 0) c.buT = .25;
+    if (!c.ghost && (c.mode === 'you' || (c.buT = (c.buT || 0) - dt) <= 0) && this.caught(c)) this.unstick(c); if (c.buT <= 0) c.buT = .25;
     const air = c.air > .05; let stuck = null;
     const groundOk = (x, z, yaw) => !Susp.wall(c, x, z, yaw) && this.poised(c, x, z, yaw, () => !Occ.solid(c, x, z, yaw, { soft: 1, slack: DRIVE_STEP + 1, leave: 1 }) && !(d && this.bump(c, x, z, yaw, d < 0 ? -1 : 1)));
     const ok = (x, z, yaw) => c.ghost && !Occ.ready(c) || (air || groundOk(x, z, yaw)) && !this.buried(c, x, z, yaw, 1, 1) || !air && (stuck == null ? (stuck = !groundOk(c.x, c.z, c.yaw)) : stuck) && !this.buried(c, x, z, yaw, 0, 1);
@@ -264,7 +266,7 @@ const Drive = {
     if (d && !c.ghost) Crash.crush(c, c.x + fx * d, c.z + fz * d, ny, d < 0 ? -1 : 1);
     if (ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }
     if (!d) return;
-    if (!c.ghost && c.mode !== 'you' && this.buried(c, c.x, c.z, c.yaw, 1)) { this.unstick(c); c.buT = .25; return; }
+    if (!c.ghost && c.mode !== 'you' && this.caught(c)) { this.unstick(c); c.buT = .25; return; }
     const h = c.ghost ? 0 : Crash.hit(c, c.x + fx * d, c.z + fz * d, ny);
     if (h === 1 && ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }
     if (h === 2) return;

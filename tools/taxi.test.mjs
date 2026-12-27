@@ -37,10 +37,13 @@ await page.evaluate(() => {
     G.Walk.act('ride'); RUN(() => !D.tr, 5);
     return { n: n && n.n, lab, seat: G.Walk.seat, ride: G.Walk.ride === u, st: T.st };
   };
-  // a car whose body has come into the blocks (Drive.buried, soft blocks do not count; the taxi too: a car like any other) where it was free the time before, where blocks are made
-  window.BODY = (c, R, kind) => { if (!G.Town.loaded(c.x, c.z)) { c._bp = null; return; } const t = (x, z, yaw, y, tl) => G.Drive.buried(c, x, z, yaw, 1), p = c._bp;
-    if (p && t(c.x, c.z, c.yaw, c.y, c.tilt) && !t(p[0], p[1], p[2], p[3], p[4])) { const o = R.bur[kind] || (R.bur[kind] = { n: 0, at: [] }); o.n++; if (o.at.length < 3) o.at.push([c.x | 0, c.z | 0, c.mode, +(c.v || 0).toFixed(1)]); }
-    c._bp = [c.x, c.z, c.yaw, c.y, c.tilt]; };   // (the blocks as they are now at both poses: blocks made around a standing car do not count)
+  // a car whose body has gone into the blocks (Drive.buried, soft blocks do not count; the taxi too: a car like any other): deeper than where
+  // it last stood free of them (c._bp). A touch the outline had missed there, its points are a cell apart, is no way in: it may drive off along
+  // it (Occ.leaves). That pose is kept until the car is free again, so one that creeps in goes past it. Blocks made around a car do not count
+  window.BODY = (c, R, kind) => { if (!G.Town.loaded(c.x, c.z)) { c._bp = null; return; } const t = (q, leave) => G.Drive.buried(c, q[0], q[1], q[2], 1, leave), now = [c.x, c.z, c.yaw], p = c._bp;
+    if (!t(now)) { c._bp = now; return; } if (!p) return; if (t(p)) { c._bp = null; return; }
+    R.gz = (R.gz || 0) + 1; if (!t(now, p)) return;
+    const o = R.bur[kind] || (R.bur[kind] = { n: 0, at: [] }); o.n++; if (o.at.length < 3) o.at.push([c.x | 0, c.z | 0, c.mode, +(c.v || 0).toFixed(1), 'from', ...p.map((v, i) => +(v - now[i]).toFixed(2)), 'at', ...G.Occ.at || []]); c._bp = null; };
   // the taxi on a road of the network with a corner of its body off the lanes (on the verge or the median): frames counted, where
   window.VERGE = (c, R) => { const T = G.Walk.w.T, on = (x, z) => { const q0 = T.q; T.q = 0; T.at(x, z); const k = T.rd, d = Math.abs(T.rdl || 0); T.q = q0; if (!k || !G.RD_CLS[k].ln) return -1; const C = G.RD_CLS[k]; return d <= C.w - 1.2 && !(C.md && d < C.md + .7) ? 1 : 0; };
     if (on(c.x, c.z) !== 1) return; const s = Math.sin(c.yaw), cs = Math.cos(c.yaw), hl = c.len / 2 * .8, hw = c.wid / 2 * .8;
@@ -77,7 +80,7 @@ const trip = async (name, x, z, reach = 60) => {
     if (st === 0 || st === 5) break; await sleep(30);
   }
   if (process.env.TRACE) console.log(JSON.stringify(await page.evaluate(() => window.RD.tr)));
-  const r = await page.evaluate((x, z) => { const T = G.Taxi, R = window.RD; if (R.why) R.why.rp = T.car && T.car.rp; let k = 0; RUN(() => ++k > 45, 30); const s = STAND(); return { late: R.late || 0, e3: R.end3, x3: R.ex3, blocked: T.blocked, vg: R.vg || 0, vat: R.vat, bur: R.bur, dt: R.dt || 0, rr: R.rr || 0, n: R.f, mj: R.mj, vm: R.vm, f: R.f, h: JSON.stringify(R.h) + ' ' + JSON.stringify(R.why), st: T.st, ...s, d: (() => { const P = R.end; return P ? Math.hypot(s.x - P[0], s.z - P[1]) : Math.hypot(s.x - T.x, s.z - T.z); })(), dm: Math.hypot(s.x - x, s.z - z) }; }, x, z);
+  const r = await page.evaluate((x, z) => { const T = G.Taxi, R = window.RD; if (R.why) R.why.rp = T.car && T.car.rp; let k = 0; RUN(() => ++k > 45, 30); const s = STAND(); return { late: R.late || 0, gz: R.gz || 0, e3: R.end3, x3: R.ex3, blocked: T.blocked, vg: R.vg || 0, vat: R.vat, bur: R.bur, dt: R.dt || 0, rr: R.rr || 0, n: R.f, mj: R.mj, vm: R.vm, f: R.f, h: JSON.stringify(R.h) + ' ' + JSON.stringify(R.why), st: T.st, ...s, d: (() => { const P = R.end; return P ? Math.hypot(s.x - P[0], s.z - P[1]) : Math.hypot(s.x - T.x, s.z - T.z); })(), dm: Math.hypot(s.x - x, s.z - z) }; }, x, z);
   const f = [!(r.st === 0 || r.st === 5) && 'still riding (st ' + r.st + ')', r.ride && 'still inside', r.hit && 'in a solid (' + r.what + ')', !r.under && 'nothing under (' + r.below + ')', r.d > reach && !r.blocked && 'far from the place', r.mj > 8 && 'the car jumped ' + r.mj.toFixed(0) + ' cells in a frame', r.bur.taxi && 'the taxi went into a house ' + JSON.stringify(r.bur.taxi)].filter(Boolean);
   if (Object.keys(r.bur).some(k => k !== 'taxi')) { other.push(name + ' ' + JSON.stringify(r.bur)); }
   if (process.env.SHOTWALL && /wall/.test(r.h)) {   // a look at what stopped it (debugging)
@@ -86,12 +89,22 @@ const trip = async (name, x, z, reach = 60) => {
     await sleep(15000); await page.screenshot({ path: `/tmp/wall-${name.replace(/\W+/g, '_')}.png` }); await page.setViewport({ width: 400, height: 300 });
   }
   if (r.blocked && !f.length) { console.log(`warn ${name.padEnd(24)} the way was blocked (${r.blocked}): let out ${r.d.toFixed(0)} before the stop ${r.h}`); return; }
-  fail(name, f, `came ${w.d.toFixed(0)}, seat ${b.seat}, out ${r.d.toFixed(0)} from the stop on the street (${r.dm.toFixed(0)} from the mark), detours ${r.dt}, other ways ${r.rr}, blocks made around it ${r.late}, off the lanes ${r.vg} frames ${JSON.stringify(r.vat || '')}, ${r.e3 ? 'ended ' + JSON.stringify(r.e3) + ' ' + (r.x3 || '') + ', ' : ''}ride ${(r.f / 30).toFixed(0)} s up to ${(r.vm / 5 * 3.6).toFixed(0)} km/h ${r.h}, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  fail(name, f, `came ${w.d.toFixed(0)}, seat ${b.seat}, out ${r.d.toFixed(0)} from the stop on the street (${r.dm.toFixed(0)} from the mark), detours ${r.dt}, other ways ${r.rr}, touching for ${r.gz} steps, blocks made around it ${r.late}, off the lanes ${r.vg} frames ${JSON.stringify(r.vat || '')}, ${r.e3 ? 'ended ' + JSON.stringify(r.e3) + ' ' + (r.x3 || '') + ', ' : ''}ride ${(r.f / 30).toFixed(0)} s up to ${(r.vm / 5 * 3.6).toFixed(0)} km/h ${r.h}, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 };
 const pts = await page.evaluate(N => { const p = G.Walk.p, out = []; let s = 4242; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < N; i++) { const a = rnd() * 6.283, r = 400 + rnd() * 1400; out.push([Math.round(p.x + Math.cos(a) * r), Math.round(p.z + Math.sin(a) * r)]); } return out; }, N);
 // 🚕 in the picker says how long: a time for the wait and the ride, and the game clock on arrival
 { const e = await page.evaluate(() => new Promise(res => { const p = G.Walk.p; G.Taxi.eta(p.x + 1500, p.z, (s, h) => res({ s, h })); setTimeout(() => res(null), 20000); (function k() { G.Navi.work(G.Walk.w); setTimeout(k, 10); })(); }));
   fail('time in the picker', [!e && 'no answer', e && !(e.s > 20 && e.s < 600) && 'seconds ' + (e && e.s), e && !(e.h >= 0 && e.h < 24) && 'hour ' + (e && e.h)].filter(Boolean), e ? `${e.s.toFixed(0)} s, arrives at ${e.h.toFixed(2)} h` : ''); }
+// what BODY counts, on a car in the air beside a wall of blocks: creeping into it by the hair is a way in, driving off from a touch is none
+await page.waitForFunction('G.Town.loaded(G.Walk.p.x, G.Walk.p.z)', { timeout: 0, polling: 500 });
+{ const r = await page.evaluate(() => { const W = G.Walk, w = W.w, p = W.p, X = Math.floor(p.x), Z = Math.floor(p.z), Y = Math.floor(p.y) + 60, id = w.get(X, Math.floor(p.y) - 1, Z) || 1, out = {};
+    const c = G.Town.build('car', X + .5, Z + .5, 0, { solo: 1, seed: 9 }), hl = c.len / 2, wz = Math.floor(c.z + hl) + 3; c.y = Y; for (const u of c.units) u.y = Y;
+    for (let y = Y - 2; y < Y + 12; y++) for (let x = X - 12; x <= X + 12; x++) w.set(x, y, wz, id);
+    const go = (z0, dz, n) => { const R = { bur: {} }; c._bp = null; c.z = z0; for (let i = 0; i < n; i++) { window.BODY(c, R, 'taxi'); c.z += dz; } return [R.bur.taxi ? R.bur.taxi.n : 0, R.gz || 0]; };
+    out.creep = go(c.z, .04, 200); out.fast = go(wz - hl - 3, .6, 10); out.off = go(wz - hl - .1, -.04, 60);
+    for (let y = Y - 2; y < Y + 12; y++) for (let x = X - 12; x <= X + 12; x++) w.set(x, y, wz, 0);
+    return out; });
+  fail('the measure', [!r.creep[0] && 'a car that creeps into a wall is not counted', !r.fast[0] && 'a car that drives into a wall is not counted', r.off[0] && 'a car that drives off from a wall is counted'].filter(Boolean), JSON.stringify(r)); }
 if (process.env.MARK) { await trip('mark ' + process.env.MARK, ...process.env.MARK.split(',').map(Number)); await browser.close(); process.exit(bad ? 1 : 0); }   // MARK=x,z: that trip alone
 const TOUR = process.env.TOUR || '', on = p => !process.env.OUT && (!TOUR || TOUR === p) || !!process.env.OUT && p === 'c';
 for (const [x, z] of pts.filter((_, i) => on(i < 2 ? 'a' : 'b'))) await trip(`mark ${x},${z}`, x, z);   // OUT=1: only the steps from "get out on the way" on

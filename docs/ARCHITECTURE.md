@@ -1780,8 +1780,12 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
   still touched, so every step was refused, backwards as well. `Occ.leaves` tells the two apart by the depth of the touch before and after
   the step, and everybody who judges a step asks it: the physics (`Drive.glide`), the ground under the wheels (`Drive.buried`) and the
   look after the step (`Occ.keep`), which allows `OCC_SKIN` more, as the springs move the body by a hair in between. When the physics alone
-  knew it, the look after the step put the car back sixty times a second. Test: `tools/ledge.test.mjs`, scene 4 (a cap on a stalk, a stalk
-  beside a car with its wheels hard over, 23 and 24 poses).
+  knew it, the look after the step put the car back sixty times a second. It is a law of touches: a column more than `OCC_TOUCH` cells inside
+  the body is no touch, the body is buried and is put out (`Drive.unstick`). Without that end a car the ground had come back over drove on
+  through it, as the depth of a column in its middle is told by its sides and no step ahead changes that. The same border holds for whoever
+  puts cars out (`Drive.caught`, `Occ.keep`): one of them took a touch for a burial and set a car that drove along a wall down eleven cells off. Tests: `tools/ledge.test.mjs`,
+  scene 4 (a cap on a stalk, a stalk beside a car with its wheels hard over, 23 and 24 poses), `tools/undobody.test.mjs` (part 4); what a
+  test counts as driven into a house is what went deeper than the last free pose (`tools/taxi.test.mjs`, the measure).
 - **What got nowhere is not tried again from the same spot.** A driver who had pushed for two seconds against something the plan did not know
   gave the manoeuvre up, planned anew from the same place with the same room, and got the same first move, for minutes. The spot keeps the
   moves it refused (`Pilot.heldOn`, `c.mno`: direction and side of the wheels) and the next plan begins with another one (`Plan.gen`, `not`); it is
