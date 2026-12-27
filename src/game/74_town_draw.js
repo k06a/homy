@@ -255,11 +255,12 @@ Object.assign(Town, {
     if (c.edgeT > 1.5) { c.edgeT = 0; c.eg = 1; c.mode = 'back'; c.stuck = 0; c.rev = 0; c.lost = 0; return true; }
     if (P.loop && R.s >= P.loop + 2) { R.s -= P.loop; R.i = 0; c.ps = R.s; }
     const hs = this.rdHs(c);   // the road ends in the home street: on along it, as from any road into the next
+    if (c.rdn && !hs && !R.visit && R.rm == null && !R.tried && !R.teed && R.s > P.n - TEE.told && this.seen(c, p)) { R.teed = 1; if (R.next = this.tee(c)) R.tried = 1; }   // (the road ends at another one: on along that)
     if (c.rdn && !hs && !R.visit && R.rm == null && !R.tried && R.s > P.n - 100 - c.v * c.v / 16 && this.seen(c, p)) { R.tried = 1; if (!(R.next = this.roadIn(c) || this.leave(c) || this.roam(c, 0))) { R.dead = 1; R.stops.push({ s: P.n - 32, t: 1e9, pause: 1, end: 1 }); } }
-    if (R.next && R.rm == null && R.s >= P.n - 34) { c.route = R.next; if (!c.route.s) c.route.s = Math.min(R.s - (P.n - 34), 33);   // (the way of the town begins there; one that waited for it stands further on)
+    if (R.next && R.rm == null && R.s >= P.n - (R.next.lead || 34)) { c.route = R.next; if (!c.route.s) c.route.s = Math.min(R.s - (P.n - (R.next.lead || 34)), 33);   // (the way of the town begins there; one that waited for it stands further on)
       if (c.route.visit) c.route.visit.vc = c; c.ps = 0; return true; }
     if (R.dead) { R.qs = Math.abs(c.v) < .3 && !c.enc ? (R.qs || 0) + dt : 0; if (!R.tb && (stand && st.end || R.qs > 3)) R.tb = { t: 0 }; if (R.tb) this.rdTurn(c, dt); }
-    if (R.out && R.s >= P.n - 1.5) return this.rdGoOn(c, R.out);
+    if (R.out && R.s >= P.n - 1.5) return this.rdGoOn(c, R.out, R.os);
     if (R.rm != null && !R.out) {
       const e = P.n - 1, at = () => ({ x: P.x[e], z: P.z[e], yaw: Math.atan2(P.x[e] - P.x[e - 4], P.z[e] - P.z[e - 4]) }), far = !this.seen(c, p);
       if (!R.tried && R.s > P.n - 70) { R.tried = 1; if (far) R.lost = 1; else if (!(R.next = this.roadIn(c, null, at()) || this.leave(c, at()) || this.roam(c, R.rm + 1, at()))) R.stops.push({ s: P.n - 3, t: 1e9, pause: 1, rme: 1 }); }

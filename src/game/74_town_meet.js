@@ -12,12 +12,15 @@
 //  3. nobody is let into a place where ways cross unless it can leave it: a car stops before the crossing, never in it;
 //  4. those that got into one another's way all the same (put there, an old jam): the one with room behind it backs up and lets the
 //     other pass, and with no room behind anybody they drive by each other after YIELD.last seconds. A town never stands for good.
+//     So do two side by side in lanes that close up, one after the other like a zip (Town.first), and nobody waits for one that is parked.
 // Pure geometry of the ways (R.path), the same on every device. Tests: tools/giveway.test.mjs.
 const YIELD = { step: 4, max: 30, pad: .8, every: .2, wait: 3, last: 12, again: 60,  bend: 60, opp: -.2, half: new Float32Array(4) };
 Object.assign(Town, {
   ywT: 0,
-  // does car c take part: on its way along lanes (not on a track of one lane, not out of its lane round something, not in a car park)
-  yields(c) { const R = c.route, P = R && R.path; return !!P && !P.one && c.loS == null && !c.edge && !c.ram && !(R.tb && R.tb.m) && !(P.rv && R.s > P.rv[0] - 20 && R.s < P.rv[1] + 4); },
+  // does car c take part: on its way along lanes (not on a track of one lane, not out of its lane round something, not in a car park, and not
+  // one that has come to its stall and stays there: a car at the kerb was waited for like one that drives on, and a queue stood behind it for
+  // good. Whoever comes sees it as a thing by the road and drives round it, Town.round)
+  yields(c) { const R = c.route, P = R && R.path; return !!P && !P.one && !(R.at && R.visit) && c.loS == null && !c.edge && !c.ram && !(R.tb && R.tb.m) && !(P.rv && R.s > P.rv[0] - 20 && R.s < P.rv[1] + 4); },
   // the crossings of the streets of a town plan (P.rd: pieces of streets [x0, z0, x1, z1, half width]): the places where three arms or more
   // meet, [x, z, radius]. The arms are counted where the pieces leave a circle round the place, for the pieces are short (a winding
   // street is made of dozens, and has two arms everywhere)
@@ -59,7 +62,7 @@ Object.assign(Town, {
   // the end of its way, and came upon it with the speed of the road
   onward(c) {
     const R = c.route, n = R.next, P = n ? n.path : R.out; if (!P) return c.ywF = null;
-    const e = n && R.rm == null ? R.path.n - 34 : R.path.n - 1.5; return c.ywF = { P, e, d: e - (n ? n.s || 0 : RM_ON) };
+    const e = n && R.rm == null ? R.path.n - (n.lead || 34) : R.path.n - 1.5; return c.ywF = { P, e, d: e - (n ? n.s || 0 : R.os || RM_ON) };
   },
   // the poses of the body along its way from where it is, one every YIELD.step cells, as far as it may want to go now: x, z, sin and cos of
   // the heading. The front axle keeps to the way and drags the rear one after it, as in Kin.track: a long body cuts its bends
@@ -151,12 +154,16 @@ Object.assign(Town, {
     // a ring of bodies in one another's way: the one with most room behind it backs up until the one that waits for it can pass, and lets
     // it pass; with no room behind anybody one of them drives by its neighbour at a walk
     for (const c of A) {
-      if (c.ywZ && !(c.ywZ = c.ywZ.filter(k => k.route && this.cars.includes(k) && near(c, k) && !this.along(c, k) && this.touches(c, k))).length) c.ywZ = null;
+      if (c.ywZ && !(c.ywZ = c.ywZ.filter(k => k.route && this.cars.includes(k) && near(c, k) && (!this.along(c, k) || this.first(c, k)) && this.touches(c, k))).length) c.ywZ = null;
       if (c.ywU && c.ywW > YIELD.last) { c.ywU = c.ywB = c.ywW = 0; const k = A.find(k => k.ywC === c && !this.along(k, c)); if (k) (k.ywZ = k.ywZ || []).push(c); continue; }   // (it cannot back up)
       if (c.ywV > 0) c.ywV -= every;   // (it has just backed up, and that did not help)
-      if (c.ywW < YIELD.wait) continue; const Q = this.ring(c); if (!Q || Q.some(k => k.ywU)) continue;
+      if (c.ywW < YIELD.wait) continue;
+      // (who stands in its bay stays there: one that turns in beside it with the nose brushing it held the whole street behind it for good. It
+      // squeezes in, as by any other that gives no room)
+      const K = c.ywC; if (K && K.route && K.route.at && K.route.visit) { if (c.ywW > YIELD.last) (c.ywZ = c.ywZ || []).push(K); continue; }
+      const Q = this.ring(c); if (!Q || Q.some(k => k.ywU)) continue;
       let b = c, br = -1; for (const k of Q) { const r = k.ywV > 0 ? 0 : this.roomBack(k); if (r > br + .5 || r > br - .5 && k.seed > b.seed) { b = k; br = r; } }
-      if (br > 5) { b.ywU = 1; b.ywV = YIELD.again; } else if (c.ywW > YIELD.last && !this.along(c, c.ywC)) (c.ywZ = c.ywZ || []).push(c.ywC);
+      if (br > 5) { b.ywU = 1; b.ywV = YIELD.again; } else if (this.along(c, c.ywC) ? this.first(c, c.ywC) : c.ywW > YIELD.last) (c.ywZ = c.ywZ || []).push(c.ywC);
     }
   },
   // k goes the same way right behind c: it is not in the way of c, whatever it does (measured along the mean of the two headings: of two
@@ -167,6 +174,11 @@ Object.assign(Town, {
   },
   // the two go the same way: one follows the other, and never drives by it
   along(k, c) { return c.ywQ[2] * k.ywQ[2] + c.ywQ[3] * k.ywQ[3] > .5; },
+  // of two abreast that go the same way (lanes that close up beside an island, a merge) the one whose nose is ahead goes first, and the other one falls
+  // in behind it, as in a zip: neither is behind the other, so each had the other in its way, and with a queue behind both they stood for good
+  first(c, k) {
+    const A = c.ywQ, B = k.ywQ, hs = A[2] + B[2], hc = A[3] + B[3], l = Math.hypot(hs, hc) || 1, u = ((A[0] - B[0]) * hs + (A[1] - B[1]) * hc) / l + (c.len - k.len) / 2; return u > .5 || u > -.5 && c.seed < k.seed;
+  },
   // k comes on behind c, round a bend too
   behindOf(k, c) { const A = c.ywQ, B = k.ywQ; return (B[0] - A[0]) * A[2] + (B[1] - A[1]) * A[3] < 0 && A[2] * B[2] + A[3] * B[3] > -.2; },
   // is c in front of all the ground that was given to k, or on it with k behind: then it does best to go on. (One behind that comes from

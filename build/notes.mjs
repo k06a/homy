@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  770: {
+    ru: [
+      "🚦 В городах стало меньше пробок: машины пропускают друг друга там, где полосы сходятся, не ждут припаркованных и не едут туда, где и так стоят",
+      "↪️ Там, где дорога кончается у другой дороги, машины сворачивают на неё, а не разворачиваются посреди перекрёстка",
+      "🎥 В режиме ?drive машина почти не стоит в городах, а камера поднимается над другими машинами, если они её заслоняют",
+    ],
+    en: [
+      "🚦 Fewer traffic jams in towns: cars let one another in where lanes close up, do not wait for parked ones and are not sent to where others already stand",
+      "↪️ Where a road ends at another road, cars turn into it instead of turning round in the middle of the junction",
+      "🎥 In the ?drive mode the car hardly ever stands in towns, and the camera rises over other cars that would hide it",
+    ],
+  },
   769: {
     ru: [
       "🏙️ В новых мирах города крупнее: в городе в полтора раза больше домов, чем в городке. Уже созданные миры не меняются",

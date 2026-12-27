@@ -7,9 +7,10 @@
 //     way without a jog is changed;
 //  3. the lane kept free (Town.keep) lets somebody in ahead of the car on its own way, or keeps out anybody else: the oncoming lane, the lane beside,
 //     a side road, the way behind; or it goes on after nobody has asked for it any more, or in a world shared with other players; a door of the
+//     the roads as full as ever while it is held; a door of the
 //     world (Spawn.way, the stream of a road, its far look) that does not ask it;
 //  4. a shot of the director: the spring overshoots, depends on the length of the frames or does not arrive; an idiom comes again before its gap, or
-//     without a clear view of the vehicle; the numbers of a following shot put the camera under the road or into the vehicle;
+//     without a clear view of the vehicle; the eye does not rise over another vehicle on the line of sight; the numbers of a following shot put the camera under the road or into the vehicle;
 //  5. a puddle: the shader and the game answer differently, no rain leaves a puddle, more rain makes one smaller, or in full rain the share of
 //     hard ground under water is not a share a wet road has;
 //  6. the programme of the sky of the film gives no rain at the start, or a day of it only one weather; its page keeps a setting or a saved world.
@@ -17,7 +18,7 @@ import { game } from './gen/lib.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './gen/load.mjs';
-const W = await game(), G = W.G, { Cruise, CRUISE, Cine, CINE_SHOTS, Navi, Town, Puddle, PUD, Film, FILM, Wx } = G;
+const W = await game(), G = W.G, { Cruise, CRUISE, Cine, CINE, CINE_SHOTS, Navi, Town, Puddle, PUD, Film, FILM, Wx } = G;
 let bad = 0; const fail = m => { bad++; if (bad <= 30) console.log('✗ ' + m); }, src = f => fs.readFileSync(path.join(ROOT, 'src/game', f), 'utf8'), near = (a, b, e) => Math.abs(a - b) <= e;
 
 // ---- 1. where next ----
@@ -63,6 +64,7 @@ let bad = 0; const fail = m => { bad++; if (bad <= 30) console.log('✗ ' + m); 
   let t = 100; const C = Wx.clock, N = G.Net, r = N.role; Wx.clock = () => t; const l = Navi.line([[0, 0], [0, 6000]]), c = {}; Town.keep(c, l, 500);
   for (const d of [20, 300, 1500, 2300]) if (!Town.keptAt(0, 500 + d, 0)) fail(`the lane is open ${d} cells ahead`);
   for (const [w, x, z, y] of [['the oncoming lane', 10, 900, Math.PI], ['a car that comes against it in the same lane', 0, 900, Math.PI], ['the next lane', 10.5, 900, 0], ['a side road', 0, 900, Math.PI / 2], ['the way behind', 0, 380, 0], ['the far end', 0, 3400, 0]]) if (Town.keptAt(x, z, y)) fail(`${w} is kept too`);
+  { const Q = { sd: 77, D: 6, stub: false }, on = () => { let n = 0; for (let j = 0; j < 4000; j++) if (Town.rdOn(Q, j, 5000)) n++; return n; }, k = on(), q = Town.kq; Town.kq = null; const all = on(); Town.kq = q; if (!(all > 200 && k > all * .25 && k < all * .55)) fail(`the roads carry ${k} cars while a lane is held, ${all} else`); }
   t += 5; if (Town.keptAt(0, 900, 0)) fail('the hold does not lapse'); Town.keep(c, l, 700); if (!Town.keptAt(0, 900, 0)) fail('the hold does not come back');
   N.role = 'host'; N.peers.set('p', {}); if (!G.Lock.net() || Town.keptAt(0, 900, 0)) fail('a lane is kept in a shared world'); N.peers.delete('p'); N.role = r; Wx.clock = C; Town.kq = null;
   const st = Town._net; Town._net = { k: [] }; Wx.clock = () => t; Town.keep(c, l, 700); if (!Town.keptAt(0, 900, 0)) fail('a town with streets (Town.net, no players) opens the lane'); Town._net = st; Wx.clock = C; Town.kq = null;
@@ -79,6 +81,14 @@ let bad = 0; const fail = m => { bad++; if (bad <= 30) console.log('✗ ' + m); 
     for (let i = 0; i < 40; i++) for (const k of [0, .5, 1]) { const o = {}, E = [], F = [], r = [i % 2, (i * .37) % 1, (i * .61) % 1, .5]; D.rig(o, k, r); Cine.place(o, { x: 0, y: 0, z: 0, yaw: 0 }, E, F);
       if (E[1] < 1) fail(`${id} goes under the road`); if (Math.abs(E[0]) < 5.5 && Math.abs(E[2]) < 13 && E[1] < 12) fail(`${id} is inside the vehicle: ${E.map(v => v.toFixed(1))}`); if (![...E, ...F, o.fov].every(Number.isFinite)) fail(`${id} gives no number`); }
   }
+  // other vehicles: from the height Cine.over names, the line from the roof to the eye passes over every body, the eye is out of them, and nobody in the way changes nothing
+  { let n = 0; const h = i => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v); }; for (let i = 0; i < 3000; i++) {
+    const S = [0, 7.4, 0], az = h(i) * 6.28, r = 16 + h(i + .1) * 40, E = [Math.sin(az) * r, 1.5 + h(i + .2) * 14, Math.cos(az) * r], d = 13 + h(i + .3) * 40, g = h(i + .4) * 6.28, w = h(i + .5) * 6.28, b = [Math.sin(g) * d, Math.cos(g) * d, Math.sin(w), Math.cos(w), 11 + h(i + .6) * 20, 5.5, 6 + h(i + .7) * 12];
+    const y = Cine.over(S, E, [b]), inside = (x, z, m) => Math.abs((x - b[0]) * b[2] + (z - b[1]) * b[3]) < b[4] + m && Math.abs((x - b[0]) * b[3] - (z - b[1]) * b[2]) < b[5] + m; if (inside(0, 0, 1)) continue;
+    let hit = 0, was = 0, by = 0; for (let k = 0; k <= 200; k++) { const t = k / 200, x = E[0] * t, z = E[2] * t; if (inside(x, z, 0)) { if (S[1] + (y - S[1]) * t < b[6]) hit = 1; if (S[1] + (E[1] - S[1]) * t < b[6]) was = 1; } if (inside(x, z, 1.5) && S[1] + (E[1] - S[1]) * t < b[6] + .6) by = 1; }
+    if (was) n++; if (hit) { fail(`the eye at ${y.toFixed(1)} does not see over a body ${b[6].toFixed(1)} high`); break; } if (!by && !inside(E[0], E[2], CINE.body) && y > E[1]) { fail('the eye rises over a body that is not in the way'); break; } }
+    if (n < 200) fail(`only ${n} bodies stood in the way`); if (Cine.over([0, 7, 0], [20, 5, 0], []) !== 5) fail('the eye rises over nobody'); }
+  if (Cine.score(CINE_SHOTS.low, { ...m, busy: 1 }, 999) >= Cine.score(CINE_SHOTS.low, m, 999)) fail('traffic does not make a shot close to the road worse');
   const P = CINE_SHOTS.puddle; if (Cine.score(P, { ...m, wet: 1, rain: 1 }, 999) <= Cine.score(CINE_SHOTS.chase, { ...m, rain: 1 }, 999)) fail('a puddle in the rain is not worth a shot'); if (Cine.score(P, m, 999) > Cine.score(CINE_SHOTS.chase, m, 999)) fail('a puddle shot with no puddle');
 }
 // ---- 5. puddles ----

@@ -1939,8 +1939,9 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
 - **A lane is kept free by not feeding it, never by taking cars away.** A driver may hold the lane of its way (`Town.keep`,
   `74_town_kept.js`): whoever would come into the world in that lane ahead of it, going its way, does not come. All doors of the ways ask the
   same question (`Town.keptAt` in `Spawn.way`, in the stream of a road and in its far look), so it holds for every kind of vehicle at once,
-  and nobody in sight vanishes or swerves for it. The oncoming lane, the lanes beside and the side roads stay as busy as they are: a road
-  with nobody on it is not what was asked for. The hold lapses by itself, and a world shared with other players has none (`Lock.net()`;
+  and nobody in sight vanishes or swerves for it. The oncoming lane, the lanes beside and the side roads stay alive, for a road with nobody on
+  it is not what was asked for, but while the lane is held they carry `KEPT.share` of their usual stream: a morning peak at a crossing holds
+  the ride as surely as a car in its own lane. The hold lapses by itself, and a world shared with other players has none (`Lock.net()`;
   `Town.net()` is the street net of a town, and asking that one instead left the rule off in every world with a town).
 - **A way is a line a vehicle can drive.** Where two pieces of a way meet (a road and the street it runs into, a guess through a village) there were
   jogs of a few cells: a hook past the corner and back, a corner in three short pieces. The arc between two short pieces is as small as they
@@ -1953,7 +1954,9 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
   comes again. A shot is tried before it is shown: rays from the vehicle to the camera at moments of the shot to come, on the way the car
   is going to drive; what is behind it (water, relief, the low sun, a town), the rain and the bends ahead make its score. Between
   following shots the camera flies (critically damped springs, the same at any frame rate); a standing camera comes and goes by a cut, and never stands on
-  a carriageway. A shot ends where a phrase of the music begins (`Music.at`), and at once when the vehicle is lost from sight.
+  a carriageway. It flies where others drive: whoever comes between it and the vehicle, now or in the next second, it rises over like a crane
+  (`Cine.over`: how high the eye must be for the line to the roof to pass over every body), and in dense traffic the shots close to the road
+  are taken less. A shot ends where a phrase of the music begins (`Music.at`), and at once when the vehicle is lost from sight.
 - **A puddle is a look of the ground, not water of the world.** Rain puts no water into the world (above), so where a puddle lies is a function of
   the place and the rain, the same in the shader and in the game (`Puddle.at`, `PUD_GLSL`, whole-number hashes): it stands on hard level ground under
   the open sky, grows with the rain and dries with it, and nothing of it is saved or sent. What stands in it is the picture itself, mirrored
@@ -3107,7 +3110,15 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   another, slower than a wide road sends them: the row grew for as long as anybody watched, and a patrol car on a call stood in it. While
   `RD_FULL` cars wait at such an end the lane sends none (`Town.rdFull`), and neither the home street nor a town sends one on to it: the
   flow in is held to the flow out at the way in, as ramp meters do (ALINEA, Papageorgiou 1991) and gates round a crowded town (Daganzo,
-  "Urban gridlock", 2007). A track of one lane is full with `RD_FULL` cars on it, whichever way they go. Test: `tools/rdfull.test.mjs`.
+  "Urban gridlock", 2007). A track of one lane is full with `RD_FULL` cars on it, whichever way they go. The reason does not matter: a lane
+  is held as well while `RD_ROW` cars stand in it for whatever it is, or while `RD_GATE.n` stand in the streets round its end (asked only at
+  dead ends, the rule let 640 cars pile up round two towns in an hour; who is parked is in nobody's way). Test: `tools/rdfull.test.mjs`.
+- **A road that ends at a road goes on along it.** Some roads end at the side of another one and not at the gate of a town. The driver found no
+  streets there and turned round on the junction, across the lanes of the big road, one after another, until six cars stood there in a knot
+  with a row behind them on both. `Town.tee` (`src/game/74_town_tee.js`) gives it the turn into the other road: an arc along the headings the
+  two lanes really have (a cubic for a circular arc, Goldapp 1991), into the outer lane on the near side, over to the far one where no median
+  lies between, never into a track of one lane (who joins it between two places to pass blocks it). It is a way like any through a town, with a number that names it on other devices, so who goes first there is the
+  matter of `Town.giveWay`. Turning round is for a road that leads nowhere. Test: `tools/tee.test.mjs`.
 - **Nothing waits for land that is not there.** A car that has to turn round, or to come back to its lane, does so in steps over the
   ground, and where the land is not loaded every step is refused: at the cut end of the home street four cars stood across the lanes for
   minutes with 60 behind them. On such land it goes on as all that is far does, along its way, eased over to it (`Drive.farOn`).
@@ -3119,12 +3130,14 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   body along its way, each kept by one car: first who was let into a crossing already, then who is nearest (a long wait counts), then the
   lower seed. The laws of it: (1) what was given is never taken back, for a car needs it to stop; (2) nobody is let into a crossing, or
   into a bend where two long bodies do not pass, unless it can leave it: it waits before it, never in it; (3) those that stand head to
-  head all the same are parted: the one with room behind it backs up, and with room behind nobody they squeeze by at a walk. The bodies
+  head all the same are parted: the one with room behind it backs up, and with room behind nobody they squeeze by at a walk; (4) nobody waits
+  for one that will not go first: of two side by side in lanes that close up the one whose nose is ahead goes (`Town.first`, a zip), and one
+  parked in its bay is a thing beside the road, not a driver to be let go. The bodies
   asked about are the bodies as they will be: the way of the rear axle after the front one (`Kin.wide`: a driver swings wide so that the
   middle of the car keeps to the lane; backing up the rear axle leads). It is the reservation of Dresner and Stone (A Multiagent Approach
   to Autonomous Intersection Management, JAIR 2008), the junctions of SUMO and the conflict areas of VISSIM, with Krauss's safe speed to
   the end of what is given. Test: `tools/giveway.test.mjs` (a bend, a crossing with streams from four sides, four at one moment, head to
-  head, two on one spot, the same answer whoever is asked first).
+  head, two on one spot, two abreast in lanes that close up, a bay beside a parked car, the same answer whoever is asked first).
 - **A place to pass is one that both can reach.** On a track of one lane one of the two pulls into a place beside it (`Town.passPlan`).
   Where that place is not wide enough for both, the other one moves over too and needs its own length to do it; the plan counted only
   the first, took a place four cells off, and the two stood nose to nose for good. The room both need is now asked of every place,

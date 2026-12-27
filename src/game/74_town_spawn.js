@@ -225,15 +225,23 @@ Object.assign(Town, {
   // a lane sends no more cars than its end takes in: while RD_FULL of its cars stand at an end with no way on (each turns round there, one
   // after another), it sends none. The row is held to a length whatever the lane is meant to carry (metering at the way in, as a ramp
   // meter does: Papageorgiou's ALINEA, 1991); without it the row grew for as long as somebody watched. The cars of the street and of the towns
-  // it leads out of are held to it too (rdOut, leave)
+  // it leads out of are held to it too (rdOut, leave). A row stands before a town that is full, too, or before a crossing where nobody gets on:
+  // there the end is not a dead one, and nothing held the lane (650 cars stood round two towns after an hour). So RD_ROW that stand in the
+  // lane are enough, whatever for, and so are RD_GATE.n that stand in the streets round its end (a town is let as many in as it can carry:
+  // Daganzo, "Urban gridlock", 2007; who is parked stands in nobody's way and does not count)
   rdFull(P) {
-    let n = 0, d = 0, one = 0; for (const k of this.cars) { const R = k.route; if (!R) continue; if (P.one && R.path.rd === P.rd) one++; if (R.path !== P) continue; if (R.dead) { d++; n++; } else if (Math.abs(k.v) < 2) n++; }
-    return d > 0 && n >= RD_FULL || one >= RD_FULL;   // (on a track of one lane two cars are a crowd: each that comes the other way has to back up to a place to pass)
+    const G = RD_GATE, ex = P.x[P.n - 1], ez = P.z[P.n - 1]; let n = 0, d = 0, one = 0, near = 0;
+    for (const k of this.cars) {
+      const R = k.route; if (!R) continue; if (P.one && R.path.rd === P.rd) one++;
+      if (Math.abs(k.v) < 1 && !(R.at && !R.dead) && Math.abs(k.x - ex) < G.r && Math.abs(k.z - ez) < G.r) near++;
+      if (R.path !== P) continue; if (R.dead) { d++; n++; } else if (Math.abs(k.v) < 2) n++;
+    }
+    return d > 0 && n >= RD_FULL || n >= RD_ROW || near >= G.n || one >= RD_FULL;   // (on a track of one lane two cars are a crowd: each that comes the other way has to back up to a place to pass)
   },
   rdWait(P, j, t) { const D = P.due || (P.due = new Map()); if (!D.has(j)) D.set(j, t); },
   rdKinds(r, lane) { return r.cls === 1 ? ['tractor', 'car_pickup', 'quad', 'moto'] : lane ? ['car', 'car', 'car_mini', 'moto', 'car_tri'] : ['car', 'car', 'car_mini', 'car_van', 'car_pickup', 'car_van', 'car_xl', 'moto']; },
   rdPeak(cls, lane) { return cls === 1 ? 12 : cls === 2 ? 380 : cls === 3 ? (lane ? 600 : 900) : cls === 4 ? (lane ? 750 : 1000) : 500; },
-  rdOn(Q, j, t) { return !Q.stub && hash2(Q.sd, j, 311) <= this.rdShare(this.rdHour(t - j * Q.D)); },
+  rdOn(Q, j, t) { return !Q.stub && hash2(Q.sd, j, 311) <= this.rdShare(this.rdHour(t - j * Q.D)) * (this.kept() ? KEPT.share : 1); },
   rdHour(tau) { return Life.hourOf((((Walk.dayT || 0) - tau) % CYC_S + CYC_S) % CYC_S); },
   rdShare(h) { const H = RD_HOURS, a = ((h % 24) + 24) % 24, i = a | 0, f = a - i; return H[i] + (H[(i + 1) % 24] - H[i]) * f; },
   rdQ(P, r, dir, lane) {
@@ -395,8 +403,7 @@ Object.assign(Town, {
     const T = this.w.T, R = s.R + 60, out = [];
     for (const r of Roads.listAvail(this.w, s.x - R, s.z - R, s.x + R, s.z + R, 1)) if (!r.ring) for (let dir = 0; dir < 2; dir++) {
       const e = dir ? r.n - 1 : 0; if (Math.hypot(r.px[e] - s.x, r.pz[e] - s.z) > R) continue;
-      const L = this.rdPath(r, dir, 0); if (L.n < RD_STUB) continue; let h = dir; for (let i = 0; i < r.key.length; i++) h = Math.imul(h ^ r.key.charCodeAt(i), 16777619) >>> 0;
-      out.push({ k: RM_OUT + h % 800000, L, r });
+      const L = this.rdPath(r, dir, 0); if (L.n >= RD_STUB) out.push({ k: this.rdCode(r, dir), L, r });
     }
     return out;
   },
@@ -420,9 +427,9 @@ Object.assign(Town, {
     if (own) return own; return this.roadNo = 'no way out along the streets', null;
   },
   // on the road out: a car of the road from here on, as one that leaves the home street (Town.rdOut); the stream of the lane sends one less
-  rdGoOn(c, L) { L.got = Math.min(3, (L.got || 0) + 1); c.rj = null; c.rk = null; c.rdn = 1; c.route = { path: L, s: RM_ON, stops: [], i: 0, wait: 0, at: 0 }; c.ps = RM_ON; return true; },
+  rdGoOn(c, L, s = RM_ON) { L.got = Math.min(3, (L.got || 0) + 1); c.rj = null; c.rk = null; c.rdn = 1; c.route = { path: L, s, stops: [], i: 0, wait: 0, at: 0 }; c.ps = s; return true; },
   roam(c, n, at, same) {
-    if (n >= RM_OUT) return this.leave(c, at, n);
+    if (n >= RM_OUT) return this.leave(c, at, n) || this.tee(c, n, at);
     const F = this.rdFrom(c, at); if (!F) return null; const { P, net, g } = F, N = net.N, E = net.E;
     const C = this.rmE(P, net); if (!C.length) return this.roadNo = 'no street to drive on to', null;
     const f0 = this.rmField(P, net, g); let f1 = null;

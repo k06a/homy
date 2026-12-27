@@ -3,6 +3,7 @@
 // Every vehicle has its own seed that its looks and crew follow from; solid heightfields let the player jump on top and ride along.
 const TOWN_RAGE = [120, 60];
 const RD_NEAR = 300;   // a car that sets off inside the circle is made no nearer to the player (cells)
+const RD_ROW = 6, RD_GATE = { r: 420, n: 12 };   // …so many that stand in the lane whatever for, or so many (n) that stand within r of its end: a town that is full
 const RD_FULL = 2;   // so many cars waiting to turn round at the end of a lane: it sends no more (Town.rdFull)
 const RD_HOURS = [.1, .06, .05, .05, .08, .18, .45, .85, 1, .8, .68, .7, .74, .74, .75, .82, .93, 1, .88, .66, .52, .42, .32, .2];
 const TOWN_VL = 34;

@@ -6,7 +6,9 @@
 // lane sends none.
 //   1. the end takes nobody in for three minutes of the morning peak (nobody can turn round): the row is bounded, whoever sent its cars
 //      (the stream of the lane, the home street, a town a car leaves: Town.rdOut, leave);
-//   2. it takes them in again: they turn back, and the lane sends others.
+//   2. it takes them in again: they turn back, and the lane sends others;
+//   3. it is held whatever the cars stand for, not at a dead end alone: a row that stands in the lane, or the streets round its end full of cars
+//      that stand. Those that are parked or on the move hold nobody. (650 cars stood round two towns after an hour: the end there is a gate.)
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -56,6 +58,16 @@ const watch = async (sec, shut) => {
   return { row, back, came };
 };
 const A = await watch(180, 1), B = await watch(90, 0);
+// (the rule alone: who stands where. The lane is asked with cars put into the list by hand)
+const rule = await page.evaluate(() => {
+  const T = G.Town, was = T.cars, P = RP, e = P.n - 1, O = {}, at = (s, o = {}) => ({ x: P.x[s], z: P.z[s], v: 0, route: { path: P, s, ...o.r }, ...o.c }), street = (i, o) => ({ x: P.x[e] + 20 + i * 24, z: P.z[e] + 30, v: 0, route: { path: { rd: { town: 1 } }, s: 5, ...(o && o.r) }, ...(o && o.c) });
+  const ask = (k, L) => { T.cars = L; O[k] = !!T.rdFull(P); }, many = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  try {
+    ask('nobody', []); ask('two that turn round', many(2, i => at(e - 40 - i * 30, { r: { dead: 1 } })));
+    ask('a few that stand', many(3, i => at(e - 40 - i * 30))); ask('a row that stands', many(8, i => at(e - 700 + i * 30))); ask('as many on the move', many(8, i => at(e - 700 + i * 30, { c: { v: 40 } })));
+    ask('streets that stand', many(14, i => street(i))); ask('as many parked', many(14, i => street(i, { r: { at: 1, visit: {} } }))); ask('as many that drive', many(14, i => street(i, { c: { v: 20 } })));
+  } finally { T.cars = was; } return O;
+});
 await browser.close();
 const top = Math.max(...A.row), fails = [], sent = [...B.came].filter(s => !A.came.has(s)).length;
 console.log(`road of class ${road.cls} into ${road.name} (${road.n} cells) at 8:00, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
@@ -65,5 +77,7 @@ if (top < 2) fails.push('1: nobody came to the end');
 if (top > 8) fails.push(`1: ${top} cars stood in the lane at once, and more came`);
 if (B.back.size < 3) fails.push(`2: ${B.back.size} cars turned back in 90 s`);
 if (!sent) fails.push('2: the lane sends nobody after its end was full once');
+console.log('3. is the lane full: ' + Object.entries(rule).map(([k, v]) => k + (v ? ' yes' : ' no')).join(', '));
+for (const [k, v] of Object.entries({ nobody: false, 'two that turn round': true, 'a few that stand': false, 'a row that stands': true, 'as many on the move': false, 'streets that stand': true, 'as many parked': false, 'as many that drive': false })) if (rule[k] !== v) fails.push(`3: with ${k} the lane is ${rule[k] ? '' : 'not '}full`);
 for (const f of fails) console.log('FAIL ' + f);
 console.log(fails.length ? 'FAILED' : 'OK'); process.exit(fails.length ? 1 : 0);

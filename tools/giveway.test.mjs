@@ -5,6 +5,8 @@
 //  2. cross   a crossroads of four streets, streams from all sides, straight on, left and right: no overlap, everybody leaves;
 //  3. ring    four cars that come to the crossroads at one moment, each with another on its right: nobody waits for ever;
 //  4. stuck   two that stand head to head in one another's way: one backs up and both leave;
+//  4b. merge  two abreast in lanes that close up (beside an island), a queue behind each: neither can back up, and the one in front goes first;
+//  4c. bay    a car that turns into a bay, somebody parked in the next one: it does not stand in the street until that one leaves;
 //  5. twins   two cars put on one spot: one goes, the other follows;
 //  6. order   the same pair asked in the other order gives the same car the way;
 //  7. track   two that meet on a track of one lane (Town.passPlan): the place beside it that one of them pulls into is so far from the
@@ -67,7 +69,8 @@ const run = (cars, secs, feed) => {
   for (; t < secs && (Town.cars.length || feed); t += dt) { Anim.t += dt; Town.giveWay(dt);
     if (feed && !feed(t)) feed = null;
     for (const c of Town.cars.slice()) {
-      const R = c.route; let lim = 1e9; if (c.yw1 != null) lim = Math.max(0, c.yw1 - R.s);
+      const R = c.route; if (R.at) continue; let lim = 1e9;   // (parked)
+      if (c.yw1 != null) lim = Math.max(0, c.yw1 - R.s);
       let vt = lim <= .05 ? 0 : Math.min(18, Math.sqrt(24 * lim)); if (c.ywZ) vt = Math.min(vt, 7); if (c.ywB) vt = -Math.min(4, Math.max(0, Town.roomBack(c) - 1.5) * 2);
       c.v += Math.max(-26 * dt, Math.min(8 * dt, vt - c.v)); if (vt === 0 && c.v < .4) c.v = 0; R.s = Math.max(0, R.s + c.v * dt); pose(c, dt);
       st.set(c, Math.abs(c.v) < .3 ? (st.get(c) || 0) + dt : 0); stand = Math.max(stand, st.get(c));
@@ -91,6 +94,16 @@ const arms = [[-130, 0], [0, -130], [130, 0], [0, 130]], turn = (i, j) => { cons
   const q = run([], 260, feed); ok(!q.left && q.hit === 0 && n > 24, `cross: ${n} cars from four sides, all through, no touch ` + JSON.stringify(q)); }
 { const q = run([0, 1, 2, 3].map(i => car(turn(i, (i + 2) % 4), 70)), 90); ok(!q.left && !q.hit, 'ring: four at one moment ' + JSON.stringify(q)); }
 { const A = way([[-60, 0], [60, 0]]), B = way([[60, 14], [20, 14], [0, 0], [-20, -14], [-60, -14]]), a = car(A, 45, 0), b = car(B, 50, 0); const q = run([a, b], 90); ok(!q.left, 'stuck: head to head, one backs up ' + JSON.stringify(q)); }
+{ // two lanes that close up beside an island (their middles 14 cells apart, then 8 to 0), a car abreast in each, a tight queue behind both
+  const w = { hit: 0, left: 0, stand: 0, n: 0 }; for (const gap of [0, 4, 8]) for (const off of [0, 3, 6]) for (const len of [17, 23]) {
+    const A = way([[-150, -7], [0, -7], [40, -gap / 2], [90, -gap / 2], [130, -7], [240, -7]], 20), B = way([[-150, 7], [0, 7], [40, gap / 2], [90, gap / 2], [130, 7], [240, 7]], 20), L = [];
+    for (let i = 0; i < 3; i++) L.push(car(A, 178 - i * 26, 0, 23), car(B, 178 - off - i * 26, 0, len)); const q = run(L, 150); w.hit += q.hit; w.left += q.left; w.stand = Math.max(w.stand, q.stand); w.n++; }
+  ok(!w.left && w.stand < 40, 'merge: abreast in two lanes that close up, queues behind: one goes first ' + JSON.stringify(w)); }
+{ // a bay beside the street (the bays 14 cells apart), somebody parked for good in the next one: the nose of the car that turns in brushes it
+  const w = { left: 0, stand: 0 }; for (const [r, at] of [[6, 12], [10, 12], [14, 12], [10, 10]]) {
+    const P = way([[-140, 0], [0, 0], [0, 48]], r), N = car(way([[-at, 0], [-at, 60]]), 34, 0), L = [car(P, 96, 0), car(way([[-140, 0], [200, 0]]), 66, 0), car(way([[-140, 0], [200, 0]]), 38, 0)];
+    N.route.at = 1; N.route.visit = {}; const q = run([N, ...L], 90); w.left += q.left - 1; w.stand = Math.max(w.stand, ...L.map(c => c.ywW || 0)); }
+  ok(!w.left && w.stand < 40, 'bay: nobody waits for one that is parked for good ' + JSON.stringify(w)); }
 { const P = () => way([[0, 0], [150, 0]]), q = run([car(P(), 20), car(P(), 20)], 60); ok(!q.left, 'twins: two on one spot part ' + JSON.stringify(q)); }
 { let n = 0; for (const off of [0, 3, 9]) { const first = rev => { seed = 100; const M = [[-120, 0], [0, 0], [0, 120]], a = car(lane(M, 6), 50 + off), b = car(lane(M.slice().reverse(), 6), 50); 
   Town.cars = rev ? [b, a] : [a, b]; Town.ywT = 0; Town.giveWay(0); return a.ywC ? 'b' : b.ywC ? 'a' : '-'; }; const p = first(0), q = first(1); if (p !== q || p === '-') n++; } ok(!n, 'order: the same car goes first whoever asks first'); }
