@@ -105,6 +105,15 @@ if (cmd === 'test') {
         RL.sdiscs = () => [{ o: town, x: 590, z: 0, R: 440 }];
         const V = RL.skirt({ gw: GW }, [0, 0, 160, 0, 600, 10, 1300, 0, 1460, 0], () => 0, new Set(['0,0', '160,0', '1300,0', '1460,0']), []), m = V ? corners(V) : 0, back = V ? V[4] < 160 - 1 : 1;
         if (!V || m < 40 || back) fail(`Rail.skirt from a yard that faces a settlement: ${V ? 'tightest corner ' + m.toFixed(0) + (back ? ', the way begins with a step back to x ' + V[4].toFixed(0) : '') : 'no way'}`);
+        // the way between two towns is closed (their discs meet), so the line goes round one of them and the village behind it. A bend of the line
+        // as it was drawn before (1727,9095, for the ground's sake) is no place it must come back to: it did, and turned back on itself there with
+        // a radius of 20 (seed 17, world version 151)
+        if (GW >= (X.RL_BACK_GW || 1e9)) {
+          const D = [[1006, 9013, 663], [1948, 8818, 306], [703, 10430, 922], [2966, 10699, 258], [4125, 8817, 296], [4255, 7554, 264], [5131, 8788, 255]].map(([x, z, R]) => ({ o: {}, x, z, R })), P = [-510, 10175, 319, 9595, 450, 9504, 1121, 9401, 1727, 9095, 2009, 9365, 2396, 9314, 2715, 9156, 3068, 9105, 3547, 8624, 4153, 8318, 4791, 8113, 5430, 7909, 5561, 7817, 6390, 7237];
+          RL.sdiscs = () => D.map(d => ({ ...d })); const fix = new Set(['-510,10175', '319,9595', '450,9504', '5430,7909', '5561,7817', '6390,7237']), V = RL.skirt({ gw: GW }, P, () => 0, fix, []); let back = 0, inside = 0;
+          if (V) for (let i = 2; i + 3 < V.length; i += 2) { if (!fix.has(V[i] + ',' + V[i + 1]) && (V[i] - V[i - 2]) * (V[i + 2] - V[i]) + (V[i + 1] - V[i - 1]) * (V[i + 3] - V[i + 1]) < 0) back++; if (!fix.has(V[i] + ',' + V[i + 1])) for (const d of D) if (Math.hypot(V[i] - d.x, V[i + 1] - d.z) < d.R - 60) inside++; }
+          if (!V || back || inside) fail(`Rail.skirt round a closed gap: ${V ? `${back} corners where the line turns back, ${inside} in a settlement` : 'no way'}`);
+        } else if (GW >= 151) fail('tools/roads.mjs does not hand out RL_BACK_GW');
         // Rail.yroom (the curve begins at x 100): no settlement ahead: room; one of radius 300 whose rim is there: none; the same one 200 to the side: room on the
         // other side; that side taken by the yard's own town: none
         const q = { c: [0, 0], ux: 1, uz: 0, E: own }, Uy = X.LN_UC + 100, L = X.LN_LEAD, ask = D => { RL.sdiscs = () => D; return RL.yroom({ gw: GW }, q, Uy, () => 0); };

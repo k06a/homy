@@ -117,9 +117,11 @@ export async function page(pass) {
     // written a moment before the page was shown: on a phone the first frame back runs before the browser says so, so the quiet time after
     // a change of visibility had not begun. The same order here: hidden, 9 s without a frame, a frame, then "visible".
     const aw = await pg.evaluate(() => { const Gd = G.Guard, cnt = () => Gd.frz.reduce((a, f) => a + (f.n || 1), 0), hid = v => Object.defineProperty(document, 'hidden', { configurable: true, get: () => v }), vis = () => document.dispatchEvent(new Event('visibilitychange'));
+      // (a list of its own: the full one drops an old freeze for every new one; and the beat of a quick machine: a runner that had just stood still for seconds takes 9 s for a frame)
+      const list = Gd.frz, avg = Gd.fAvg; Gd.frz = []; Gd.fAvg = 16;
       let n = cnt(), t = performance.now(); Gd.visT = t - 60000; Gd.fT = t - 9000; Gd.fMs = 16; Gd.begin(); const ctl = cnt() - n;   // on screen all the while: a freeze
       hid(true); vis(); n = cnt(); t = performance.now(); Gd.visT = t - 9000; Gd.fT = t - 9000; Gd.fMs = 16; hid(false); Gd.begin(); const away = cnt() - n;
-      vis(); delete document.hidden; return { ctl, away, hid: Gd.hid }; });
+      vis(); delete document.hidden; Gd.frz = list; Gd.fAvg = avg; return { ctl, away, hid: Gd.hid }; });
     assert.equal(aw.ctl, 1, 'a gap of 9 s between frames with the page on screen is a freeze'); assert.equal(aw.away, 0, 'the same gap spent away from the screen is none: ' + JSON.stringify(aw));
     pass('time away from the screen is no freeze, whichever comes first on the way back: the frame or the word of the browser');
 

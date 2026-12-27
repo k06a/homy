@@ -610,3 +610,13 @@ I18N.lang = I18N.pick(); { const c = store.get('i18n'); if (c && c.l === I18N.la
 document.documentElement.lang = I18N.lang; document.documentElement.classList.toggle('rtl', !!LANG_RTL[I18N.lang]);
 I18N.watch(document.body);
 addEventListener('change', e => { const t = e.target; if (t && t.dataset && t.dataset.lang && t.tagName === 'SELECT') setLang(t.value); });
+// how far the segment p → q lies from the rectangle (0: it touches it)
+function segBox(px, pz, qx, qz, x0, z0, x1, z1) {
+  const dx = qx - px, dz = qz - pz, l2 = dx * dx + dz * dz; let a = 0, b = 1;   // the part of it inside (Liang and Barsky 1984)
+  if (dx) { const u = (x0 - px) / dx, v = (x1 - px) / dx; a = Math.max(a, Math.min(u, v)); b = Math.min(b, Math.max(u, v)); } else if (px < x0 || px > x1) a = 2;
+  if (dz) { const u = (z0 - pz) / dz, v = (z1 - pz) / dz; a = Math.max(a, Math.min(u, v)); b = Math.min(b, Math.max(u, v)); } else if (pz < z0 || pz > z1) a = 2;
+  if (a <= b) return 0;
+  // (apart, the nearest pair has an end of the segment or a corner of the rectangle in it)
+  const box = (x, z) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)), seg = (x, z) => { const t = l2 ? clamp(((x - px) * dx + (z - pz) * dz) / l2, 0, 1) : 0; return Math.hypot(x - px - t * dx, z - pz - t * dz); };
+  return Math.min(box(px, pz), box(qx, qz), seg(x0, z0), seg(x1, z0), seg(x0, z1), seg(x1, z1));
+}

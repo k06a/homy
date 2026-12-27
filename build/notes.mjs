@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  769: {
+    ru: [
+      "🏙️ В новых мирах города крупнее: в городе в полтора раза больше домов, чем в городке. Уже созданные миры не меняются",
+      "🛣️ В новых мирах больше городов соединены магистралями",
+    ],
+    en: [
+      "🏙️ Cities of new worlds are larger: a city has half as many buildings again as a town. Worlds made before stay as they are",
+      "🛣️ More cities of new worlds are joined by highways",
+    ],
+  },
   768: {
     ru: [
       "🚗 Новый режим для просмотра: откройте игру с ?drive в конце адреса, и машина сама поедет по миру без конца, а камера будет искать красивые ракурсы: сбоку, у самого колеса, из травы, сверху",

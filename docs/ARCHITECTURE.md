@@ -4053,6 +4053,12 @@ Design and migration: `docs/WORLDGEN.md`.
   must not skip is what a later line reads from the last column asked (the water level `WL` of a lake in the hills). The first look at
   a fresh place reads 32 to 59 % less land for it. `tools/cone.test.mjs` keeps the old ceilings, from before the railways tied the towns
   together, as the goal, and prints how many times over it today's generator is (2 to 5, roads up to 14).
+  The same for a dock (`Air.dplace`): the harbour of its town turned down every place that had passed the thousand samples of its water,
+  twenty six times over for one town; once the harbour is known it is asked first, and the sample that turned the last try down goes
+  first in the next one. A fresh tile by such a coast reads a quarter less land. And what a cell may not need is not made for it: a road
+  is asked of a cell only when its line can come there, which is measured from its straight line and from its two ends (`Roads.candCell`,
+  `segBox`), and a platform that lies aslant asks for the roads of the cells it runs through (`Rail.slide`). Such a bound is asked
+  of a road that is made already too, or the list would hang on what was asked before. Test: `tools/candcell.test.mjs`.
 - **A step inside a generator costs what it changes, not the size of the whole.** After each placed lot the town plan summed its
   2D table again over up to 1700² cells and copied the whole raster; finding a door flooded the town with an array per cell. Measure
   before guessing (`node --cpu-prof`, self time under `Settle.plan`), then keep incremental structures (running counts per row, typed
@@ -4285,6 +4291,14 @@ Design and migration: `docs/WORLDGEN.md`.
     frontage of their street.
   - *The ranks are a record of level R* (`Lv.def('rank')`, 30_lv.js): made once a world from the land of its own region, read by every
     generator that asks for the order of a place.
+  - *Each step of the ranks is half as large again* (`CITY_GW`, gw 151): when towns were given the land they need, a city was left with 1.45
+    times the buildings of a town. Every city has a radius from the upper third of its range now, not the centre of a wide region alone:
+    104 buildings to 67. When one rank grows, the ranks above it are measured again. A larger size never costs a place: the sizes of a kind
+    are tried from the largest down and the last one is the size of before (`CITY_LAND`, as `TOWN_LAND`); asked for the large size alone, two
+    cities of 24 became a town and a village. Test: `tools/cityland.test.mjs`.
+  - *What chooses a way does not measure it* (`RD_VIAL_GW`): a dirt track costs 1.3 times its length, so that the traffic takes a road
+    where there is one; the limit of the way round was held against that price, and pairs of cities with a way of 1.4 times the straight
+    line had no highway. The limit is held against the length: 23 of 24 pairs are joined (21 before).
   Tests: `tools/sizes.test.mjs` (1-6 the sizes, 7 the trunk roads; `GW=<SIZE_GW − 1>` shows the old generator fail 3 and 6),
   `tools/under.test.mjs` (`PROPS=1`), `tools/post.test.mjs`, `tools/estate.test.mjs` (7: towns on hills, `GW=<EST_IN_GW − 1>` shows 5 cut in two),
   `tools/urban.test.mjs` (the ceilings), `tools/xing.test.mjs` (the ceilings of the new layout).
@@ -4451,6 +4465,16 @@ Design and migration: `docs/WORLDGEN.md`.
     or under it whatever room the track had, unless the two were within 2 cells. A double line 3 cells over such a road went 21
     cells up beside a bridge it passes under: steps of 18.7, 5.9 and 4 (seed 12 at 3181,3495). Whenever the level is nearer than
     the storey and the storey is out of the track's slack, they cross level.
+  - *A line does not go back to a bend that its way round has left behind* (`Rail.skirt`, worlds since `RL_BACK_GW`): the corners of a
+    line are first drawn for the ground on the straight way. Where two towns leave no gap between them the line goes round one of them,
+    and a corner in the closed gap is no place of the line any more: it was kept, and the line turned back on itself there with a
+    radius of 20. A corner that may move, beside a way round, at which the way turns back goes, and the way is looked for again without it. Test:
+    `tools/rail.mjs test`, `Rail.skirt` round a closed gap; no bend under 40 cells in the far worlds.
+  - *A line is double only where every road out of its towns can pass it* (`Rail.shut`, worlds since `RL_SHUT_GW`): a double line has no
+    level crossing, a road leaves its town at the town's level and the track leaves the platform at the same one, so close to the town the
+    two are not yet a storey apart. The bridge was drawn at a height the road never came to, and the road went through the bank under
+    the rails. Such a line is laid single, with a level crossing there. Test: the steps of the land under the tracks of double lines in
+    the far worlds (`tools/rail.mjs test`, seed 101).
   - *What a railway went round stays gone round, by every hand that draws its way after* (`Rail.around`, `Rail.airs`, `Rail.kept`,
     worlds since `RL_TURN_GW`): the way round the settlements (`Rail.skirt`) knows no airfield and the easing of corners
     (`Rail.ease`) knew none either, so a line that had gone round an airfield (`Air.dodge`) was drawn anew along the edge of the

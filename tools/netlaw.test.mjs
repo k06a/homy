@@ -94,7 +94,7 @@ try {
     let mine = null; for (let i = 0; i < 120 && !(mine = await shown(pg)); i++) await sleep(1000);
     assert.ok(mine, who + ': the car is on its way');
     let theirs = null;
-    for (let i = 0; i < 60; i++) { await sleep(1000); mine = await shown(pg); theirs = await seen(other, from); if (theirs && theirs.cars.length >= mine.cars.length && theirs.air.length >= 1 && theirs.cops.length >= 2) break; }
+    for (let i = 0; i < 60; i++) { await sleep(1000); mine = await shown(pg); theirs = await seen(other, from); if (theirs && theirs.cars.length === mine.cars.length && theirs.air.length === mine.air.length && theirs.cops.length >= 2) break; }
     assert.ok(theirs, `${who}'s police reach the other player`);
     assert.ok(theirs.cars.length === mine.cars.length && near(mine.cars, theirs.cars, 40), `${who}'s cars where they are: ${JSON.stringify({ mine, theirs })}`);
     assert.ok(theirs.air.length === mine.air.length && near(mine.air, theirs.air, 60), `${who}'s helicopter: ${JSON.stringify({ mine, theirs })}`);

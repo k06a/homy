@@ -24,7 +24,8 @@ const RD_CLS = [null, { w: 15, sk: 26, sl: 1 / 6, ln: 0, md: 0, vl: 24 }, { w: 2
 // (Anton: tracks and paths 1.5 times wider); fb: the half width of a footbridge deck (35_span.js). Ramps keep theirs (35_span.js).
 const RD_PG = 40;   // the grid footpaths are searched on (cells)
 const RD_BOLD = [0, .15, .4, .6, .6];   // the share of the roads of each class that go through the mountains (tunnels, 35_tunnel.js)
-const RD_VIAT = 1.3, RD_VIA = 1.6;   // the way between two cities over the roads of the towns is a highway only while it is at most this × the straight line
+const RD_VIAL_GW = 151, RD_VIAT = 1.3, RD_VIA = 1.6;   // the way between two cities over the roads of the towns is a highway only while it is at most this × the straight line
+const RD_WAY = 1.52;   // how long a bent line is at most: bend moves the middle by .26 of a leg, then four times by .2 (2 √(¼ + f²) each)
 const RD_SEA = 700;   // the longest stretch of open sea a road crosses on a bridge (140 m)
 const _pxA = [0, 0], _pxB = [0, 0];   // (Roads.px)
 const RD_KEEP = { part: .06, low: .7 };   // the buckets of the road cells a thread keeps: this part of what it may hold for the land (Mem.share), and how far down a trim takes them (Roads.fit)
@@ -168,8 +169,9 @@ const Roads = {
     }
     const n = S.length, D = new Float64Array(n).fill(1e18), by = new Array(n).fill(null), done = new Uint8Array(n), a = id.get(p), b = id.get(q); D[a] = 0;
     for (;;) { let u = -1; for (let i = 0; i < n; i++) if (!done[i] && D[i] < 1e18 && (u < 0 || D[i] < D[u])) u = i; if (u < 0 || u === b) break; done[u] = 1; for (const [v, e] of adj[u]) { const w = D[u] + e.d * (e.c0 > 1 ? 1 : RD_VIAT); if (w < D[v]) { D[v] = w; by[v] = [u, e]; } } }
-    if (D[b] >= 1e18 || D[b] > d * RD_VIA) return V;   // no way over land, or one so far round that nobody takes it
+    const far = T.gw >= RD_VIAL_GW; if (D[b] >= 1e18 || !far && D[b] > d * RD_VIA) return V;   // no way over land, or one so far round that nobody takes it
     V = { cls: 3, keys: new Set(), d: 0 }; for (let u = b; by[u]; u = by[u][0]) { V.keys.add(by[u][1].key); V.d += by[u][1].d; }   // d: its length along the straight lines of its roads
+      if (far && V.d > d * RD_VIA) return null;   // (the length counts, not the price: a track is dearer so that a road is taken where there is one, it is not longer)
     M.set(key, V); return V;
   },
   // the class the traffic between cities gives the road E (0: none goes along it)
@@ -513,18 +515,20 @@ const Roads = {
     for (let cz = gz - 3; cz <= gz + 3; cz++) for (let cx = gx - 3; cx <= gx + 3; cx++) {
       if ((cz < gz - 2 || cz > gz + 2 || cx < gx - 2 || cx > gx + 2) && Settle.kmax(T, cx, cz) < 2) continue;
       for (const e of this.own(T, N, cx, cz)) {
-        if (!e.r) {
-          const a = e.a, b = e.b; let m = e.d * .47 + 90, ax = Math.min(a.x, b.x), bx = Math.max(a.x, b.x), az = Math.min(a.z, b.z), bz = Math.max(a.z, b.z);
-          if (e.via) { m = e.dv * .47 + 90; for (const c of e.via) { ax = Math.min(ax, c[0]); bx = Math.max(bx, c[0]); az = Math.min(az, c[1]); bz = Math.max(bz, c[1]); } }
-          if (ax - m > x1 || bx + m < x0 || az - m > z1 || bz + m < z0) continue;
-        }
+        // Can the line come here? It keeps within .47 of the way from the straight one (measured from that line, not from the box about it: a
+        // slanting road was made for cells it never comes near), and it is at most RD_WAY as long, so a place it passes is no further from its two
+        // ends together (an ellipse). Asked of a road that is made already too, or the answer would hang on what was asked before (candcell.test)
+        const m = (e.via ? e.dv : e.d) * .47 + 90; let p = e.a.x, q = e.a.z, far = true, D = 0;
+        for (const c of e.via || []) { if (far && this.segBox(p, q, c[0], c[1], x0, z0, x1, z1) <= m) far = false; D += Math.hypot(c[0] - p, c[1] - q); p = c[0]; q = c[1]; }
+        if (far && this.segBox(p, q, e.b.x, e.b.z, x0, z0, x1, z1) > m) continue;
+        D += Math.hypot(e.b.x - p, e.b.z - q); if (this.segBox(e.a.x, e.a.z, e.a.x, e.a.z, x0, z0, x1, z1) + this.segBox(e.b.x, e.b.z, e.b.x, e.b.z, x0, z0, x1, z1) > D * RD_WAY + 180) continue;
         const r = this.edge(T, N, e); if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) L.push(r);
       }
     }
     for (let cz = gz - 1; cz <= gz + 1; cz++) for (let cx = gx - 1; cx <= gx + 1; cx++) {
       if (Settle.kmax(T, cx, cz) < 2) continue;
       const s = Settle.cell(T, cx, cz).s;
-      if (s && s.kind === 2) { const r = this.ring(T, N, s); if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) L.push(r); }
+      if (s && s.kind === 2) { const e = s.R + RD_RING + RD_CLS[3].w + RD_CLS[3].sk + 4; if (s.x - e > x1 || s.x + e < x0 || s.z - e > z1 || s.z + e < z0) continue; const r = this.ring(T, N, s); if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) L.push(r); }
     }
     for (const r of this.spurs(T, N)) if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) L.push(r);
     Air.roads(T, x0, z0, x1, z1, L);
@@ -532,6 +536,7 @@ const Roads = {
     M.set(k, L);
     return L;
   },
+  segBox,   // (00_util.js)
   // every road whose line may pass the rectangle (lines only; heights are made when a cell needs them)
   cand(T, N, x0, z0, x1, z1, out) {
     const g0x = Math.floor(x0 / ST_G), g1x = Math.floor(x1 / ST_G), g0z = Math.floor(z0 / ST_G), g1z = Math.floor(z1 / ST_G);

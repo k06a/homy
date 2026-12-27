@@ -52,10 +52,11 @@ try {
   const good = (r, what) => { assert.equal(r.blk, 0, what + ': the window holds the blocks of the land (as far as the light can tell them apart)'); assert.equal(r.hi, 0, what + ': no cell above the truth'); assert.equal(r.lo, 0, what + ': no cell below a fresh window'); assert.equal(r.core, 0, what + ': the core is the truth'); assert.equal(r.a, 0, what + ': the same roofs'); assert.equal(r.tex[1], 0, what + ': the texture holds the light where the shaders look'); };
   good(r0, 'whole'); assert(r0.lit > 1000, 'lamps light the place (' + r0.lit + ' cells)'); assert.equal(r0.up, all, 'the whole texture went up');
   // 1. moves
-  let ms = 0, n = 0;
+  const each = [];   // (the middle one of the moves and of three whole windows: one pause of the machine is not the cost)
   for (const [dx, dz] of [[36, 0], [0, 40], [-33, 0], [0, -50], [40, 37], [-36, -36]]) { const r = await ev(`go(${dx}, ${dz})`); console.log('moved', dx, dz, JSON.stringify(r)); good(r, 'move ' + dx + ',' + dz);
-    assert(r.by[0] || r.by[1], 'the window moved'); assert(r.up < all * .5, 'a move uploads less than half of the texture (' + (r.up / all).toFixed(2) + ')'); assert(r.jobs >= 1, 'the move was a job of the light'); ms += r.ms; n += r.jobs; }
-  console.log('a move takes', (ms / n).toFixed(1), 'ms, the whole window', r0.ms.toFixed(1)); assert(ms / n < r0.ms * .6, 'a move costs less than the whole window');
+    assert(r.by[0] || r.by[1], 'the window moved'); assert(r.up < all * .5, 'a move uploads less than half of the texture (' + (r.up / all).toFixed(2) + ')'); assert(r.jobs >= 1, 'the move was a job of the light'); each.push(r.ms / r.jobs); }
+  const whole = await ev('(() => { const w = G.Walk.w, L = []; for (let i = 0; i < 3; i++) { land(); light(); const t = performance.now(); w.ltDirty = true; light(); L.push(performance.now() - t); } return L; })()'), mid = L => L.sort((a, b) => a - b)[L.length >> 1], one = mid(each), all1 = mid(whole);
+  console.log('a move takes', one.toFixed(1), 'ms, the whole window', all1.toFixed(1)); assert(one < all1 * .6, 'a move costs less than the whole window');
   // 1b. a column of the slab that came in is not there yet: it is shown as open sky, and when it comes only its own place is made
   { const r = await ev(`(() => { const w = G.Walk.w, p = G.Walk.p, lv = w.lv, LW = lv.sx, LH = lv.sy; land(); light(); p.x += 36; w.px = p.x; land();
       const cx = (lv.ox + 32 + LW - 16) >> 4, cz = (lv.oz + 64) >> 4, k = G.ckey(cx, cz), c = w.cols.get(k); w.cols.delete(k); light();

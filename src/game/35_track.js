@@ -28,6 +28,7 @@ const RL_WHOLE_GW = 146;
 // outer track of the platform, and beside a terminus the bed reaches as far past the axis of the line on the other side, so the way there
 // is longer by twice the offset of that track. Before it the road began on the bed itself, 12 cells inside the kerb.
 const RL_KERB_GW = 149;
+const RL_BACK_GW = 151;   // a line does not go back to a bend the way round a town has left behind (Rail.skirt)
 // RL_FIT_GW: a train fits under what is over its track. A coach is 21.5 cells tall on the rails and the rails lie a cell over the bed, so its roof
 // passes 22.5 cells over the bed (build/items/96_train.mjs; the coaches grew once, the room over the tracks did not). RL_CLR is the clear height
 // over the bed, 5 m: the roof, what the middle of a coach rises over a dip of the line (1.8 cells at the grade of the tracks) and a hand of air. It is one number for all: the bore of a tunnel (Rail.clr),
@@ -368,7 +369,10 @@ const Rail = {
   slide(T, N, w, tx, tz, bias, dir, end) {
     const over = true, L = RL_NOX * RD_STEP + RL_SLACK, LH = (RL_PL + this.gap(T) / (RD_CLS[7].sl * RD_STEP)) * RD_STEP + 48, S2 = RL_SLIDE + L, E = RL_ST + S2 + Math.max(L, LH), nx = -tz, nz = tx, U = [], UL = [], a = [w.x - tx * E, w.z - tz * E], b = [w.x + tx * E, w.z + tz * E];
     const held = (o, x, z) => o.cls >= 3 && w.s && (o.a === w.s || o.b === w.s) && Math.hypot(x - w.s.x, z - w.s.z) < w.s.R + (w.s.kind === 2 ? RD_RING + 112 : 30) + this.gap(T) / RD_CLS[o.cls].sl + 48;
-    for (const o of Roads.cand(T, N, Math.min(a[0], b[0]) - 40, Math.min(a[1], b[1]) - 40, Math.max(a[0], b[0]) + 40, Math.max(a[1], b[1]) + 40, [])) {
+    // (the roads that may cross this line are those of the cells it runs through, not of the box about it: a slanting platform had the roads of
+    // two places it never comes near drawn as well)
+    const R = new Set(), K = Math.ceil(2 * E / (ST_G / 4)); for (let k = 0; k < K; k++) { const u = k / K, v = (k + 1) / K, x0 = a[0] + (b[0] - a[0]) * u, z0 = a[1] + (b[1] - a[1]) * u, x1 = a[0] + (b[0] - a[0]) * v, z1 = a[1] + (b[1] - a[1]) * v; for (const o of Roads.cand(T, N, Math.min(x0, x1) - 1, Math.min(z0, z1) - 1, Math.max(x0, x1) + 1, Math.max(z0, z1) + 1, [])) R.add(o); }
+    for (const o of R) {
       if (o.rail || o.ring || o.ramp || o.cls === 5) continue;
       for (let i = 0; i + 1 < o.n; i++) {
         const sa = (o.px[i] - w.x) * nx + (o.pz[i] - w.z) * nz, sb = (o.px[i + 1] - w.x) * nx + (o.pz[i + 1] - w.z) * nz; if ((sa > 0) === (sb > 0)) continue;

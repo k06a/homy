@@ -7,6 +7,10 @@
 // The rest of the game only calls four hooks: Settle.pad (Terr.at), Settle.draw (Land.gen),
 // Settle.lodSurf / Settle.lodBox (Land.buildLod), plus Settle.label for the on-screen place name.
 const ST_G = 1600, ST_SK = 96;
+// Worlds since CITY_GW: a city is a large one (its radius is in the upper third of the range) wherever the land takes that, not in the centre of
+// a wide region alone. Cities had 1.45 times the buildings of towns since towns were given the land they need (TOWN_LAND); the rank-size rule asks
+// for 1.5 a step (sizes.test, 6). As with towns, the last size tried is the one it had before: no city is lost to the larger size
+const CITY_GW = 151;
 // a mountain valley, open land), and how many spots of the cell are looked at
 const ST_GEO = { river: 4, coast: 4, lake: 2, mount: .6, plain: 1, mouth: 7, bay: 5, island: 6, conf: 4.5 }, ST_GEO_TRY = 5, ST_CEN_TRY = 12;
 // F — floors by settlement size, wl / w2 — own wall colours (otherwise the walls of the local style), mid — stands by the main square
@@ -71,7 +75,7 @@ const ST_KIND_UI = [[tr('Деревня', 'Village'), '🏡'], [tr('Городо
 // Settlements of every size, in the numbers real countries have them (rank-size rule, Zipf 1949; Christaller 1933 K = 4).
 const ST_ORD = 4;
 const ST_TOL = [10, 16, 22];
-const TOWN_LAND = [1.35, 1.18, 1], ST_ONE = [1];
+const TOWN_LAND = [1.35, 1.18, 1], CITY_LAND = ['large', 1], ST_ONE = [1];
 const ST_LVL = .45;
 const ST_JIT = 2;
 const ST_HAM = .5;
@@ -255,10 +259,10 @@ const Settle = {
     let kind = RK[0];
     const CEN = RK[2] >= 2 && !near;
     let E = null;   // (the places beside it, asked for when a spot will do)
-    for (; kind >= 0; kind--) for (const grow of kind === 1 ? TOWN_LAND : ST_ONE) {
+    for (; kind >= 0; kind--) for (const grow of kind === 1 ? TOWN_LAND : kind === 2 && T.gw >= CITY_GW ? CITY_LAND : ST_ONE) {
       const ham = RK[1] && !kind ? 1 : 0;
-      const hs = kind === 2 ? (RK[2] >= 3 ? .7 + .3 * h(1) : h(1)) : h(1);
-      let R = ham ? Math.round(110 + h(1) * 45) : Math.round(([150, 250, 400][kind] + hs * [80, 110, 130][kind]) * (kind ? 1.2 : 1) * grow);
+      const hs = kind === 2 && (RK[2] >= 3 || grow === 'large') ? .7 + .3 * h(1) : h(1);
+      let R = ham ? Math.round(110 + h(1) * 45) : Math.round(([150, 250, 400][kind] + hs * [80, 110, 130][kind]) * (kind ? 1.2 : 1) * (grow === 'large' ? 1 : grow));
       // side of its cell lets it be
       const CR = kind === 2; if (CR && (gz === 0 || gz === -1)) R = Math.min(R, Math.floor(((gz ? ST_G - 130 : ST_G - SLOT - 150) - ST_SK - RD_RING - RD_CLS[3].w - RD_CLS[3].sk + HS_BAND - 2) / 2.12));
       if (kind === 1 && grow > 1 && (gz === 0 || gz === -1)) R = Math.min(R, Math.floor(((gz ? ST_G - 130 : ST_G - SLOT - 150) - ST_SK) / 2.12));
@@ -1076,11 +1080,11 @@ const Street = {
   // may a car go along edge e (of Urban.graph: a → b is the way of its piece) leaving node n
   go(e, n) { return e.cc !== Infinity && (!e.p || !e.p.ow || e.a === n); },
 
-  // (a generator: a step of the plan ends after the graph of every round and after the round, Settle.step)
+  // (a generator: a step of the plan ends after every 16 pieces of the graph, after the graph of every round and after the round, Settle.step)
   *joinG(G, chk) {
     if (typeof Urban === 'undefined' || !G.some(g => g[5] && g[5].ow)) return G;
     for (let it = 0; it < 8; it++) {
-      const { N, E, main } = Urban.graph(G, chk, 1), n = N.length; yield 'joints'; const comp = this.scc(N, E, main);
+      const gg = Urban.graphG(G, chk, 1); let gr; while (!(gr = gg.next()).done) yield 'joints'; const { N, E, main } = gr.value, n = N.length; yield 'joints'; const comp = this.scc(N, E, main);
       const sz = new Map(); for (let i = 0; i < n; i++) if (comp[i] >= 0) sz.set(comp[i], (sz.get(comp[i]) || 0) + 1);
       let big = -1, bs = 0; for (const [k, v] of sz) if (v > bs) { bs = v; big = k; }
       const cut = new Map();

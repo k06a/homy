@@ -31,6 +31,7 @@ const LN_UT2 = LN_UC - LN_LL / 2 - LN_Y, LN_UL0 = LN_UT2 + LN_Y, LN_UL1 = LN_UL0
 const LN_VS = 15, LN_AS = 1.5, LN_PT = 6, LN_CPL = 12, LN_DA = 20;   // shunting speed (11 km/h) and acceleration, setting the points (s), coupling and the brake test (s), the passengers getting out at a terminus (s)
 const LN_LC = RL_CARS * RL_U + (RL_CARS - 1) * RL_GAP;   // the coaches of a train, end to end
 const LN_LOOP = .3, LN_G2 = 600;   // the share of regions with 3+ towns that keep a loop; the traffic (gravity model) over which a line is doubled
+const RL_SHUT_GW = 151;   // (Rail.shut)
 const LN_ST = 300;   // half the straight piece of a station on a line
 const LN_BL = 1500, LN_SGO = 15;   // the longest block between two signals (300 m), how long before its departure a train gets the road (s)
 const TR_E = 500;   // a trunk line (35_track_trunk.js) runs straight and level this far on either side of a joint: a train (RL_LEN) is over the joint on a straight
@@ -101,6 +102,11 @@ Object.assign(Rail, {
     const pop = s => (s.kind === 2 ? 4 ** Math.max(1, (s.ord | 0) - 1) : 1) * s.R * s.R / 1e4, stns = [A, ...mid.map(o => o.s), Z];
     let g = 0; for (let a = 0; a < stns.length; a++) for (let b = a + 1; b < stns.length; b++) { const d = Math.hypot(stns[b].x - stns[a].x, stns[b].z - stns[a].z) / 1000; g += pop(stns[a]) * pop(stns[b]) / Math.max(1, d * d); }
     const tk = A.kind === 2 && Z.kind === 2 || g > LN_G2 ? 2 : 1;
+    const l = this.mkTk(T, N, { rx, rz, tk, g, A, Z, ex, ez, mid, O, ring, B });
+    return l && tk === 2 && this.shut(T, N, l) ? this.mkTk(T, N, { rx, rz, tk: 1, g, A, Z, ex, ez, mid: mid.map(({ s, f, l }) => ({ s, f, l })), O, ring, B }) : l;
+  },
+  // the line of mkLine with tk tracks, or null
+  mkTk(T, N, { rx, rz, tk, g, A, Z, ex, ez, mid, O, ring, B }) {
     // the termini: the yard runs along the flank of its town, straight, its buffer stops past the town's middle, its throat towards the
     // line; the platform (track P) faces the town. On a double line P is the inbound track, so the side of running decides the flank.
     // the direction of +s at each end: at A from the buffers to the line (A → Z), at Z from the line to the buffers (still A → Z)
@@ -117,6 +123,25 @@ Object.assign(Rail, {
     }
     if (!yA) return this.why = 'ln-yard', null;
     return this.lay(T, N, 'ln' + Roads.key(rx, rz), { rx, rz, tk, h, g, ends: [{ q: yA }, { q: yZ }], mid, O, ring, B, own: [A, Z] });
+  },
+  // (worlds since RL_SHUT_GW) whether a road of a town the double line l calls at can cross it neither over nor under: the road leaves the
+  // ground of its town at the town's level (Settle.grd) and the track its platform at the same one, and by the crossing the two are less than
+  // a storey apart at the best. A double line crosses no road on the level, so the bridge was drawn at a height the road never came to and the
+  // road went through the bank 7 cells under the rails (seed 101 at 3190,2799). Such a line is laid single: it has level crossings, and a
+  // road there is worth more than the second track. (a yard asks for more than this: Rail.xcount)
+  shut(T, N, l) {
+    if (!(T.gw >= RL_SHUT_GW)) return false; const s7 = RD_CLS[7].sl, up = Math.min(XG_CLR, this.gap(T));
+    for (const q of l.st) {
+      if (q.term || !q.s || q.s.stub) continue; const s = q.s, M = s.R + RD_RING + 1200;
+      for (const o of Roads.cand(T, N, s.x - M, s.z - M, s.x + M, s.z + M, [])) {
+        if (o.rail || o.ring || o.cls > 2 || o.a !== s && o.b !== s) continue; const X = []; Roads.cross(l, o, X);
+        for (let k = 0; k < X.length; k += 3) {
+          const on = Math.hypot(X[k + 1] - s.x, X[k + 2] - s.z) - s.R - Settle.grd(s.kind) - RL_W - LN_D / 2 - RD_CLS[o.cls].w, by = (Math.abs(X[k] - q.i) - RL_PL / 2 - 2) * RD_STEP;
+          if (Math.max(0, on) * RD_CLS[o.cls].sl + Math.max(0, by) * s7 < up) return true;
+        }
+      }
+    }
+    return false;
   },
   // a line does not wind from town to town: of the towns between A and Z (mid: [{ s }] in their order along the way) the one that makes
   // the sharpest turn drops out until no turn is over 55° (three at most)
@@ -274,31 +299,38 @@ Object.assign(Rail, {
       if (!ok) return null;
     }
     // 2. each piece the shortest way round
-    const out = [V[0], V[1]];
-    for (let i = 0; i + 3 < V.length; i += 2) {
-      const ax = V[i], az = V[i + 1], bx = V[i + 2], bz = V[i + 3];
-      if (!(fx(i) && fx(i + 2)) || open.has(ax + ',' + az)) {
-        const D = discs(ax, az, bx, bz);
-        for (const d of D) { const e = Math.min(Math.hypot(ax - d.x, az - d.z), Math.hypot(bx - d.x, bz - d.z)) - 1; if (e < d.R) { if (e < d.R - 60) return null; d.R = e; } }   // (a fixed corner near a disc: the disc shrinks to it, never past the town)
-        if (!clear(ax, az, bx, bz, D)) {
-          const N = [[ax, az], [bx, bz]], K = 12, c = 1 / Math.cos(Math.PI / K);
-          for (const d of D) for (let k = 0; k < K; k++) { const x = d.x + Math.cos(2 * Math.PI * k / K) * (d.R + 20) * c, z = d.z + Math.sin(2 * Math.PI * k / K) * (d.R + 20) * c; if (D.every(e => Math.hypot(x - e.x, z - e.z) > e.R + 5)) N.push([x, z]); }
-          for (const d of D) { const ro = (d.R + 20) * c, g = Math.acos(d.R / ro) * .98;
-            for (const p of [N[0], N[1]]) { const f = Math.atan2(p[1] - d.z, p[0] - d.x), al = Math.acos(Math.min(1, d.R / Math.hypot(p[0] - d.x, p[1] - d.z))) + g;
-              for (const sg of [-1, 1]) { const x = d.x + Math.cos(f + sg * al) * ro, z = d.z + Math.sin(f + sg * al) * ro; if (D.every(e => Math.hypot(x - e.x, z - e.z) > e.R + 5)) N.push([x, z]); } } }
-          const dist = N.map(() => 1e18), prev = N.map(() => -1), done = N.map(() => false); dist[0] = 0;
-          for (;;) {
-            let u = -1; for (let k = 0; k < N.length; k++) if (!done[k] && dist[k] < 1e17 && (u < 0 || dist[k] < dist[u])) u = k;
-            if (u < 0 || u === 1) break; done[u] = true;
-            for (let k = 0; k < N.length; k++) { if (done[k]) continue; const w = dist[u] + Math.hypot(N[k][0] - N[u][0], N[k][1] - N[u][1]); if (w < dist[k] && clear(N[u][0], N[u][1], N[k][0], N[k][1], D)) { dist[k] = w; prev[k] = u; } }
+    // (worlds since RL_BACK_GW) a corner that may move was put there for the ground on the way as it was drawn. Where the way round comes to it
+    // and turns back on itself (the gap between two towns was closed, so the line went round one of them and back to a bend in the gap), it is no
+    // place of the line any more: it goes, and the way is looked for again without it (a taut string holds no point it turns back at)
+    // (only beside a way round made here: a corner drawn by an airfield, off the end of a platform, is one the next hand needs)
+    for (;;) {
+      const out = [V[0], V[1]], at = [0]; let back = -1;
+      for (let i = 0; i + 3 < V.length; i += 2) {
+        const ax = V[i], az = V[i + 1], bx = V[i + 2], bz = V[i + 3];
+        if (!(fx(i) && fx(i + 2)) || open.has(ax + ',' + az)) {
+          const D = discs(ax, az, bx, bz);
+          for (const d of D) { const e = Math.min(Math.hypot(ax - d.x, az - d.z), Math.hypot(bx - d.x, bz - d.z)) - 1; if (e < d.R) { if (e < d.R - 60) return null; d.R = e; } }   // (a fixed corner near a disc: the disc shrinks to it, never past the town)
+          if (!clear(ax, az, bx, bz, D)) {
+            const N = [[ax, az], [bx, bz]], K = 12, c = 1 / Math.cos(Math.PI / K);
+            for (const d of D) for (let k = 0; k < K; k++) { const x = d.x + Math.cos(2 * Math.PI * k / K) * (d.R + 20) * c, z = d.z + Math.sin(2 * Math.PI * k / K) * (d.R + 20) * c; if (D.every(e => Math.hypot(x - e.x, z - e.z) > e.R + 5)) N.push([x, z]); }
+            for (const d of D) { const ro = (d.R + 20) * c, g = Math.acos(d.R / ro) * .98;
+              for (const p of [N[0], N[1]]) { const f = Math.atan2(p[1] - d.z, p[0] - d.x), al = Math.acos(Math.min(1, d.R / Math.hypot(p[0] - d.x, p[1] - d.z))) + g;
+                for (const sg of [-1, 1]) { const x = d.x + Math.cos(f + sg * al) * ro, z = d.z + Math.sin(f + sg * al) * ro; if (D.every(e => Math.hypot(x - e.x, z - e.z) > e.R + 5)) N.push([x, z]); } } }
+            const dist = N.map(() => 1e18), prev = N.map(() => -1), done = N.map(() => false); dist[0] = 0;
+            for (;;) {
+              let u = -1; for (let k = 0; k < N.length; k++) if (!done[k] && dist[k] < 1e17 && (u < 0 || dist[k] < dist[u])) u = k;
+              if (u < 0 || u === 1) break; done[u] = true;
+              for (let k = 0; k < N.length; k++) { if (done[k]) continue; const w = dist[u] + Math.hypot(N[k][0] - N[u][0], N[k][1] - N[u][1]); if (w < dist[k] && clear(N[u][0], N[u][1], N[k][0], N[k][1], D)) { dist[k] = w; prev[k] = u; } }
+            }
+            if (prev[1] < 0) return null;
+            const W = []; for (let k = prev[1]; k > 0; k = prev[k]) W.unshift(N[k]); for (const p of W) out.push(p[0], p[1]);
           }
-          if (prev[1] < 0) return null;
-          const W = []; for (let k = prev[1]; k > 0; k = prev[k]) W.unshift(N[k]); for (const p of W) out.push(p[0], p[1]);
         }
+        out.push(bx, bz); at.push(out.length - 2);
       }
-      out.push(bx, bz);
+      if (T.gw >= RL_BACK_GW) for (let j = 2; j + 3 < V.length && back < 0; j += 2) { const k = at[j >> 1]; if (!fx(j) && at[(j >> 1) + 1] - at[(j >> 1) - 1] > 4 && (out[k] - out[k - 2]) * (out[k + 2] - out[k]) + (out[k + 1] - out[k - 1]) * (out[k + 3] - out[k + 1]) < 0) back = j; }
+      if (back < 0) return out; open.add(V[back - 2] + ',' + V[back - 1]); V.splice(back, 2);
     }
-    return out;
   },
   // the settlement whose ground (a town: with its ring and the room for a station) holds point x, z, or null
   townAt(T, x, z, ring, m = 0) {

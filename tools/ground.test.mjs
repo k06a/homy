@@ -36,6 +36,12 @@ ok(Ground.at(.5, .5, 100) === 50 && Ground.at(.5, .5, 130) === null, 'a pit of 5
 ok(Ground.drop(.5, .5, 60, 14) === 50 && Ground.drop(.5, .5, 70, 14) === null && Ground.top(.5, .5, 60, 14) === 50, 'drop and top give the cell within their reach, null beyond');
 ok(Ground.top(.5, .5, 40, 5) === 40, 'top from inside the ground: at least where it was asked from (a crane keeps clear of it)');
 ok(Ground.sky(0, 0) === 50, 'sky: the top of the whole column');
+{ // (the herds ask of every player and rider how high it hovers, near and far: tools/rdfar.test.mjs found a road made whole in their frame)
+  const w = on(y => y < 50 ? 1 : 0); let made = 0; w.T.at = () => { made++; return 50; };
+  ok(Ground.high(.5, 70, .5) === 20 && made === 1, 'high: the height over the land that is there');
+  w.readyAt = () => false; w.T.flatAt = () => 0; w.T.nat = () => 45; ctx.Roads = { listAvail: () => [] }; made = 0;
+  ok(Ground.high(.5, 70, .5) === 25 && made === 0, 'high over land not told yet: by its nature, nothing is made for the answer');
+}
 on(y => y < 40 ? 1 : y < 48 ? 2 : 0);   // a lake 8 deep, its surface at 48
 ok(Ground.at(.5, .5, 60) === null, 'a fall into water: nothing walks there');
 ok(Ground.at(.5, .5, 60, { up: 3, near: 6, down: 72, wet: 1 }) === 40, 'wet 1: the bed under the water');

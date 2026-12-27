@@ -16,7 +16,7 @@ const OLD_ID = new Function(src.slice(at, end) + ' return OLD_ID;')();
 if (on('words')) {
   // stems in both languages of the sources, and the signs. (The end of a word is left open where forms follow, closed where another word begins so.)
   const EN = ['church', 'chapel', 'temples?\\b', 'mosque', 'minaret', 'cathedral', 'monaster', 'abbey', 'convent\\b', 'monks?\\b', 'nuns?\\b', 'priest', 'clergy', 'bishop', 'pray', 'worship', 'shrine', 'altars?\\b', 'crucifix', 'saints?\\b',
-    'christ(?!aller)', 'xmas', 'easter\\b', 'easter_', 'ramadan', 'diwali', 'hanuk', 'halloween', 'menorah', 'torii', 'pagoda', 'stupa', 'chedi\\b', 'daruma', 'buddh', 'angels?\\b', 'sacred', 'holy\\b', 'blessing', 'onion dome', 'spirit house', 'spirit_house'];
+    'christ(?!aller|ianson)', 'xmas', 'easter\\b', 'easter_', 'ramadan', 'diwali', 'hanuk', 'halloween', 'menorah', 'torii', 'pagoda', 'stupa', 'chedi\\b', 'daruma', 'buddh', 'angels?\\b', 'sacred', 'holy\\b', 'blessing', 'onion dome', 'spirit house', 'spirit_house'];
   const RU = ['церк', 'храм', 'часовн', 'мечет', 'минарет', 'собор(?!н)', 'монаст', 'монах', 'священ', 'молит', 'богослуж', 'богин', 'свят(?!о[чш])', 'алтар', 'икон(?!к)', 'распяти', 'рождеств', 'пасх', 'рамадан', 'дивали', 'ханук', 'хэллоуин', 'ангел', 'ступа(?![а-я])', 'пагод', 'тории(?![а-я])', 'будд'];
   const SIGN = ['⛩', '🕌', '⛪', '🛕', '🕍', '🕋', '🕎', '✝', '☦', '☪', '☸', '🕉', '✡', '🔯', '📿', '🛐', '👼', '😇', '🎅', '🤶', '🧑‍🎄'];
   const W = new RegExp(`(?<![a-z])(?:${EN.join('|')})|(?<![а-яё])(?:${RU.join('|')})|${SIGN.join('|')}`, 'giu');
@@ -26,7 +26,7 @@ if (on('words')) {
   for (const f of fs.readdirSync(path.join(ROOT, 'i18n'))) { n++; say('i18n/' + f, Object.keys(JSON.parse(read('i18n/' + f))).join('\n')); }
   // the words catch what they are for, and let pass what only looks like it
   for (const t of ['a wooden church', 'chapel: {', "'Torii gate'", 'Храм', 'у часовни', 'Пасхальные яйца', "e: '🕌'", 'Christmas tree', 'spirit_house']) ok(!!t.match(W), 'the words miss: ' + t);
-  for (const t of ['Christaller 1933', 'a template', 'собирает урожай', 'точка доступа', 'crosshair', 'crossing', 'Onion', 'a panel', 'monkey', 'northeaster', 'иконка']) ok(!t.match(W), 'the words catch: ' + t);
+  for (const t of ['Christaller 1933', 'Christianson et al.', 'a template', 'собирает урожай', 'точка доступа', 'crosshair', 'crossing', 'Onion', 'a panel', 'monkey', 'northeaster', 'иконка']) ok(!t.match(W), 'the words catch: ' + t);
 }
 
 if (on('towns')) {

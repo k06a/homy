@@ -108,7 +108,8 @@ const two = await page.evaluate(async () => {
     }
     // a living car of the stream that is gone this frame, on its lane and not held up: its far look is there
     for (const [seed, c] of seen) if (c && !now.has(seed)) {
-      seen.set(seed, null); const Q = c.rk.q, R = c.route, onLane = c.mode === 'route' && R && R.path === c.rk && !R.visit, s = T.rdAt(c.rk, T.rdCar(Q, c.rj), G.Wx.clock() - c.rj * Q.D);
+      seen.set(seed, null); if (!c.rk) continue;   // (it had left the road before: a guest of a town is no car of the stream any more, and has no far look)
+      const Q = c.rk.q, R = c.route, onLane = c.mode === 'route' && R && R.path === c.rk && !R.visit, s = T.rdAt(c.rk, T.rdCar(Q, c.rj), G.Wx.clock() - c.rj * Q.D);
       if (!onLane || s > c.rk.n - 90 || Math.abs(s - R.s) > 60) continue;
       o.left++; const q = far.get(key(c)); if (!q) { const e = c.rk.fw && c.rk.fw.es.find(e => e.j === c.rj), i = Math.min(c.rk.n - 1, s | 0); o.lost.push(`${c.kind} at ${Math.round(R.s)} of ${c.rk.n}, its place ${Math.round(s)}, ${Math.hypot(c.x - p.x, c.z - p.z).toFixed(0)} away (its place ${Math.hypot(c.rk.x[i] - p.x, c.rk.z[i] - p.z).toFixed(0)}), listed ${!!e}${e ? ' end ' + e.end : ''}, on ${T.rdOn(Q, c.rj, G.Wx.clock())}, made ${c.rk.made.has(c.rj)}`); } else o.on = Math.max(o.on, Math.hypot(q[2] - c.x, q[4] - c.z));
     }

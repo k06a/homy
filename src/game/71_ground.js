@@ -12,6 +12,7 @@
 //   Ground.rise(x0, z0, x1, z1, y)   how much higher one stands at the second place than at the first (0: one of them holds nothing)
 //   Ground.sky(X, Z)         the top of the whole loaded column; -1: empty
 //   Ground.land(x, z)        the generator's answer where nothing is built yet: the land or the water level
+//   Ground.high(x, y, z)     how high y is over the land there; nothing is made for the answer
 //   Ground.under(x, z, y)    what a flyer comes down on, what a vehicle seen from afar stands on: at() with GROUND.fly, else the land
 //   Ground.road(x, z, y)     the same for a car or a person on the roads: the way it keeps to (Ground.way), then the blocks where they are made
 //   Ground.way(x, z, y, by)  the level of the way over a column by the generator alone: the land, a deck, the floor of a bore
@@ -146,6 +147,8 @@ const Ground = {
     return out;
   },
   land(x, z) { return Math.ceil(Math.max(this.fastRaw(Walk.w, x, z), WL)); },
+  // how high y is over the land: from the land that is there (T.at makes the land of a place not loaded yet, roads and all, in the frame that asks)
+  high(x, y, z) { return y - this.land(x, z); },
   under(x, z, y) { if (!Town.loaded(x, z)) return this.land(x, z); const g = this.at(x, z, y, GROUND.fly); return g == null ? y - 70 : g; },
   road(x, z, y, room, by) {
     const w = Walk.w, T = w.T; let h = this.way(x, z, y, by), dk = T.deck(x, z, 0) ? LG : -1e9;

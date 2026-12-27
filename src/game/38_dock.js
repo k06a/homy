@@ -56,6 +56,13 @@ Object.assign(Air, {
     const TL = AIR_TW + DOCK_TS;   // the taxi line: the wings of one on it clear of the wings of one on the lane
     for (let u = -AIR_RL; u <= AIR_RL; u += 8) S.push([u, -14], [u, 0], [u, 14], [u, TL]);
     for (let v = 0; v <= VW; v += 8) { for (const u of [-AIR_TX, AIR_TX]) S.push([u, v]); for (const u of AIR_ST) S.push([u - 18, v], [u, v], [u + 17, v]); }
+    // deep water under all of them? The dry one is looked for where it is likeliest: the sample that turned the last try down goes first (the next
+    // try is the same dock turned a little or further out), and the rest are asked far apart (steps of the golden ratio), not along a line
+    const n = S.length, m = n - 4, Q = new Int32Array(n), gcd = (a, b) => b ? gcd(b, a % b) : a; let q = Math.round(m * .618); while (gcd(q, m) > 1) q++;
+    for (let i = 0; i < n; i++) Q[i] = i < 4 ? i : 4 + (i - 4) * q % m;
+    const wet = xz => { for (let i = 0; i < n; i++) { const k = Q[i], [qx, qz] = xz(S[k][0], S[k][1]); if (deep(qx, qz)) continue; for (; i > 0; i--) Q[i] = Q[i - 1]; Q[0] = k; return false; } return true; };
+    // the harbour of the town and its lanes: a dock keeps off them (once the harbour is known this is asked before the water, which costs a thousand columns)
+    const byPort = xz => { const [mx, mz] = xz(0, DOCK_SV / 2); return Math.hypot(mx - P.x, mz - P.z) < DOCK_UL + 420 || Math.hypot(mx - PH[0], mz - PH[1]) < DOCK_UL + 420; };
     for (let j = 0; j < 24; j++) {
       const a = a0 + j * TAU / 24, ox = Math.cos(a), oz = Math.sin(a); let sx = 0, sz = 0, r = s.R * .5;
       for (; r < s.R + 600; r += 8) { sx = s.x + ox * r; sz = s.z + oz * r; if (deep(sx, sz)) break; }
@@ -64,11 +71,11 @@ Object.assign(Air, {
         const b = a + tw, nx = -Math.cos(b), nz = -Math.sin(b), dx = -nz, dz = nx, x = Math.round(sx + ox * out - nx * (DOCK_SH + 20)), z = Math.round(sz + oz * out - nz * (DOCK_SH + 20)), xz = (u, v) => [x + u * dx + v * nx, z + u * dz + v * nz];   // n: back towards the town
         const cs = [xz(-DOCK_UL, DOCK_V0), xz(DOCK_UL, DOCK_V0), xz(-DOCK_UL, DOCK_V1), xz(DOCK_UL, DOCK_V1)], x0 = Math.min(...cs.map(c => c[0])), x1 = Math.max(...cs.map(c => c[0])), z0 = Math.min(...cs.map(c => c[1])), z1 = Math.max(...cs.map(c => c[1]));
         if (x0 < X0 || z0 < Z0 || x1 >= X0 + AIR_G || z1 >= Z0 + AIR_G) continue;   // wholly inside the region
-        if (!S.every(([u, v]) => { const [qx, qz] = xz(u, v); return deep(qx, qz); })) continue;   // deep water under the lane and the moorings
+        if (PH && byPort(xz) || !wet(xz)) continue;   // deep water under the lane and the moorings
         let vs = 0; for (let v = DOCK_SH + 12; v <= DOCK_SH + 420; v += 4) { const [qx, qz] = xz(0, v); if (T.natC(qx, qz) >= WL0 + .5) { vs = v; break; } }   // the shore the pier reaches
         if (!vs) continue;
         ensurePort();
-        if (PH) { const [mx, mz] = xz(0, DOCK_SV / 2); if (Math.hypot(mx - P.x, mz - P.z) < DOCK_UL + 420 || Math.hypot(mx - PH[0], mz - PH[1]) < DOCK_UL + 420) continue; }   // the other side of the town from the harbour and its lanes
+        if (PH && byPort(xz)) continue;   // the other side of the town from the harbour and its lanes
         // not in a settlement (its own included: the dock is just off it), not in a harbour, not at an airport
         let ok = true;
         for (const q of Settle.over(T, x0 - 300, z0 - 300, x1 + 300, z1 + 300, [])) {

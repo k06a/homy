@@ -100,7 +100,8 @@ try {
     // world from then on, and a few more houses get theirs on the second trip). So the second trip is the measure: after it
     // the count may differ only by that furniture.
     const step = dx => T.ev(`(()=>{ const p=G.Walk.p; p.fly=true; p.x+=${dx}; p.y=Math.max(p.y,90); p.vy=0; for(let i=0;i<3;i++) G.Walk.update(1/60); return 1 })()`);
-    const settle = async () => { await T.load(); await T.ev('(()=>{ const w=G.Walk.w; for(let i=0;i<50&&w.fdirty.size;i++) w.drawFurn(G.Walk.cam,0); return 1 })()'); return T.stat(); };   // furniture batches are built as they are drawn
+    const settle = async () => { await T.load(); await T.ev('(()=>{ const w=G.Walk.w; for(let i=0;i<50&&w.fdirty.size;i++) w.drawFurn(G.Walk.cam,0); return 1 })()');
+      let z = await T.stat(); for (let i = 0, same = 0; i < 30 && same < 3; i++) { await sleep(1000); const q = await T.stat(); same = q.cols === z.cols ? same + 1 : 0; z = q; } return z; };   // furniture batches are built as they are drawn; what the place left behind held is dropped over the next frames, and a runner draws a few a second
     let peak = 0; const trip = async tag => {
       for (const dx of [400, -400]) for (let i = 0; i < 12; i++) { await step(dx); await T.load1(); const m = await T.ev('G.Mem.world = G.Walk.w.mem(), G.Mem.mb()'); if (m > peak) peak = m; if (i === 11 && dx > 0) show(`5. ${tag}: 1 km away`, await T.stat()); }
       const z = await settle(); show(`5. ${tag}: back home`, z); return z;

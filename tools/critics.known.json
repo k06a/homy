@@ -3,7 +3,7 @@
   "7": {
    "unreached": 0,
    "faults": 0,
-   "air": 573,
+   "air": 560,
    "kinds": [
     "air.land",
     "air.thing",
@@ -17,12 +17,12 @@
    "kinds": [
     "air.land",
     "air.thing",
-    "way.scrape"
+    "way.off"
    ]
   },
   "987654321": {
    "unreached": 0,
-   "faults": 1,
+   "faults": 2,
    "air": 553,
    "kinds": [
     "air.land",
@@ -51,5 +51,5 @@
   "town.throw",
   "way.hole"
  ],
- "gw": 145
+ "gw": 151
 }
