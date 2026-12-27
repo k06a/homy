@@ -5359,11 +5359,11 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   that continues the one before it (the same block, the same cross-section, nothing that meets it laid between) makes that one longer:
   47 boxes a building became 22, the drawn cells are the same (`tools/detail.test.mjs` compares them for every building, and holds the
   cost to 40 boxes and half a millisecond). The laws that go up a column ask once for the masses over it (`Detail.mass`).
-- **What needs the most room on a square is laid first** (`Fest.onNav`). A town square is full of its own things (a fountain, benches,
+- **What needs the most room on a square is laid first** (`Fest.onNavG`). A town square is full of its own things (a fountain, benches,
   beds, kiosks) and keeps two or three clear places of a stall's size. The act and the carts took the widest of them and 13 of 46 towns
   had no room left for the three stalls of a fair. Order: three stalls, the carts, the act, then the rest of the stalls, each kept off
   the others by one distance whichever came first. Held by `tools/fair.test.mjs` (42 of its 46 towns have a fair) and `tools/fest.test.mjs`.
-- **A feast stands beside the street** (`Fest.onNav`). A village has no square on its plan, so its feast was put on the widest clear
+- **A feast stands beside the street** (`Fest.onNavG`). A village has no square on its plan, so its feast was put on the widest clear
   ground, and that is the crossing of its streets: in three worlds 206 of the 281 pitches of villages stood on a carriageway, and every
   driver waited before a cart. A pitch is refused on a way of vehicles of the plan (`Settle.way`, its corners too), on a road or a link
   road of the land and off the level of the place; a village may use its bare ground beside the houses for it. Test: `festroad`.
@@ -5648,6 +5648,8 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
   (0.1 to 0.8 s in one piece) is a build of the same kind (`Settle.planG`, `Settle.step`, the rule "A job longer than a frame is
   made in steps" above): a game resumed in or near a town makes it a few ms a frame while the body waits for its ground
   (`Walk.arriving`, `Walk.arrPlan`), a town the player comes to later has it made ahead by the land's queue (`Land.townAhead`);
+  the pitches of a feast are laid in such steps too, inside the walkers' net (`Fest.onNavG`: 100 ms and more of a city in one piece;
+  `tools/festroad.test.mjs` wants no step longer than half of the whole);
   the car net is a build of the same kind (`Urban.netG`, `Urban.graphG`; `Urban.net` and `Urban.graph` run them to their end,
   `P.netg`), and **one who can come again does not make the rest**: a van of the frame (the post, the ice cream, the circus) asks
   `Urban.wait`, which gives the build `URB_SOON` ms and tells it to come in the next frame; only one who cannot go on without the

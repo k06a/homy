@@ -1,7 +1,7 @@
 // ---------- the post ----------
 // Letters and parcels go through a town the way they do in a real one, and like the rest of town life (79_fest.js) every part is a small
 // pure function of the world seed, the town and the day, so every device sees the same post:
-//   1. the post boxes (Post.pitch, from Fest.onNav when the walking grid of a town is made): by the door of the post office, by the
+//   1. the post boxes (Post.pitch, from Fest.onNavG when the walking grid of a town is made): by the door of the post office, by the
 //      square, the bus stops and the parks, on a walk with room all round, painted in the post colour of the town's culture (POST_COL).
 //      A box is a wall for the walkers;
 //   2. the people: a resident now and then walks to the box nearest home and posts a letter (the row 'letter' of FOLK_DO); the postman
@@ -32,14 +32,14 @@ const Post = {
   reset() { this.o = this.s = null; this.clear(); this.key = null; },
   col(s) { const cu = s && s.cu || ''; for (const c in POST_COL) if (POST_COL[c].split(',').includes(cu)) return c; return '#d8312c'; },
   office(P) { return P.shops.find(q => q.kind === 'post' && !q.v.y0) || null; },
-  // ---- 1. the boxes: called from Fest.onNav with its open ground and room (nodes of the walking grid) ----
+  // ---- 1. the boxes: called from Fest.onNavG with its open ground and room (nodes of the walking grid) ----
   pitch(P, nv, fs, open, D, X, Z, face) {
     const s = P.s, W = nv.W, c = nv.c, S = P.S, m = P.m, po = this.office(P); fs.pb = []; if (!po) return;   // no post office, no post
     const cell = (x, z) => { const i = Math.floor(x - P.ox), j = Math.floor(z - P.oz); return i < 0 || j < 0 || i >= S || j >= S ? -1 : m[j * S + i]; };
     const kerb = (x, z) => { for (let a = 0; a < 8; a++) for (const r of [3, 5]) { const v = cell(x + Math.sin(a * TAU / 8) * r, z + Math.cos(a * TAU / 8) * r); if (v === SM.ROAD || v === SM.LINE) return 1; } return 0; };
     // where people walk and cars do not: a walk or a square, else (a town of lanes with no walks) a path or the bare ground by a street
     const OK = [SM.WALK, SM.PLAZA, SM.PATH, 0], walk = (x, z) => { let n = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const v = cell(x + a, z + b), k = OK.indexOf(v); if (k < 0) return 0; if (k < 2) n++; } return n === 9 ? 2 : kerb(x, z) ? 1 : 0; };
-    // off the open ground of the squares and walks (Fest.onNav): free nodes all round, no tree, no thing of a house there
+    // off the open ground of the squares and walks (Fest.onNavG): free nodes all round, no tree, no thing of a house there
     const roomy = (i, j) => { if (i < 1 || j < 1 || i >= W - 1 || j >= W - 1) return false; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = c[(j + b) * W + i + a]; if (!k || k > 24) return false; } const x = i * 2 + 1 + P.ox, z = j * 2 + 1 + P.oz;
       return P.trees.every(t => Math.hypot(t.x - x, t.z - z) > 4) && P.boxes.every(b => x < b[0] - 2 || x > b[3] + 2 || z < b[2] - 2 || z > b[5] + 2); };
     // nothing of a building over it or next to it (porches, eaves and arcades stand over the ground of the street)

@@ -72,7 +72,8 @@ const Fest = {
   units: [], s: null, P: null, D: -1, k: new Map(), bubT: 0, noteT: 0, tagBox: null,
   reset() { this.units = []; this.s = this.P = null; this.k = new Map(); this.D = -1; if (this.tagBox) this.tagBox.textContent = ''; if (typeof IceVan !== 'undefined') IceVan.reset(); if (typeof Circus !== 'undefined') Circus.reset(); if (typeof Fair !== 'undefined') Fair.reset(); if (typeof Post !== 'undefined') Post.reset(); },
   // ---- 1. the pitches: called by Folk.nav as soon as the walking grid of a town is made (the carts stand there from the first route on) ----
-  onNav(P, nv) {
+  // (a generator: the pitches of a city took 60 to 100 ms in one frame of the people, tools/townstart.test.mjs; P.fs is set when all of it is there)
+  *onNavG(P, nv) {
     if (P.fs || !P.s) return; const s = P.s, W = nv.W, c = nv.c, S = P.S, m = P.m, R = RNG((s.seed ^ 0xfe57a1) >>> 0);
     // the open ground: squares, sidewalks, paths and lawns a walker may cross (not a road, not a yard)
     // A village has no walks: its paths are its streets (Settle.way), so its feast stands beside them, on the bare level ground (code 0, dearer to
@@ -93,7 +94,7 @@ const Fest = {
     for (const b of P.bld) for (const v of b.vols) if (v.y0 < 40) busy(v.x0, v.z0, v.x1, v.z1);
     for (const t of P.trees) { const r = Math.max(2, Math.round(t.H * .3)); busy(t.x - r, t.z - r, t.x + r, t.z + r); }   // under its crown nobody sees a show from above, and the cart's canopy would sit in the leaves
     // room: how many nodes of open ground there are around a node in every direction (a chamfer distance in nodes)
-    const D = Settle.room(open, W);
+    yield 'ways'; const D = Settle.room(open, W); yield 'ways';
     // the heart of the town: its main square (38_plaza.js), or the middle
     const fl = P.flocks && P.flocks.find(q => q.sq), lp = P.loops && P.loops.find(l => l.sq), cx = fl ? fl.x : s.x, cz = fl ? fl.z : s.z, cr = fl ? fl.r + 6 : 24;
     const X = q => (q % W) * 2 + 1 + P.ox, Z = q => ((q / W) | 0) * 2 + 1 + P.oz;
@@ -109,16 +110,16 @@ const Fest = {
     };
     const taken = [], far = (x, z, r) => taken.every(t => Math.hypot(t[0] - x, t[1] - z) > r + t[2]);
     const take = (q, r) => { taken.push([X(q), Z(q), r]); };
-    const best = (score, need, n, gap, st) => {   // (st: how far from the stalls of the fair)
+    const best = function* (score, need, n, gap, st) {   // (st: how far from the stalls of the fair)
       const L = []; for (let q = 0; q < D.length; q++) { if (D[q] < need || !(OK >> (m[(Z(q) - P.oz) * S + X(q) - P.ox] | 0) & 1)) continue; const v = score(X(q), Z(q), vil ? Math.min(D[q], 5) : D[q]); if (v > -1e8) L.push([v + hash2(q, s.seed & 0xffff, 5) * 2, q]); }
-      L.sort((a, b) => b[0] - a[0]); const out = []; for (const [, q] of L) { if (out.length >= n) break; if (!far(X(q), Z(q), gap) || fs.fair.some(k => Math.hypot(k.x - X(q), k.z - Z(q)) < st) || off(X(q), Z(q))) continue; out.push(q); take(q, gap / 2); } return out;
+      yield 'ways'; L.sort((a, b) => b[0] - a[0]); yield 'ways'; const out = []; for (const [, q] of L) { if (out.length >= n) break; if (!far(X(q), Z(q), gap) || fs.fair.some(k => Math.hypot(k.x - X(q), k.z - Z(q)) < st) || off(X(q), Z(q))) continue; out.push(q); take(q, gap / 2); } return out;
     };
-    const fs = P.fs = { cx, cz, cr, carts: [], acts: [], fair: [] };
+    const fs = { cx, cz, cr, carts: [], acts: [], fair: [] };
     // the stalls of a fair: a ring round the heart of the square
     // (79_fair.js) each where a whole stall (11 × 6 cells) stands on open ground with room in front for its customers, its back to a wall
     // or an edge where it can; nearest the heart of the square first, never on a cart, an act or another stall and its customers
     // (max: how many the square holds after this call)
-    const fairs = max => {
+    const fairs = function* (max) {
       const on = (x, z) => { const i = Math.floor((x - P.ox) / 2), j = Math.floor((z - P.oz) / 2); if (!(i >= 0 && j >= 0 && i < W && j < W && open[j * W + i] === 1)) return false; const ci = Math.floor(x - P.ox), cj = Math.floor(z - P.oz); return ci >= 0 && cj >= 0 && ci < S && cj < S && (OK >> m[cj * S + ci] & 1) === 1; };
       const frame = (yaw) => [Math.cos(yaw), -Math.sin(yaw), Math.sin(yaw), Math.cos(yaw)];
       let fr = 8;   // how deep the room in front of a stall is (the customers)
@@ -138,25 +139,25 @@ const Fest = {
       // the square and the streets round it first; a town with no room there holds its fair where there is room (a park, a wide walk)
       for (const [i, [rr, f0]] of [[cr + 70, 8], [s.R, 8], [s.R, 6]].entries()) {
         if (i && fs.fair.length >= 3) break; fr = f0;
-        const C = [];
+        const C = []; let nq = 0;
         for (let q = 0; q < D.length; q++) {
-          if (D[q] < 2) continue; const x = X(q), z = Z(q), r = Math.hypot(x - cx, z - cz); if (r > rr || Math.hypot(x - s.x, z - s.z) > s.R) continue;
+          if (D[q] < 2) continue; if (!(++nq & 255)) yield 'ways'; const x = X(q), z = Z(q), r = Math.hypot(x - cx, z - cz); if (r > rr || Math.hypot(x - s.x, z - s.z) > s.R) continue;
           const f = face(q); let yaw = null; for (let k = 0; k < 8 && yaw == null; k++) { const a = f + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 4; if (fits(x, z, a)) yaw = a; }
           if (yaw == null) continue; C.push([-r * .1 + back(x, z, yaw) * .6 + hash2(q, s.seed & 0xffff, 9) * .5, x, z, yaw]);
         }
-        C.sort((a, b) => b[0] - a[0]);
-        for (const [, x, z, yaw] of C) { if (fs.fair.length >= max) break; if (fs.fair.some(k => Math.hypot(k.x - x, k.z - z) < 12)) continue; if (fs.carts.some(k => Math.hypot(k.x - x, k.z - z) < 14) || fs.acts.some(k => Math.hypot(k.x - x, k.z - z) < 17) || clash(x, z, yaw) || off(x, z)) continue; fs.fair.push({ x, z, yaw, i: fs.fair.length }); }
+        C.sort((a, b) => b[0] - a[0]); nq = 0;
+        for (const [, x, z, yaw] of C) { if (fs.fair.length >= max) break; if (!(++nq & 63)) yield 'ways'; if (fs.fair.some(k => Math.hypot(k.x - x, k.z - z) < 12)) continue; if (fs.carts.some(k => Math.hypot(k.x - x, k.z - z) < 14) || fs.acts.some(k => Math.hypot(k.x - x, k.z - z) < 17) || clash(x, z, yaw) || off(x, z)) continue; fs.fair.push({ x, z, yaw, i: fs.fair.length }); }
       }
     };
     // what needs the most room is laid first: the three stalls a fair cannot do without, then the carts and the act, then the rest of the
     // stalls (a small square with its fountain, benches and beds holds two or three clear places of a stall's size, and the act took the
     // widest of them: a town was left with no fair at all)
-    fairs(3);
+    yield* fairs(3);
     // carts: on the square and round it first, then by the parks; never two within FEST.cartGap of each other
     const parks = P.parks || [], nc = [1, 3, 5][s.kind];
     const sc = (x, z, d) => { const r = Math.hypot(x - cx, z - cz); let v = r < cr * .6 ? -1e9 : (r < cr + 40 ? 4 : 0) - r * .02 + Math.min(d, 9); for (const k of parks) if (Math.abs(x - k.x) < k.w / 2 + 12 && Math.abs(z - k.z) < k.d / 2 + 12) v = Math.max(v, 2 + Math.min(d, 9) - Math.hypot(x - k.x, z - k.z) * .02); return r > s.R - 30 ? -1e9 : v; };
     // room all round (a cart is a wall for the walkers: in a passage between two houses it would close it, and the queue needs space)
-    const cq = best(sc, 6, nc, FEST.cartGap, 14); for (const need of [5, 4, 3]) if (!cq.length) cq.push(...best(sc, need, 1, FEST.cartGap, 14));   // a crowded town: one cart where there is most room
+    const cq = yield* best(sc, 6, nc, FEST.cartGap, 14); for (const need of [5, 4, 3]) if (!cq.length) cq.push(...yield* best(sc, need, 1, FEST.cartGap, 14));   // a crowded town: one cart where there is most room
     for (const q of cq) {
       const x = X(q), z = Z(q), yaw = face(q), i = fs.carts.length; fs.carts.push({ x, z, yaw, i, food: this.food(s, i, R) });
       // the cart is a wall for the walkers: its own 5 × 3 nodes (the customers stand in front of it, the vendor behind)
@@ -167,15 +168,15 @@ const Fest = {
     const ring = lp ? Math.max(cr, 18) : 22;
     // (a town with no roomy spot by its square: a narrower one, further out — a street act needs a stage more than it needs the square)
     for (const [need, out] of [[5, 60], [4, 120], [3, 200], [2, 600]]) {
-      for (const q of best((x, z, d) => { const r = Math.hypot(x - cx, z - cz); return r < ring * .55 || r > ring + out ? -1e9 : -Math.abs(r - ring * .9) * .4 + Math.min(d, 9); }, need, (s.kind ? 2 : 1) - fs.acts.length, 50, 17)) fs.acts.push({ x: X(q), z: Z(q), yaw: face(q), i: fs.acts.length });
+      for (const q of yield* best((x, z, d) => { const r = Math.hypot(x - cx, z - cz); return r < ring * .55 || r > ring + out ? -1e9 : -Math.abs(r - ring * .9) * .4 + Math.min(d, 9); }, need, (s.kind ? 2 : 1) - fs.acts.length, 50, 17)) fs.acts.push({ x: X(q), z: Z(q), yaw: face(q), i: fs.acts.length });
       if (fs.acts.length) break;
     }
-    fairs([4, 8, 12][s.kind]);
+    yield* fairs([4, 8, 12][s.kind]); yield 'ways';
     // a stall is a wall for the walkers on every day (79_fair.js: on a fair day it stands there; on other days the way round an empty
     // patch of the square is the same, so a route never runs through a stall)
     for (const k of fs.fair) { const sx = Math.cos(k.yaw), sz = -Math.sin(k.yaw), fx = Math.sin(k.yaw), fz = Math.cos(k.yaw); for (let a = -5.5; a <= 5.5; a += 1) for (let b = -3; b <= 3; b += 1) { const px = k.x + sx * a + fx * b, pz = k.z + sz * a + fz * b, q = (Math.floor(pz - P.oz) >> 1) * W + (Math.floor(px - P.ox) >> 1); if (q >= 0 && q < c.length) c[q] = 0; } }
     // post boxes (79_post.js): by the door of the post office, by the square, the bus stops and the parks, on a walk with room all round
-    if (typeof Post !== 'undefined') Post.pitch(P, nv, fs, open, D, X, Z, face);
+    if (typeof Post !== 'undefined') Post.pitch(P, nv, fs, open, D, X, Z, face); P.fs = fs;
   },
   // what cart i of a town sells: the foods its culture loves are likely, its family's less, a few go everywhere
   food(s, i, R) {

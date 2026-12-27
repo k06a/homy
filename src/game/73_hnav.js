@@ -767,7 +767,7 @@ const HNav = {
     const open = (x, z) => { const q = (Math.floor(z - P.oz) >> 1) * W + (Math.floor(x - P.ox) >> 1); if (q >= 0 && q < c.length && !c[q] && m[Math.floor(z - P.oz) * S + Math.floor(x - P.ox)] !== SM.BLD) c[q] = 22; };
     for (const h of P.homes) open(h.x, h.z); for (const sh of P.shops) open(sh.x, sh.z);
     for (const v of P.venues || []) open(v.x, v.z); for (const cv of P.civic || []) open(cv.x, cv.z);
-    if (!IN_WORKER && typeof Fest !== 'undefined') Fest.onNav(P, { W, c });
+    if (!IN_WORKER && typeof Fest !== 'undefined') yield* Fest.onNavG(P, { W, c });
     const dr = new Uint8Array(W * W), atD = (x, z) => { const q = (Math.floor(z - P.oz) >> 1) * W + (Math.floor(x - P.ox) >> 1); if (q >= 0 && q < dr.length) dr[q] = 1; };
     for (const h of P.homes) atD(h.x, h.z); for (const sh of P.shops) atD(sh.x, sh.z);
     const seen = new Uint8Array(W * W), st = [], cells = []; let nq = 0;
