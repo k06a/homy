@@ -15,7 +15,7 @@ const ICEVAN_TUNE = '4-4-5-4-2-0-1-2-4---3-3-4-3-1-6-0-1-2---';
 })();
 
 const IceVan = {
-  car: null, s: null, tq: 0,
+  car: null, s: null, tb: null,
   reset() { this.car = null; this.s = null; },
   // where a street of the main net passes nearest to a point (not a lane narrower than a car)
   gate(net, x, z, R0) {
@@ -155,12 +155,10 @@ const IceVan = {
   tune(c, dt, p) {
     const g = typeof Jam !== 'undefined' && Jam.ready && Jam.ready(); if (!g || Math.hypot(c.x - p.x, c.z - p.z) > ICEVAN.tune * 3) return;
     const N = this.N || (this.N = Fest.notes(ICEVAN_TUNE)), beat = .2, len = N.reduce((a, n) => a + n[1], 0), per = len + 24, ctx = g.c, T = Life.T * HOUR_S, now = ctx.currentTime;
-    if (this.tq < T - 2 || this.tq > T + 2) this.tq = T;
-    while (this.tq < T + .3) {
-      const b = Math.floor(this.tq / beat), m = ((b % per) + per) % per; let acc = 0, hit = null;
+    Fest.beats(this, T, beat, .3, b => {
+      const m = ((b % per) + per) % per; let acc = 0, hit = null;
       for (const n of N) { if (acc === m) { hit = n; break; } acc += n[1]; if (acc > m) break; }
       if (hit) { const d = hit[0], midi = 79 + 12 * Math.floor(d / 7) + JAM_DEG[d % 7], t = now + Math.max(0, b * beat - T), out = Sfx.spot([c.x, c.y + 8, c.z], ICEVAN.tune); if (out) { const sub = Object.create(g); sub.out = out; Jam.note(sub, 'harp', midi, t, .5).stop(t + hit[1] * beat); } }
-      this.tq = (b + 1) * beat;
-    }
+    });
   },
 };

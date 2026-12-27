@@ -11,10 +11,6 @@
   "since": "2026-12-25",
   "why": "cities have 1.33 times the buildings of towns, 1.5 is the rule: which gives way is a question"
  },
- "taxi": {
-  "since": "2026-12-25",
-  "why": "one trip of several does not end: the taxi stays at a corner of the way for a quarter of an hour"
- },
  "weave": {
   "since": "2026-12-25",
   "why": "the record of a town takes 270 ms, 150 are allowed: the same debt as cone"

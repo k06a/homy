@@ -205,7 +205,7 @@ class Terr {
       this.rdk = P0.rdk; this.rdx0 = P0.rdx0; this.rdx1 = P0.rdx1; this.rdi0 = P0.rdi0; this.rdi1 = P0.rdi1;
       this.rdc = P0.rdc; this.rz0 = P0.rz0; this.rz1 = P0.rz1; this.fer = P0.fer;
       this.se0 = P0.se0; this.se1 = P0.se1;
-      this._st0 = P0.st || []; this._stm = new Map(this._st0.map(e => [e[0], Settle.copy(e[1])]));
+      this._st0 = P0.st || []; this._stm = new Map(this._st0.map(e => Settle.asSited([e[0], Settle.copy(e[1])])));
       this.link = k ? Object.assign({}, k, { s: null }) : k; this.tie(k && k.s);
       this.formHome();
       this.home = P0.home;

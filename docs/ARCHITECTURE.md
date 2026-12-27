@@ -2992,6 +2992,23 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   tries meanwhile (`Town.rdTurn`). And whoever drives has one: a patrol car that is stuck works out the manoeuvre a taxi and a resident
   would (`Law.wriggle`), or it stood at the end of a road with its nose over an edge for as long as the ride lasted. Tests:
   `tools/pilotcars.test.mjs`, `tools/law.test.mjs` (f).
+- **A step along a clock is counted, not found again.** The music of a street musician and of the ice-cream van walked along the beats
+  by time: beat = floor(time / step), then time = (beat + 1) * step. In floating point (b * step) / step can be a hair under b (one beat
+  in six for a step of .34 s), so the walk stood on one beat for ever, planned its note again and again, and the game froze and filled
+  the memory. The number of the step is a whole number that grows by one (`Fest.beats`: o.tb), its time is made from it, never the other
+  way round. `tools/beats.test.mjs`: every beat once and in turn at any frame rate, and no source file walks by time.
+- **A worker is told what was sited, not what lives on it.** A settlement is a record of the seed; later the page hangs its plan, its
+  half-made plan (`s.pj`, which holds the land and its buffers of the graphics card) and more on the same object. The pool told its new
+  workers of the settlements by copying those objects: one half-made plan and the copy threw in every frame, before the step of the
+  world, which stood still for good. Whatever enters `T._stm` keeps what it was sited as (`Settle.asSited`: `c.o`), and only that is
+  told. A land that cannot be told at all is a pool that is down (`LodPool.use`): the page makes its land itself and the pool tries
+  again later. `tools/sharemade.test.mjs`, `tools/poolwatch.test.mjs`.
+- **A guessed way is made sure of.** The plan of a settlement far ahead is not made for a way that only passes through it: the way
+  crosses it by a guess, straight through its middle. The map found its way again when the player came near; a driver did not, and a taxi
+  drove by the guess over the grass and along the wall of a house (three villages of six on a sample of long ways). A way says what was
+  guessed on it (`out.gs`), and whoever drives it asks `Navi.sure` as it goes: once a plan is there, the same way is searched again and
+  the driver changes to it before the settlement, where the two are still one line. The taxi and the police do; the ways of the
+  fire brigade and the builders are short and near the player, where the plans are known. Test: `tools/guessway.test.mjs`.
 - **Whether a vehicle stands is told by its place, not by its speed.** A taxi pushed at a corner for a quarter of an hour: the physics
   shook it by a third of a cell in every step, its speed read 5 cells a second, and each shake set the count of its standing back to
   nothing, so no way round was ever looked for. `Pilot.still` counts the seconds a vehicle is asked to go and does not leave a circle

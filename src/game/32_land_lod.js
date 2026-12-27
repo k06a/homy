@@ -10,7 +10,7 @@ const StShare = {
   since(T, had) { const h = new Set((had || []).map(e => e[0])), o = []; if (T._stm) for (const [k, c] of T._stm) if (!h.has(k)) o.push([k, c.o || Settle.copy(c)]); return o; },
   end(L) { L.stK = L.stA = null; L.T._stOut = null; },
   take(T) { const o = T._stOut; if (!o || !o.length) return null; T._stOut = []; return o; },
-  put(T, list) { const M = T._stm || (T._stm = new Map()); for (const [k, c] of list) if (!M.has(k)) M.set(k, c); },
+  put(T, list) { const M = T._stm || (T._stm = new Map()); for (const e of list) if (!M.has(e[0])) M.set(e[0], Settle.asSited(e)[1]); },
   got(L, list, w) {
     if (!L.stK) return; const fresh = [];
     for (const e of list) if (!L.stK.has(e[0])) { L.stK.add(e[0]); fresh.push(e); }

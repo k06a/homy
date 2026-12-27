@@ -330,18 +330,23 @@ const Fest = {
     if (!end) o.ended = 0;
     if (o.clap > 0) o.clap -= dt;
   },
+  // the beats of the world's clock that are due by T + ahead, each once and in turn: fn(b) for beat number b, o.tb the next one. A beat is
+  // counted as a whole number, never found again from its time: (b * beat) / beat can come out a hair under b, and a walk that looks for its
+  // next beat that way stands on one for ever (one beat in six did: the game stood still beside a musician)
+  beats(o, T, beat, ahead, fn) {
+    if (o.tb == null || Math.abs(o.tb * beat - T) > 2) o.tb = Math.ceil(T / beat);
+    while (o.tb * beat < T + ahead) fn(o.tb++);
+  },
   // the music of a street musician: the notes of a tune in turn from the clock of the world (every device hears the same bar)
   tune(o, c, dt, p) {
     const g = typeof Jam !== 'undefined' && Jam.ready && Jam.ready(); if (!g || Math.hypot(c.x - p.x, c.z - p.z) > FEST.sound * 4) return;
     const I = FEST_INST[o.r.inst], N = o.N || (o.N = this.notes(FEST_TUNES[o.r.tune])), beat = .34, len = N.reduce((a, n) => a + n[1], 0), ctx = g.c;
     const T = Life.T * HOUR_S, now = ctx.currentTime;   // the world clock in seconds of the day
-    if (o.tq == null || o.tq < T - 2 || o.tq > T + 2) o.tq = T;
-    while (o.tq < T + .4) {
-      const b = Math.floor(o.tq / beat), m = ((b % (len + 4)) + len + 4) % (len + 4); let acc = 0, hit = null;   // 4 beats of rest between the rounds
+    this.beats(o, T, beat, .4, b => {
+      const m = ((b % (len + 4)) + len + 4) % (len + 4); let acc = 0, hit = null;   // 4 beats of rest between the rounds
       for (const n of N) { if (acc === m) { hit = n; break; } acc += n[1]; if (acc > m) break; }
       if (hit) { const d = hit[0], midi = I[3] + 12 * Math.floor(d / 7) + JAM_DEG[d % 7], at = now + Math.max(0, (b * beat - T)), out = Sfx.spot([c.x, c.y + 4, c.z], FEST.sound); if (out) { const sub = Object.create(g); sub.out = out; Jam.note(sub, I[1], midi, at, .55).stop(at + hit[1] * beat * .92); } }
-      o.tq = (b + 1) * beat;
-    }
+    });
   },
   notes(s) { const r = []; for (const ch of s) if (ch === '-') r[r.length - 1][1]++; else r.push([+ch, 1]); return r; },
   // the end of a set: those who watched clap (Folk bodies at the 'show' of this act), a coin or two lands in the hat

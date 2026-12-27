@@ -94,7 +94,7 @@ try {
   await host.evaluate(() => G.Net.open()); await until(host, 'G.Net.role === "host" && G.Net.linked() === 1', 'host at the meeting point');
   const link = await host.evaluate(() => G.Net.link());
   const guest = await open(link, 'guest');
-  await until(guest, 'window.G && G.Net.st === "ask"', 'guest is waiting for the owner', 60000);
+  await until(guest, 'window.G && G.Net.st === "ask"', 'guest is waiting for the owner').catch(async e => { throw new Error(e.message + '\nthe host meanwhile: ' + await host.evaluate(() => JSON.stringify({ st: G.Net.st, role: G.Net.role, mq: G.Net.linked(), game: G.Game.state, knocks: G.Net.knocks.size, hidden: document.hidden }))); });
   await until(host, 'G.Net.knocks.size === 1', 'the knock reaches the owner');
   await host.evaluate(() => { G.Net.close(); });
   await host.evaluate(() => document.querySelector('#netk [data-act=net-yes]').click());

@@ -133,13 +133,16 @@ const Settle = {
   // the cell if this thread has it, else null (nothing is made: who only looks ahead does not plan a region for it)
   known(T, gx, gz) { const M = T._stm; return M && M.get((gx + 32768) * 65536 + (gz + 32768)) || null; },
   cell(T, gx, gz) {
-    const M = T._stm || (T._stm = new Map(StShare.pre || [])), k = (gx + 32768) * 65536 + (gz + 32768);
+    const M = T._stm || (T._stm = new Map((StShare.pre || []).map(this.asSited))), k = (gx + 32768) * 65536 + (gz + 32768);
     let c = M.get(k);
     if (!c) { const q = T.q; T.q = 0; c = { gx, gz, s: this.on ? this.site(T, gx, gz) : null }; T.q = q; T._std = 1; M.set(k, c); c.o = this.copy(c); if (T._stOut) T._stOut.push([k, c.o]); }
     return c;
   },
   // anywhere is the cell itself. Only its own fields: what the game hangs on it later (the plan of the town, which holds its Land) stays here.
-  copy(c) { return { gx: c.gx, gz: c.gz, s: c.s ? structuredClone(Object.assign({}, c.s, { plan: null, fr: null })) : null }; },
+  copy(c) { return { gx: c.gx, gz: c.gz, s: c.s ? structuredClone(Object.assign({}, c.s, { plan: null, fr: null, pj: null })) : null }; },
+  // a cell that came from another thread or from the preview ([key, cell]) keeps what it was sited as (c.o), as one made here does: later its
+  // settlement carries the game's own things (a half-made plan holds the land with its buffers), and those are never told to a worker
+  asSited(e) { const c = e[1]; if (!c.o) c.o = { gx: c.gx, gz: c.gz, s: c.s ? Object.assign({}, c.s) : null }; return e; },
   // the cells of a map as they were sited, with nothing made of them: no ground record, no plan, no far record (Terr.left: what a
   // preview made of a settlement is not what the world makes of it)
   sited(M) { const o = new Map(); for (const [k, c] of M) o.set(k, { gx: c.gx, gz: c.gz, s: c.s ? Object.assign({}, c.s, { plan: null, fr: null, pj: null, wv: null, vg: null, wb: 0, wt: undefined, pu: undefined }) : null, o: c.o }); return o; },

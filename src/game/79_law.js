@@ -233,9 +233,9 @@ const Law = {
   // at most `seen` cells before its end; `dash`: it races, so that a way of any length takes at most that many seconds (up to LAW.top)
   // keep: the car drives on along its old way until the new one is found, then joins it at the point of it nearest to where the car is now
   road(c, k, x, z, V, seen, dash, keep) {
-    const L = { k, l: null, s: 0, V }, g = c.gen = (c.gen || 0) + 1; if (!keep || !c.lg || !c.lg.l) c.lg = L;
-    Navi.way(Walk.w, [c.x, c.z], [x, z], l => {
-      if (c.gen !== g) return;
+    const L = { k, l: null, s: 0, V, o: [c.x, c.z], to: [x, z] }, g = c.gen = (c.gen || 0) + 1; if (!keep || !c.lg || !c.lg.l) c.lg = L;
+    Navi.way(Walk.w, L.o, L.to, (l, raw, out) => {
+      if (c.gen !== g) return; L.gs = out.gs;
       if (c.lg !== L) { const P = l.pts; let b = 0, bd = 1e9; for (let i = 0; i < Math.min(P.length, 60); i++) { const d = Math.hypot(P[i][0] - c.x, P[i][1] - c.z); if (d < bd) { bd = d; b = i; } } l = Navi.line([[c.x, c.z], ...P.slice(b + 1)]); c.lg = L; }
       L.l = l; if (seen) L.s = Math.max(0, l.L - seen); if (dash) L.V = clamp(l.L / dash, V, LAW.top);
       if (c.hid) { c.hid = 0; Spawn.on(c, l, L.s, 'must'); }   // it comes into the world on its way (71_spawn.js)
@@ -251,6 +251,7 @@ const Law = {
     if (this.hold) return Town.place(c, 0);
     const L = c.lg; if (!L) return; if (!L.l) { c.v = 0; return Town.place(c, dt); }
     if (c.boat) return this.helm(c, L, dt, p);
+    if (L.gs) Navi.sure(Walk.w, L, Vcls.lim(c));   // the streets of a village its way went through by guess
     if (c.mj || c.mm) { if (dt && c.phy && c.mL === L.l) return this.wriggle(c, L, dt, p); c.mj = c.mm = null; }
     const l = L.l, left = l.L - L.s, brk = this.brk(c); let v = Math.max(0, c.v || 0);
     let V = Math.min(L.V, Math.sqrt(2 * brk * left) + (left > .3 ? 3 : 0));   // to a stop at the end of the way

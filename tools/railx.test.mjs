@@ -13,13 +13,15 @@
 //   4. what a crossing may never be: a road under a track below the water's edge (it was decided 15 cells under a lake), a level
 //      crossing inside a tunnel of the road (a road tunnel and a railway met on the level 39 cells inside a mountain),
 //      a level crossing on a double line.
+// @parts RX=0,1,2
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load } from './roads.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), KNOWN = path.join(ROOT, 'tools/railx.known.json');
 const X = load(), R = X.Roads, RL = X.Rail, Xg = X.Xing, G = X.ST_G, GW = +(process.env.GW || (await import('./genv.mjs')).GW);
-const seeds = (process.env.SEEDS || '1,2,3,4,5,6,8,20261129,20261139,7,123456,99,4242').split(',').map(Number), sites = (process.env.SITES || 'town;river;island,sea').split(';').map(s => s.split(','));
+const RX = process.env.RX == null || process.env.RX === '' ? null : +process.env.RX, part = l => RX == null ? l : l.filter((_, i) => i % 3 === RX);   // RX=0..2: every third seed (alone it is 25 min on GitHub, the limit of a test)
+const seeds = part((process.env.SEEDS || '1,2,3,4,5,6,8,20261129,20261139,7,123456,99,4242').split(',').map(Number)), sites = (process.env.SITES || 'town;river;island,sea').split(';').map(s => s.split(','));
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); };
 const scan = (seed, site) => {
   const T = new X.Terr(seed, 120, 124, { site, gw: GW }), out = [], N0 = RL.list(T, -2 * G, -2 * G, 3 * G, 3 * G, 1), N = T._rn;
@@ -41,7 +43,7 @@ const say = c => `seed ${c.seed} ${c.site} ${c.r} × ${c.o} (class ${c.cls}) at 
 // (worlds since RL_CTL_GW: a dirt road held by its junction two points off, the track on a bank 7.5 cells over it with no slack to come
 // down, a bridge over the next road 11 points on: decided "road over" a storey above the track, built on the ground under the bank. A
 // road that cannot come to a track is a control point of the track's line, Rail.ctl)
-for (const [seed, site, x, z, was] of [[2, ['town'], -3728, 3517, 22.2], [567378838, ['town', 'river'], 1632, 1588, 30.2], [2096413595, ['river', 'mount'], -2795, 3031, 5], [8, ['town'], -1744, -2368, 28]]) {
+for (const [seed, site, x, z, was] of part([[2, ['town'], -3728, 3517, 22.2], [567378838, ['town', 'river'], 1632, 1588, 30.2], [2096413595, ['river', 'mount'], -2795, 3031, 5], [8, ['town'], -1744, -2368, 28]])) {
   const L = scan(seed, site), c = L.filter(c => Math.hypot(c.x - x, c.z - z) < 60);
   for (const q of c) if (off(q) > 1.05) fail(`${say(q)} (was ${was} off)`);
   if (!c.length) console.log(`  (seed ${seed} ${site}: no crossing at ${x},${z} in this world version: the named fault is not looked at)`);
@@ -56,7 +58,7 @@ const known = fs.existsSync(KNOWN) ? JSON.parse(fs.readFileSync(KNOWN, 'utf8')) 
 const cap = known[key];
 console.log(`${all.length} crossings of roads and railways in ${seeds.length * sites.length} worlds (${all.filter(c => c.lc).length} level); off their decided heights by more than a cell: ${offs.length} (level ${kinds.level}, road over ${kinds.over}, road under ${kinds.under})${cap ? `, ceiling ${cap.level + cap.over + cap.under}` : ''}`);
 if (cap) for (const k of ['level', 'over', 'under']) if (kinds[k] > cap[k]) fail(`${kinds[k]} crossings (${k}) off their decided heights, the ceiling is ${cap[k]} (V=1 lists them)`);
-if (process.env.UPDATE || !cap && !(process.env.SEEDS || process.env.SITES)) { known[key] = cap ? { level: Math.min(cap.level, kinds.level), over: Math.min(cap.over, kinds.over), under: Math.min(cap.under, kinds.under) } : kinds; fs.writeFileSync(KNOWN, JSON.stringify(known, null, 1) + '\n'); console.log('ceilings written: ' + JSON.stringify(known[key])); }   // (a run over some seeds only writes no ceiling of its own)
+if (RX != null) { /* a part writes no ceiling: the ceilings of the whole hold for it */ } else if (process.env.UPDATE || !cap && !(process.env.SEEDS || process.env.SITES)) { known[key] = cap ? { level: Math.min(cap.level, kinds.level), over: Math.min(cap.over, kinds.over), under: Math.min(cap.under, kinds.under) } : kinds; fs.writeFileSync(KNOWN, JSON.stringify(known, null, 1) + '\n'); console.log('ceilings written: ' + JSON.stringify(known[key])); }   // (a run over some seeds only writes no ceiling of its own)
 
 // 4. where a crossing may not be what it is, whatever the road can reach
 {

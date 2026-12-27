@@ -1,6 +1,8 @@
 // The taxi from a mark of the big map (src/game/79_taxi.js), checked in headless Chrome.
 //   node tools/taxi.test.mjs              — one town world, N random marks around the house plus the edge cases
 //   SEED=777 N=6 node tools/taxi.test.mjs
+//   TOUR=a node tools/taxi.test.mjs       — a part: a the first two marks, b the other marks and the town square, c getting out, cancelling, the water, the police
+// @parts TOUR=a,b,c
 // Every trip goes through the real button (🚕 in the picker of the mark), the real frames of the walk (Walk.update + the land made around
 // the player as Walk.draw does) and the real 🚕 Get in button. A trip passes when the taxi comes and stops near the player, the player gets a
 // back seat (never the wheel), the taxi drives off with them, and they are let out standing (no wall, tree or car) near the mark.
@@ -91,10 +93,12 @@ const pts = await page.evaluate(N => { const p = G.Walk.p, out = []; let s = 424
 { const e = await page.evaluate(() => new Promise(res => { const p = G.Walk.p; G.Taxi.eta(p.x + 1500, p.z, (s, h) => res({ s, h })); setTimeout(() => res(null), 20000); (function k() { G.Navi.work(G.Walk.w); setTimeout(k, 10); })(); }));
   fail('time in the picker', [!e && 'no answer', e && !(e.s > 20 && e.s < 600) && 'seconds ' + (e && e.s), e && !(e.h >= 0 && e.h < 24) && 'hour ' + (e && e.h)].filter(Boolean), e ? `${e.s.toFixed(0)} s, arrives at ${e.h.toFixed(2)} h` : ''); }
 if (process.env.MARK) { await trip('mark ' + process.env.MARK, ...process.env.MARK.split(',').map(Number)); await browser.close(); process.exit(bad ? 1 : 0); }   // MARK=x,z: that trip alone
-if (!process.env.OUT) for (const [x, z] of pts) await trip(`mark ${x},${z}`, x, z);   // OUT=1: only the steps from "get out on the way" on
-if (process.env.ONE) { await browser.close(); process.exit(bad ? 1 : 0); }
+const TOUR = process.env.TOUR || '', on = p => !process.env.OUT && (!TOUR || TOUR === p) || !!process.env.OUT && p === 'c';
+for (const [x, z] of pts.filter((_, i) => on(i < 2 ? 'a' : 'b'))) await trip(`mark ${x},${z}`, x, z);   // OUT=1: only the steps from "get out on the way" on
+if (process.env.ONE || TOUR === 'a') { await browser.close(); process.exit(bad ? 1 : 0); }
 // a mark in the middle of the town: let out at the kerb nearest to it
-if (!process.env.OUT) { const q = await page.evaluate(() => { const N = G.Town.net(); return N ? [Math.round(N.kx), Math.round(N.cz)] : null; }); if (q) await trip('town square', ...q); }
+if (on('b')) { const q = await page.evaluate(() => { const N = G.Town.net(); return N ? [Math.round(N.kx), Math.round(N.cz)] : null; }); if (q) await trip('town square', ...q); }
+if (!on('c')) { await browser.close(); process.exit(bad ? 1 : 0); }
 // get out on the way: the taxi pulls up first, then the doors open; it waits by the kerb as long as its driver's mood lets it, then drives off
 { const p0 = await page.evaluate(() => { G.Taxi.drop(); return [G.Walk.p.x, G.Walk.p.z]; });
   await page.evaluate((x, z) => CALL(x, z), p0[0] + 3000, p0[1]); await page.evaluate(() => RUN(() => G.Taxi.st !== 1, 90));

@@ -317,11 +317,13 @@ const Occ = {
     }
     return null;
   },
+  // is the body of this vehicle the boxes of its units (a dragon's is not: necks and wings)
+  boxed(c) { return c.kind !== 'dragon'; },
   // the body that holds block cell (X, Y, Z): a vehicle (its model column there) or somebody on foot (the cells Occ.foot keeps clear), or
   // null. Whatever puts a block into the world while bodies move (the rubble of a crash or a blast landing, a repair crew's block) asks
   // here first: a block never lands inside a body (it crumbles on it instead), or the body would be in the blocks
   body(X, Y, Z) {
-    for (const c of Town.cars) if (c.kind !== 'dragon') for (const u of c.units)   // the cell touches the body's box (the same cells Occ.solid looks at)
+    for (const c of Town.cars) if (this.boxed(c)) for (const u of c.units)   // the cell touches the body's box (the same cells Occ.solid looks at)
       if (Y + 1 > u.y && Y < u.y + (u.ht || 4) && Math.abs(u.x - X - .5) < u.len && Math.abs(u.z - Z - .5) < u.len && this.inBox(u, u.x, u.z, u.yaw, X + .5, Z + .5, .5)) return c;
     return this.walkers(q => { if (Math.abs(q.x - X - .5) > 1.5 || Math.abs(q.z - Z - .5) > 1.5) return false; const [hh, r] = this.size(q), Y0 = Math.floor(q.y + .01) + 1;
       return Y >= Y0 && Y < Y0 + hh - 1 && Math.abs(q.x - X - .5) < r + .5 && Math.abs(q.z - Z - .5) < r + .5; });
@@ -330,7 +332,7 @@ const Occ = {
   // yard went into a parked car, and the car was put out of it over its roof)
   carIn(x, y, z, dx, dy, dz) {
     const ax = x + dx / 2, az = z + dz / 2, R = Math.hypot(dx, dz) / 2;
-    for (const c of Town.cars) if (c.kind !== 'dragon') for (const u of c.units) {
+    for (const c of Town.cars) if (this.boxed(c)) for (const u of c.units) {
       if (y + dy <= u.y || y >= u.y + (u.ht || 4) || Math.hypot(u.x - ax, u.z - az) > R + (u.len + u.wid) / 2) continue;
       for (let i = 0; i < dx; i++) for (let k = 0; k < dz; k++) if (this.inBox(u, u.x, u.z, u.yaw, x + i + .5, z + k + .5, .5)) return c;
     }
@@ -338,7 +340,7 @@ const Occ = {
   },
   // is a body on foot at (x, y, z) inside a vehicle (standing on its roof or its deck is fine)
   onCar(x, y, z, hh = Nav.MAN.hh) {
-    for (const c of Town.cars) if (c.kind !== 'dragon') for (const u of c.units) {
+    for (const c of Town.cars) if (this.boxed(c)) for (const u of c.units) {
       if (!Town.nearU(u, x, z) || y + hh <= u.y || y > u.y + (u.ht || 4)) continue;
       const t = Town.topU(u, x, z); if (t > 0 && y < u.y + t - .5 && Drive.inside(u, u.x, u.z, u.yaw, x, z, -.4)) return c;
     }

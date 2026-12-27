@@ -17,6 +17,7 @@
 // corners cut afterwards where the line stays open (the any-angle idea of Theta*, Nash et al. 2007); slope and ford as go / no-go limits of
 // a class, as mobility models rate vehicles (NATO Reference Mobility Model).
 const NAVI_MAX = 10, NAVI_IC = ['📍', '🚩', '⭐', '❤️', '🏕️', '⛏️', '🎣', '🌳', '⛰️', '🏖️', '🛒', '💎', '⚠️', '🔺', '🔵', '❓'];
+const NAVI_SURE = 30;   // cells: a way made sure of (Navi.sure) is the old one for at least this far ahead of the car
 const Navi = {
   rt: null, job: null, sig: '', t: 0, ic: 0,
   marks(w) { if (!w.marks) { w.marks = w.way ? [{ x: w.way.x, z: w.way.z, ic: 0 }] : []; w.mark = w.way ? 0 : -1; } return w.marks; },
@@ -313,7 +314,7 @@ const Navi = {
       const P = []; for (const g of J.fx) for (const q of g.pts) { const e = P[P.length - 1]; if (!e || Math.hypot(q[0] - e[0], q[1] - e[1]) > .5) P.push(q); }
       let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); J.fin = { pts: P, len, road: J.fin.road }; J.fx = null;
     }
-    J.out = J.fin; J.out.off = [J.oa || 0, J.ob || 0]; J.out.gaps = J.gaps || 0; J.out.miss = J.miss || 0; return true;
+    J.out = J.fin; J.out.off = [J.oa || 0, J.ob || 0]; J.out.gaps = J.gaps || 0; J.out.miss = J.miss || 0; J.out.gs = J.gs || null; return true;
   },
   // a stretch of a car's way no road or street joins (g: { a, b }): over the land round what the vehicle cannot take (Navi.off, with the
   // limits of its class, J.lim), the roads it meets there taken along. J.miss counts the stretches the search could not reach the end of.
@@ -587,7 +588,7 @@ const Navi = {
   },
   town0(w, s, a, b, J, ms = 1e9, t0 = 0) {
     const end = a === J.a || b === J.b;
-    if (!s.plan && !this.full && (ms < 1e6 || !end && Math.hypot(s.x - J.a[0], s.z - J.a[1]) > s.R + 1500)) return end ? [a, b] : [a, [s.x, s.z], b];
+    if (!s.plan && !this.full && (ms < 1e6 || !end && Math.hypot(s.x - J.a[0], s.z - J.a[1]) > s.R + 1500)) { const gs = J.gs || (J.gs = []); if (!gs.includes(s)) gs.push(s); return end ? [a, b] : [a, [s.x, s.z], b]; }   // (a guess, told to who asked: Navi.sure)
     if (!s.plan && ms < 1e6) {
       Settle.step(w, s, Math.max(0.2, ms - (now() - t0)));
       if (!s.plan || now() - t0 > ms) return undefined;
@@ -642,6 +643,29 @@ const Navi = {
   // through the settlements along their streets), the ends off the roads around what stands in the way (Navi.ends), then moved to the right lane.
   // cb gets a line { pts, cum, L } (Navi.at reads it). Jobs of an old world are dropped.
   jobs: [],
+  // A driver's way crosses a settlement whose plan is not made yet by a guess, straight through its middle (town0), and the plan is there by
+  // the time the car is: the ride went on by the guess, over the grass and along the wall of a house. So whoever drives a long way keeps
+  // what was guessed on it (L.gs: J.out.gs) and asks here now and then: once a plan is known, the same way is searched again from the same
+  // start (L.o to L.to, around L.ban), so all of it before that settlement is the same line, and the driver goes on where he is on the new
+  // one (one that is on the guessed stretch already keeps it: the lines are not one there). shape: what the driver makes of a line (Taxi.stop); done: called after the change
+  sure(w, L, lim, shape, done) {
+    if (!L.gs || !L.l || !L.gs.some(s => s.plan)) return false;
+    const l0 = L.l; L.gs = null;
+    this.way(w, L.o, L.to, (l, raw, out) => {
+      if (L.l !== l0) return; const n = shape ? shape(l, raw) : l; L.gs = out.gs || null;
+      const s = this.same(l0, n, L.s, NAVI_SURE); if (s >= 0) { L.l = n; L.s = s; if (done) done(); }
+    }, L.ban, lim);
+    return true;
+  },
+  // the place on line m where line l is at s, when the two are one from there on for n cells; -1: nowhere
+  same(l, m, s, n) {
+    const p = this.at(l, s), P = m.pts, one = t => { for (let k = 0; k <= n; k += 6) { const a = this.at(l, Math.min(l.L, s + k)), b = this.at(m, Math.min(m.L, t + k)); if (Math.hypot(a.x - b.x, a.z - b.z) > 1.5) return false; } return true; };
+    for (let i = 1; i < P.length; i++) {
+      const [x, z] = P[i - 1], hx = P[i][0] - x, hz = P[i][1] - z, f = clamp(((p.x - x) * hx + (p.z - z) * hz) / (hx * hx + hz * hz || 1), 0, 1); if (Math.hypot(x + hx * f - p.x, z + hz * f - p.z) > 1.5) continue;
+      const t = m.cum[i - 1] + (m.cum[i] - m.cum[i - 1]) * f; if (one(t)) return t;
+    }
+    return -1;
+  },
   // ban: places the way must keep away from ([x, z, r] circles: a street blocked for good, Taxi.reroute): the roads and the street pieces
   // that pass through them are left out of both searches, and the ends off the roads go round them
   way(w, a, b, cb, ban, lim) { const J = this.start(w, { x: a[0], z: a[1] }, { x: b[0], z: b[1] }, true); J.cb = cb; J.w = w; J.ban = ban && ban.length ? ban : null; J.lim = lim || null; this.jobs.push(J); return J; },

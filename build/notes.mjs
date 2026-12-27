@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  760: {
+    ru: [
+      "🚕 Такси и полиция проезжают дальние деревни по улицам, а не напрямик по траве вдоль стен домов",
+      "🎸 Игра больше не зависает рядом с уличным музыкантом и фургоном мороженого",
+      "🧵 Мир больше не застывает, когда возвращаешься к скрытой вкладке или когда рабочие потоки перезапускаются",
+      "🚕 После разворота такси не перескакивает на свою дорогу, а подъезжает к ней",
+    ],
+    en: [
+      "🚕 Taxis and the police drive through far villages along their streets, no longer straight across the grass by the walls of the houses",
+      "🎸 The game no longer freezes beside a street musician or an ice-cream van",
+      "🧵 The world no longer stands still when you come back to a hidden tab or when the worker threads start again",
+      "🚕 After a turn a taxi drives back to its way, it no longer jumps onto it",
+    ],
+  },
   759: {
     ru: [
       "🧗 Машина, у которой водитель сам съезжает с края, больше не соскальзывает вбок; сползает только та, что повисла и не движется",

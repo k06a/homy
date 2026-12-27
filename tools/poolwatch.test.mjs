@@ -45,7 +45,10 @@ try {
     Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 6 }); }, INJ);   // (two workers on any machine)
   await page.goto('file://' + (process.env.PAGE || path.join(ROOT, 'index.html')), { timeout: 120000 });
   const ev = js => page.evaluate(js);
-  const until = async (js, what, n = 600) => { for (let i = 0; i < n; i++) { if (await ev(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what + ' ' + await ev('JSON.stringify(window.poolSt ? poolSt() : 0)').catch(() => '')); };
+  const until = async (js, what, n = 600) => { for (let i = 0; i < n; i++) { if (await ev(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what + ' ' + await ev('JSON.stringify(window.poolSt ? poolSt() : 0)').catch(() => '') + await alive()); };
+  // does the game still draw frames: a wait that never ends is told apart from a game that stands
+  const alive = async () => { const r = await ev(`new Promise(res => { let n = 0; const w = G.Walk.w, t0 = w.tick, k = () => { n++; requestAnimationFrame(k); }; k();
+    setTimeout(() => res(JSON.stringify({ frames: n, steps: w.tick - t0, state: G.Game.state, hidden: document.hidden, errs: [...G.Guard.errs.values()].map(E => E.sys + ': ' + E.msg + ' ×' + E.n + ' ' + String(E.stack || '').slice(0, 400)) })), 2000); })`).catch(e => String(e)); return ' the game in two seconds: ' + r; };
   await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
   await ev(`localStorage.setItem('hsh.lang', JSON.stringify('en')); G.UIStart.typed(${JSON.stringify(CODE)}); 1`); await sleep(8000);
   await ev('G.Game.play(); 1'); await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await ev(NODRAW);
@@ -79,6 +82,7 @@ try {
   await until(`poolSt().errs.some(e => /test-boom gen/.test(e)) && poolSt().errs.some(e => /test-boom lod/.test(e))`, 'the failed column and far tile are reported', 240);
   assert.ok(await same(), 'the same workers go on after failed columns and far tiles: ' + JSON.stringify(await st()));
   await until('SETTLED() && poolSt().gbad >= 2 && poolSt().lbad >= 3', 'the land of the new place comes whole', 900);
+  await until('/^(0\\/0\\/0\\/0 ?)+$/.test(poolSt().busy)', 'the hands of the workers are free (a fact or a plan may still be under way when the land is whole)', 60);
   const s3 = await st(); console.log('after failed jobs', JSON.stringify(s3));
   assert.ok(await same(), 'the same workers at the end');
   assert.ok(s3.gbad >= 2 && s3.gbad <= 2 * N, `only the failed columns are the page's: ${s3.gbad}`);
@@ -93,7 +97,7 @@ try {
   await ev(`G.LodPool.upT = performance.now() - 1e6; G.LodPool.ws[0].onerror({ message: 'worker-boom', lineno: 7, preventDefault() {} }); window.TD = performance.now(); 1`);
   const s4 = await st();
   assert.ok(s4.back === t0, `the first wait is POOLW.t0 (${t0} s): ${s4.back}`);
-  await until('G.LodPool.ok', 'the pool is back', 40);
+  await until('G.LodPool.ok && !!G.Walk.w.pid', 'the pool is back and holds the land', 40);   // (the workers are told the land at the next look of the game for it, a moment after they are back)
   const s4b = await st(), took = await ev('(performance.now() - TD) / 1000');
   assert.ok(s4b.n === N && s4b.pid && s4b.pid !== s3.pid, `as many workers again, the land told anew: ${JSON.stringify(s4b)}`);
   assert.ok(!(await same()), 'new workers');
@@ -141,7 +145,7 @@ try {
   await ev('G.Mem.askT = 0; 1'); await sleep(4000); const roomy = await ev('[G.LodPool.renN || 0, +G.Mem.over().toFixed(2)]');
   assert.equal(roomy[0], r8, `with room in the budget (${roomy[1]} of it in use) the idle workers are kept`);
   await ev('G.WK_CAP.tight = 0; 1');
-  await ev('G.Mem.askT = 0; 1'); await until(`(G.LodPool.renN || 0) > ${r8}`, 'the idle workers are renewed', 60);
+  await ev('G.Mem.askT = 0; 1'); await until(`(G.LodPool.renN || 0) > ${r8}`, 'the idle workers are renewed', 60).catch(async e => { throw new Error(e.message + '\nwhat holds it: ' + await ev('JSON.stringify({ over: G.Mem.over(), cap: G.WK_CAP, land: G.LodPool.ws.map(w => [w.mland, w.memQ, w.busy]), jobs: G.LodPool.jobs.size, held: G.LodPool.jobsHeld(), quiet: (performance.now() - G.LodPool.jobT) / 1000, renT: G.LodPool.renT })')); });
   await ev('[G.WK_CAP.idle, G.WK_CAP.low, G.WK_CAP.rest, G.WK_CAP.tight] = G.WK_CAP.keep; 1');
   const c8 = (await st()).cnt; await ev('jump(3000); 1'); await sleep(1000); await until('SETTLED()', 'the land after the renewal', 900);
   const s8 = await st(); assert.ok(s8.ok && s8.n === N && s8.cnt - c8 > 20, `the land came from the renewed workers: ${JSON.stringify(s8)}`);

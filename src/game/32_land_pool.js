@@ -99,12 +99,12 @@ const LodPool = {
           gsInit.push([gk, rec.buf, rec.lv, rec.x, rec.z]);
         }
       }
-      const msg = this.hello(L, gsInit);
-      L.wpal = L.pal.length;
-      FarCache.begin(msg);
-      msg.fc = FarCache.on ? 1 : 0;
-      StShare.begin(L); FarShare.begin(L); RdShare.begin(L); MemoShare.begin(L);
-      try {
+      try {   // (a land that cannot be told is a pool that is down: thrown on, it would stop every frame before the world's step)
+        const msg = this.hello(L, gsInit);
+        L.wpal = L.pal.length;
+        FarCache.begin(msg);
+        msg.fc = FarCache.on ? 1 : 0;
+        StShare.begin(L); FarShare.begin(L); RdShare.begin(L); MemoShare.begin(L);
         for (const w of this.ws) {
           if (gsInit.length) {
             const sent = w._genSent || (w._genSent = new Set());
@@ -112,7 +112,7 @@ const LodPool = {
           }
           w.postMessage(msg);
         }
-      } catch (e) { this.fail(); return false; }
+      } catch (e) { Guard.fail('worker:land', e); this.fail(); return false; }
     }
     return true;
   },

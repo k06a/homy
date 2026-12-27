@@ -111,9 +111,9 @@ const Taxi = {
   // k: 'come' to the player, 'go' with them, 'leave' away; seen — a car that is nowhere yet appears this far before the end
   // o — after a reload (Taxi.restore): the same way again (from the same start, so the same line) and how far along it the car was
   road(k, x, z, seen, o) {
-    if (k !== 'leave') this.blocked = ''; const c = this.car, L = { k, l: null, s: 0, V: TAXI.V, o: o ? [o.ox, o.oz] : [c.x, c.z], ban: o && o.bn ? String(o.bn).split(';').map(q => q.split(',').map(Number)) : undefined }, g = c.gen = (c.gen || 0) + 1; c.lg = L; c.rnd = null; c.stk = c.wt = 0; c.pl = null; c.stl = 0; if (k === 'come') this.q = [x, z];
-    Navi.way(Walk.w, L.o, [x, z], (l, raw) => {
-      if (c.gen !== g || c !== this.car) return;
+    if (k !== 'leave') this.blocked = ''; const c = this.car, L = { k, l: null, s: 0, V: TAXI.V, o: o ? [o.ox, o.oz] : [c.x, c.z], to: [x, z], ban: o && o.bn ? String(o.bn).split(';').map(q => q.split(',').map(Number)) : undefined }, g = c.gen = (c.gen || 0) + 1; c.lg = L; c.rnd = null; c.stk = c.wt = 0; c.pl = null; c.stl = 0; if (k === 'come') this.q = [x, z];
+    Navi.way(Walk.w, L.o, [x, z], (l, raw, out) => {
+      if (c.gen !== g || c !== this.car) return; L.gs = out.gs;
       L.l = k === 'leave' ? l : this.stop(l, raw, x, z); L.on = raw.filter(q => q[2] != null).length + '/' + raw.length;
       if (seen) { L.s = Math.max(0, L.l.L - seen); L.V = clamp((L.l.L - L.s) / TAXI.come, 40, TAXI.V * 1.3); }
       if (o) { const a = Navi.at(L.l, Math.min(o.ps, L.l.L)); if (Math.hypot(a.x - c.x, a.z - c.z) > 12) return this.road(k, x, z); L.s = Math.min(o.ps, L.l.L); L.V = o.V || L.V; c.v = o.v || 0; c.lo = o.off || 0; }   // (a way that came out otherwise: a new one from here)
@@ -166,6 +166,7 @@ const Taxi = {
     if (this.hold) return Town.place(c, 0);   // frozen for a picture (tools/shots/269.mjs)
     const L = c.lg; if (c !== this.car || !L || !L.l) { c.v = Math.max(0, (c.v || 0) - TAXI.brk * dt); return Town.place(c, dt); }
     if (L.tq > 0) L.tq -= dt;
+    if (L.gs && !L.rq) Navi.sure(Walk.w, L, Vcls.lim(c), (l, raw) => Navi.line(this.told(L.k === 'leave' ? l : this.stop(l, raw, L.to[0], L.to[1]))[0]), () => { if (c.lg === L && c === this.car) this.share(c, L); });   // the streets of a village its way went through by guess
     if (c.tm || c.tj || this.facing(c, L)) return this.turn(c, L, dt);   // the way on starts the other way round: turn round first
     const l = L.l, ah = Navi.at(l, L.s + 14); let db = ah.yaw - c.yaw; db = Math.atan2(Math.sin(db), Math.cos(db));
     const rest = l.L - L.s, out = Drive.halt && Walk.ride === this.unit();
@@ -177,6 +178,7 @@ const Taxi = {
     // with the player inside the land is made ahead along the way (data, as far as the car needs to stop from its top speed, plus the
     // way it covers meanwhile): it is there before the car is, so the ride never waits for it (RIDE in 32_land.js)
     if (land && Walk.w) Walk.w.road = { l, s: L.s, D: TAXI.top * TAXI.top / (2 * B) + AHEAD.min + (c.len || 8) + TAXI.top * LEAD.t, v: c.v || 0, t: now() };
+    if (c.lp) c.lp = [c.x, c.z];   // (a manoeuvre, a stop, a shove between two frames: from where it stands now)
     c.lq = [c.x, c.z, c.yaw, c.kt && { ...c.kt }, L.s, c.y, c.tilt || 0];   // the pose at the start of the frame (the guard against houses below)
     if (L.rq) { c.v = Math.max(0, (c.v || 0) - TAXI.brk * dt); return Town.place(c, dt); }   // looking for another way (Taxi.reroute): it waits
     let R = c.rnd, lim = A({ off: c.lo || 0 }), blk = c.blk, be = c.be;
@@ -305,7 +307,7 @@ if (c.pl !== l || L.s > (c.pg || 0) + 8) { c.pl = l; c.pg = L.s; c.stk = 0; L.bk
   // the way is taken up again where the car got to. Other players see it wait at the start of the way meanwhile (Lock holds it)
   turn(c, L, dt) {
     c.tg = 0;
-    const end = () => { L.tq = 3; c.tm = null; c.tj = null; Kin.sync(c, false); c.lp = null; c.lo = 0; c.rnd = null; L.s = clamp(Pilot.proj(Pilot.navi(L.l), c.x, c.z, L.s, 4, 120), 0, L.l.L); c.stk = 0; c.pl = null; this.share(c, L); };
+    const end = () => { L.tq = 3; c.tm = null; c.tj = null; Kin.sync(c, false); c.lp = [c.x, c.z]; c.lo = 0; c.rnd = null; L.s = clamp(Pilot.proj(Pilot.navi(L.l), c.x, c.z, L.s, 4, 120), 0, L.l.L); c.stk = 0; c.pl = null; this.share(c, L); };
     if (c.tj) { const M = c.tj.step(PILOT_MS); if (M === undefined) { c.v = Math.max(0, (c.v || 0) - TAXI.brk * dt); return Town.place(c, dt); } c.tj = null; if (!M) { L.tq = c.phy ? 1 : 0; return this.drive0(c, dt); } c.tm = M; }
     if (!c.tm) { const q = Pilot.goal(c, Pilot.navi(L.l), L.s); if (!q) { L.tq = c.phy ? 1 : 0; return this.drive0(c, dt); } c.tj = Pilot.job(c, q[0], q[1], q[2], { R: 30 }); c.v = Math.max(0, (c.v || 0) - TAXI.brk * dt); return Town.place(c, dt); }
     if (Pilot.man(c, c.tm, dt)) end();
@@ -376,11 +378,11 @@ if (c.pl !== l || L.s > (c.pg || 0) + 8) { c.pl = l; c.pg = L.s; c.stk = 0; L.bk
   reroute(c, L, bw) {
     const rest = L.l.L - L.s, k = L.k, to = k === 'go' ? [this.x, this.z] : this.q, g = c.gen, o0 = [c.x, c.z]; if (!to) return;
     L.rq = 1; L.rr = (L.rr || 0) + 1; (L.ban || (L.ban = [])).push([bw[0], bw[2], 12]);
-    Navi.way(Walk.w, [c.x, c.z], to, (l, raw) => {
+    Navi.way(Walk.w, [c.x, c.z], to, (l, raw, out) => {
       if (c.gen !== g || c !== this.car || c.lg !== L) return; L.rq = 0;
       const nl = this.stop(l, raw, to[0], to[1]);
       if (nl.L > rest * TAXI.far2[Math.min(L.rr, TAXI.far2.length) - 1] + 60 || nl.L < 20) { c.stk = 5.01; return; }   // too far round for now: the next try allows more (the stuck test fires it)
-      L.l = nl; L.o = o0; L.s = 0; c.rnd = null; c.stk = 0; c.pl = null; c.lo = 0; L.tried = {}; this.share(c, L);
+      L.l = nl; L.o = o0; L.to = to; L.gs = out.gs; L.s = 0; c.rnd = null; c.stk = 0; c.pl = null; c.lo = 0; L.tried = {}; this.share(c, L);
       if (k === 'go') toast(tr('🚕 Тут не проехать: едем в объезд', '🚕 No way through here: taking a detour'), 2400);
     }, L.ban, Vcls.lim(c));
   },
@@ -456,12 +458,17 @@ if (c.pl !== l || L.s > (c.pg || 0) + 8) { c.pl = l; c.pg = L.s; c.stk = 0; L.bk
   // an event of the rider: at the next tick (the others step back to it), never before the rider is made
   lev(k, d, at) { const a = this.lock(); if (a) Lock.ev(a.id, k, d, at != null ? at : this.at1(a)); },
   at1(a) { return Math.max(Lock.n + 1, a.t0 || 0); },
-  // a new way: its points on the 1/8 grid with the straight runs merged (Lock.way), the car drives that very line, everybody gets it
-  share(c, L) {
-    const P = L.l.pts, q = P.length ? [P[0]] : [];
+  // a line as it is told to the others: the points on a straight run left out, the rest rounded as Lock.way rounds them. [points, the row]
+  told(l) {
+    const P = l.pts, q = P.length ? [P[0]] : [];
     for (let i = 1; i < P.length - 1; i++) { const a = q[q.length - 1], b = P[i], e = P[i + 1], dx = e[0] - a[0], dz = e[1] - a[1], d = Math.hypot(dx, dz) || 1; if (Math.abs((b[0] - a[0]) * dz - (b[1] - a[1]) * dx) / d > .04) q.push(b); }
     if (P.length > 1) q.push(P[P.length - 1]);
     const r = Lock.way(q), pts = []; for (let i = 0; i < r.length; i += 2) pts.push([r[i], r[i + 1]]);
+    return [pts, r];
+  },
+  // a new way: its points on the 1/8 grid with the straight runs merged (Lock.way), the car drives that very line, everybody gets it
+  share(c, L) {
+    const [pts, r] = this.told(L.l);
     if (pts.length < 2) return; L.l = Navi.line(pts); L.r = r; L.s = Math.min(L.s, L.l.L);
     const v = c.hid ? L.V : c.v || 0, ag = this.lock(), at = ag ? this.at1(ag) : Lock.n + 1;   // (a car that is nowhere yet appears at full pace)
     this.lev('way', { r, s: TAXI_Q(Math.min(L.l.L, L.s + Math.max(0, v) * Math.max(0, at - Lock.n - Lock.f) * Lock.DT)), v: TAXI_Q(v), V: TAXI_Q(L.V), o: TAXI_Q(c.lo || 0) }, at);
