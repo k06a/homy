@@ -217,7 +217,7 @@ const Wgpu = {
   shAlloc(size) {
     const dev = this.dev; if (!dev || !size) return;
     if (this.shTex && this.shSize === size) return;
-    if (this.shTex) { try { this.shTex.destroy(); } catch (e) {} }
+    this.gone(this.shTex);
     this.shSize = size;
     this.shTex = dev.createTexture({ size: [size, size, 5], format: 'depth16unorm', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
     this.shArrayV = this.shTex.createView({ dimension: '2d-array', arrayLayerCount: 5 });
@@ -439,9 +439,16 @@ const Wgpu = {
   // The bytes of a mesh are held by the card alone (RULE "A mesh is held once"): this renderer's buffer is filled from the
   // bytes as they pass through upload (took), by a copy on the card when a tile is joined (joined), and from the card of the
   // first renderer once for a mesh that was made while this one was not there (vbo).
+  // A frame is recorded first and sent as a whole. A buffer that grows, a mesh or a picture that goes while it is recorded is still held by
+  // what was recorded before: destroyed at once, the card refuses the whole frame. So what goes during a frame is destroyed after the
+  // frame is sent (send), between frames at once
+  dead: [], open: 0,
+  gone(o) { if (!o) return; if (this.open) this.dead.push(o); else try { o.destroy(); } catch (e) {} },
+  bury() { this.open = 0; for (const o of this.dead.splice(0)) this.gone(o); },
+  send(enc) { try { this.dev.queue.submit([enc.finish()]); } finally { this.bury(); } },
   _fit(m, n) {
     if (m._wb && m._wbDev !== this.dev) { m._wb = null; m._wbSz = 0; }
-    if (m._wb && m._wbSz < n) { try { m._wb.destroy(); } catch (e) {} m._wb = null; }
+    if (m._wb && m._wbSz < n) { this.gone(m._wb); m._wb = null; }
     if (!m._wb) { m._wbSz = Math.max(16, (n + 3) & ~3); m._wb = this.dev.createBuffer({ size: m._wbSz, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC }); m._wbDev = this.dev; }
     return m._wb;
   },
@@ -467,7 +474,7 @@ const Wgpu = {
       else { if (p[1]) (enc || (enc = this.dev.createCommandEncoder())).copyBufferToBuffer(old, p[0], b, o, p[1]); o += p[1]; }
     }
     if (enc) this.dev.queue.submit([enc.finish()]);
-    try { old.destroy(); } catch (e) {}
+    this.gone(old);
     m._wb = b; m._wbSz = sz; m._wbVer = m._wver + 1;
   },
   vbo(m) {
@@ -482,7 +489,7 @@ const Wgpu = {
     let c = Math.max(8192, this.qIdxCap); while (c < nq) c *= 2;
     const a = new Uint32Array(c * 6);
     for (let i = 0; i < c; i++) { const o = i * 6, v = i * 4; a[o] = v; a[o + 1] = v + 1; a[o + 2] = v + 2; a[o + 3] = v; a[o + 4] = v + 2; a[o + 5] = v + 3; }
-    if (this.qIdxBuf) this.qIdxBuf.destroy();
+    this.gone(this.qIdxBuf);
     this.qIdxBuf = this.dev.createBuffer({ size: a.byteLength, usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST });
     this.dev.queue.writeBuffer(this.qIdxBuf, 0, a);
     this.qIdxCap = c;
@@ -493,7 +500,7 @@ const Wgpu = {
     const dev = this.dev; if (!dev || !lv || !lv.L) return;
     const sx = lv.sx, sy = lv.sy, sz = lv.sz;
     if (!lv._wtex || lv._wdev !== dev || lv._wsx !== sx || lv._wsy !== sy || lv._wsz !== sz) {
-      if (lv._wtex && lv._wdev === dev) { try { lv._wtex.destroy(); } catch (e) {} }
+      if (lv._wdev === dev) this.gone(lv._wtex);
       lv._wtex = dev.createTexture({ size: [sx, sz, sy], dimension: '3d', format: 'rgba8unorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
       lv._wview = lv._wtex.createView();
       lv._wdev = dev; lv._wsx = sx; lv._wsy = sy; lv._wsz = sz;
@@ -529,6 +536,7 @@ const Wgpu = {
 
   // --- RHI command recording state ---
   beginRec(tgtW, tgtH) {
+    this.bury(); this.open = 1;   // (a frame that threw was never sent: what it let go goes now)
     this.rec = 1; this.cmds.length = 0; this.shPasses.length = 0; this.curShCmds = null; this.inSh = 0;
     this.scN = 0; this.shN = 0; this.qN = 0; this.mN = 0; this.fN = 0; this.skyN = 0;
     this.curSc = 0; this.curBlend = 0;
@@ -926,7 +934,7 @@ const Wgpu = {
 
   ensureTargets(w, h) {
     if (this.colTex && this.rw === w && this.rh === h) return;
-    if (this.colTex) { this.colTex.destroy(); this.depTex.destroy(); }
+    this.gone(this.colTex); this.gone(this.depTex);
     this.rw = w; this.rh = h;
     this.colTex = this.dev.createTexture({ size: [w, h], format: 'rgba16float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
     this.colView = this.colTex.createView();
@@ -988,7 +996,7 @@ const Wgpu = {
     ppass.end();
 
     if (ts) { enc.resolveQuerySet(this.qs, 0, 2, this.qResolve, 0); enc.copyBufferToBuffer(this.qResolve, 0, this.qRead, 0, 16); }
-    dev.queue.submit([enc.finish()]);
+    this.send(enc);
     if (ts) {
       this.qPend = true;
       this.qRead.mapAsync(GPUMapMode.READ).then(() => {
@@ -1061,7 +1069,7 @@ const Wgpu = {
         depV = sub.depthStencilTexture.createView(viewDesc);
       } else {
         if (!this.xrDepTex || this.xrW !== tw || this.xrH !== th) {
-          if (this.xrDepTex) this.xrDepTex.destroy();
+          this.gone(this.xrDepTex);
           this.xrW = tw; this.xrH = th;
           this.xrDepTex = dev.createTexture({ size: [tw, th], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
           this.xrDepView = this.xrDepTex.createView();
@@ -1078,6 +1086,6 @@ const Wgpu = {
     }
     this.cmds = [];
     ro.pc = null;
-    dev.queue.submit([enc.finish()]);
+    this.send(enc);
   },
 };

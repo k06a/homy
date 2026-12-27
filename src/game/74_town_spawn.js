@@ -406,18 +406,18 @@ Object.assign(Town, {
   leave(c, at, code) {
     const F = this.rdFrom(c, at); if (!F || c.units.length > 1) return null; const { P, net, g } = F, w = k => hash2(c.seed, k, 3311);
     const X = this.rdExits(F.s).filter(e => code == null ? !this.rdFull(e.L) : e.k === code); if (!X.length) return this.roadNo = 'no road out', null;
-    if (code == null) X.sort((a, b) => (a.r === F.via) - (b.r === F.via) || w(a.k) - w(b.k)); const f = [];
+    if (code == null) X.sort((a, b) => (a.r === F.via) - (b.r === F.via) || w(a.k) - w(b.k)); const f = []; let own = null;   // (own: a way the row of another device names, sharp as it is)
     for (const { k, L } of X.slice(0, 4)) {
       const l = Math.hypot(L.x[8] - L.x[0], L.z[8] - L.z[0]) || 1, t = Urban.gate(P, net, L.x[0], L.z[0], (L.x[0] - L.x[8]) / l, (L.z[0] - L.z[8]) / l); if (!t) continue;
       for (let any = 0; any < 2; any++) {
         const pts = this.rmTo(f[any] || (f[any] = this.rmField(P, net, g, any)), t), r = pts && Urban.lane(pts, null, null, P); if (!r) continue;
         const V = this.rdJoin(F, r.p); V.push(L.x[0], L.z[0], L.x[18], L.z[18], L.x[RM_ON], L.z[RM_ON]);
         const W = this.pathOf(V, null, F.raw, F.r0); W.rd = { town: 1 }; W.plan = F.P; W.via = F.via; W.vl = F.vl;
-        if (Urban.blocked(P, W.x, W.z, W.n, c.wid / 2 - .5) || code == null && !any && this.rmSharp(W)) continue;
-        return { path: W, s: this.rdS0(W, F), stops: [], i: 0, wait: 0, at: 0, rm: k, out: L };
+        if (Urban.blocked(P, W.x, W.z, W.n, c.wid / 2 - .5)) continue; const sharp = this.rmSharp(W, c); if (sharp && (code == null || own)) continue;
+        const leg = { path: W, s: this.rdS0(W, F), stops: [], i: 0, wait: 0, at: 0, rm: k, out: L }; if (!sharp) return leg; own = leg;
       }
     }
-    return this.roadNo = 'no way out along the streets', null;
+    if (own) return own; return this.roadNo = 'no way out along the streets', null;
   },
   // on the road out: a car of the road from here on, as one that leaves the home street (Town.rdOut); the stream of the lane sends one less
   rdGoOn(c, L) { L.got = Math.min(3, (L.got || 0) + 1); c.rj = null; c.rk = null; c.rdn = 1; c.route = { path: L, s: RM_ON, stops: [], i: 0, wait: 0, at: 0 }; c.ps = RM_ON; return true; },
@@ -434,13 +434,18 @@ Object.assign(Town, {
       dear++; const r = Urban.lane(pts, null, null, P); if (!r) continue;
       const V = this.rdJoin(F, r.p); if (V.length < 6) continue;
       const W = this.pathOf(V, null, F.raw, F.r0); W.rd = { town: 1 }; W.plan = F.P; W.via = F.via; W.vl = F.vl;
-      if (Urban.blocked(P, W.x, W.z, W.n, c.wid / 2 - .5) || !it && k < n + 12 && this.rmSharp(W)) continue;
+      if (Urban.blocked(P, W.x, W.z, W.n, c.wid / 2 - .5) || !it && k < n + 12 && this.rmSharp(W, c)) continue;
       return { path: W, s: this.rdS0(W, F), stops: [], i: 0, wait: 0, at: 0, rm: k };
     }
     return this.roadNo = 'no way on along the streets', null;
   },
-  rmSharp(W) {
+  // a way car c cannot drive in one go: a turn on the spot, or a turn back within less than its own turning circle (two places of the way
+  // that head against one another, nearer than two smallest radii, with no more than that circle between them). At the gate of a town whose
+  // other roads were full a way led in by one lane and out by the next, 24 cells beside it: the cars swung out of it into one another
+  rmSharp(W, c) {
     for (let i = 8; i + 8 < W.n; i += 2) { const ax = W.x[i] - W.x[i - 8], az = W.z[i] - W.z[i - 8], bx = W.x[i + 8] - W.x[i], bz = W.z[i + 8] - W.z[i]; if (ax * bx + az * bz < -.5 * Math.hypot(ax, az) * Math.hypot(bx, bz)) return true; }
+    const D = Kin.rmin(c) * 1.8, far = Math.ceil(D * 3.5), H = []; for (let i = 4; i + 4 < W.n; i += 4) { const x = W.x[i + 4] - W.x[i - 4], z = W.z[i + 4] - W.z[i - 4], l = Math.hypot(x, z) || 1; H.push([W.x[i], W.z[i], x / l, z / l]); }
+    for (let i = 0; i < H.length; i++) for (let j = i + 2; j < H.length && (j - i) * 4 <= far; j++) { const a = H[i], b = H[j]; if (a[2] * b[2] + a[3] * b[3] < -.8 && Math.hypot(a[0] - b[0], a[1] - b[1]) < D) return true; }
     return false;
   },
   rmField(P, net, g, any) {

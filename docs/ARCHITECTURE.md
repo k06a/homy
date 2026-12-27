@@ -2964,8 +2964,11 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   device sends it the same way; at the end of a leg it looks for a stall from there, then takes the next leg. A car on the move cannot
   turn round on the spot, so its ways come from a search over the pieces as driven (`Town.rmField`: no turn sharper than 135° at a
   corner, no way back along the piece it left, no piece a car's body does not fit through, `rmBad`), a leg ends only on a round of
-  streets (`rmE`: not a dead end, not the only link between two parts of the town), and a way that turns round within 16 cells is
-  taken only when a dozen had none without (`rmSharp`). The work of a leg has a ceiling: two searches over the net and four lanes.
+  streets (`rmE`: not a dead end, not the only link between two parts of the town), and a way the car cannot drive in
+  one go (it turns round within 16 cells, or back within less than the turning circle of that car, `rmSharp`) is taken only when a dozen
+  had none without, and never as a way out of the town (`Town.leave`): at the gate of a town whose other roads were full it led in by one
+  lane and out by the next one 24 cells beside it, the cars swung out of it into one another and the lane behind stood for half a minute.
+  Test of the shape: `tools/legturn.test.mjs`. The work of a leg has a ceiling: two searches over the net and four lanes.
   Where there are no streets for a car (a village; a road that does not reach a street of its town) the driver turns round where the
   road ends, forward and back as it takes, through the one physics of every vehicle (`Town.rdTurn`: `Pilot.job`, `Pilot.man`), and
   drives back along the lane the other way; on a track of one lane whoever comes behind holds back 110 cells from it and takes its turn
@@ -3262,6 +3265,11 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   with a stored number: `node tools/perf.mjs base.html head.html` runs both by turns and a change counts only past the spread of the
   turns and an absolute floor (`tools/perf.lib.mjs` `METRICS`). Every PR gets that comparison against main (`.github/workflows/perf.yml`,
   the perf ratchet); a gating regression fails the check. Test: `tools/perf.test.mjs` (noise, floors, gates).
+- **What goes during a frame is destroyed after the frame is sent.** WebGPU records a frame and sends it as a whole. The index buffer of
+  the quads grew between the shadows and the scene, the old one was destroyed at once, and the card refused the whole frame ("used in
+  submit while destroyed"): one frame lost whenever a larger mesh came into sight. `Wgpu.gone(o)` keeps what goes until `Wgpu.send`,
+  between frames it is destroyed at once; nothing else calls `destroy` on what a frame may hold. `tools/wgpu.test.mjs` grows the buffer
+  between two passes; it needs Vulkan of SwiftShader where there is no card (`--use-vulkan=swiftshader`).
 - **A mesh is held once: its bytes live in the buffer of the card and nowhere on the page.** The profile of build 665 found every
   mesh held twice since the second renderer came: the buffer of the card and a typed array of the same bytes on the mesh object
   (`_cpu`), kept so that either renderer could be given the bytes at any time: tens of megabytes of a phone's budget, and one more

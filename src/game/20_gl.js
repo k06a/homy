@@ -844,7 +844,7 @@ class Mesh {
     Stats.draws++; Stats.tris += n * 2 * count;
   }
   free() {
-    if (this._wb) { try { this._wb.destroy(); } catch (e) {} this._wb = null; }
+    if (this._wb) { Wgpu.gone(this._wb); this._wb = null; }
     if (!this.vao) return; if (this.iv) gl.deleteVertexArray(this.iv); gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); this.vao = this.vbo = this.iv = null; Mem.gpu -= this.bytes; this.bytes = 0;
   }
 }
@@ -907,7 +907,7 @@ class QMesh {
     if (this.gm) this.gm.draw();
   }
   free() {
-    if (this._wb) { try { this._wb.destroy(); } catch (e) {} this._wb = null; }
+    if (this._wb) { Wgpu.gone(this._wb); this._wb = null; }
     if (!this.vbo) return; if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free(); if (this.gm) this.gm.free();
     gl.deleteBuffer(this.vbo); this.vbo = this.vo = this.vt = this.sm = this.gm = null; Mem.gpu -= this.bytes; this.bytes = 0;
   }
@@ -939,7 +939,7 @@ class GridMesh {
     gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, GRID_N * GRID_N * 6, gl.UNSIGNED_SHORT, 0);
   }
   free() {
-    if (this._wb) { try { this._wb.destroy(); } catch (e) {} this._wb = null; }
+    if (this._wb) { Wgpu.gone(this._wb); this._wb = null; }
     if (!this.vao) return; gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); this.vao = this.vbo = null; Mem.gpu -= this.bytes; this.bytes = 0;
   }
 }

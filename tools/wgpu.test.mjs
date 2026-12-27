@@ -13,6 +13,9 @@ const browser = await puppeteer.launch({
   args: [
     '--ignore-gpu-blocklist', '--enable-webgl', '--enable-unsafe-webgpu',
     process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader',
+    // (WebGPU without a graphics card: the canvas of the page and WebGPU share a picture only through Vulkan. Without these the process
+    // of the GPU fell at the first frame, "Instance dropped in popErrorScope")
+    ...(process.platform === 'darwin' ? [] : ['--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-webgpu-adapter=swiftshader']),
     '--enable-unsafe-swiftshader', '--no-sandbox', '--disable-background-timer-throttling',
   ],
 });
@@ -68,6 +71,11 @@ try {
     G.Shadow.on = true; G.Shadow.off();
     for (let i = 0; i < 10; i++) G.Render.frame(10 + i * 0.05, 0.016);
     const valWalk = await dev.popErrorScope();
+    // a buffer that grows (or a mesh that goes) between two passes of one frame: the first pass still holds the old one until it is sent
+    dev.pushErrorScope('validation');
+    const enc0 = G.Wgpu.encodeScenePass; G.Wgpu.encodeScenePass = function () { this.quadIdx(this.qIdxCap + 1); return enc0.apply(this, arguments); };
+    try { G.Render.frame(10.6, 0.016); } finally { G.Wgpu.encodeScenePass = enc0; }
+    const valGrow = await dev.popErrorScope();
 
     const grab = async () => {
       const w = G.Render.rt.w, h = G.Render.rt.h, bpr = (w * 4 + 255) & ~255;
@@ -103,8 +111,12 @@ try {
       const lr = noRay.u8[o] + noRay.u8[o + 1] + noRay.u8[o + 2];
       if (ln - lw > 25) shDarkPx++;
       if (lw - lr > 6) rayLitPx++;
-      if (withSh.u8[o] === 255 && withSh.u8[o + 1] === 255 && withSh.u8[o + 2] === 255) overWhitePx++;
     }
+
+    // no matte surface is blown out: looked at from above, with no sky in the picture (a cloud in the sun is white, and may be)
+    G.Walk.p.pitch = -0.95; for (let i = 0; i < 4; i++) G.Render.frame(13 + i * 0.05, 0.016);
+    { const a = await grab(); for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) { const o = y * a.bpr + x * 4; if (a.u8[o] === 255 && a.u8[o + 1] === 255 && a.u8[o + 2] === 255) overWhitePx++; } }
+    G.Walk.p.pitch = -0.18; for (let i = 0; i < 2; i++) G.Render.frame(14 + i * 0.05, 0.016);
 
     // Test @compute frustum + curved-planet culler
     const boxes = new Float32Array(2048 * 8);
@@ -141,11 +153,14 @@ try {
     G.Render.frame(performance.now() / 1000, 0);
     const glFallback = !G.Wgpu.active && !G.Wgpu.shown;
     G.Wgpu.set(true);
-    G.Render.frame(performance.now() / 1000, 0);
+    // (a frame for the picture of a save is drawn by WebGL2, Wgpu.canFrame: the switch is back once such frames are over)
+    for (let i = 0; i < 40 && !G.Wgpu.active; i++) { await new Promise(r => setTimeout(r, 50)); G.Render.frame(performance.now() / 1000, 0); }
+    const wgpuHeld = JSON.stringify({ state: G.Wgpu.state, err: G.Wgpu.err, can: G.Wgpu.canFrame(), thumb: !!G.Save.wantThumb, active: G.Wgpu.active, shown: G.Wgpu.shown, glFallback });
     const wgpuRestored = G.Wgpu.active && G.Wgpu.shown;
 
     return {
       valWalk: valWalk ? valWalk.message : null,
+      valGrow: valGrow ? valGrow.message : null,
       valXr: valXr ? valXr.message : null,
       xrEyes: fakeVr.dbg.eyes,
       shDarkPx,
@@ -154,19 +169,21 @@ try {
       cull,
       glFallback,
       wgpuRestored,
+      wgpuHeld,
       tris: Math.round(G.Stats.lastTris || G.Stats.tris),
       gpuMs: +G.Wgpu.gpuMs.toFixed(3),
       guardErrs: [...G.Guard.errs.values()],
     };
   });
   assert.equal(walkRes.valWalk, null, '0 WebGPU validation errors in Walk mode');
+  assert.equal(walkRes.valGrow, null, 'an index buffer that grows between two passes of a frame is not destroyed before the frame is sent');
   assert.equal(walkRes.valXr, null, '0 WebGPU validation errors in XRGPUBinding stereo pass');
   assert.equal(walkRes.xrEyes, 2, 'XRGPUBinding rendered both stereo eyes');
   assert.ok(walkRes.shDarkPx > 5000, '4-cascade shadows cast real dynamic shade across scene: ' + walkRes.shDarkPx + ' px');
   assert.ok(walkRes.rayLitPx > 3000, '16-step volumetric sun beams light air shafts: ' + walkRes.rayLitPx + ' px');
   assert.equal(walkRes.overWhitePx, 0, '0 shiny blown-out matte pixels');
   assert.ok(walkRes.cull.visible > 0 && walkRes.cull.visible < 2048, '@compute culler culled frustum+horizon');
-  assert.ok(walkRes.glFallback && walkRes.wgpuRestored, 'live WebGPU <-> WebGL2 fallback switch works cleanly');
+  assert.ok(walkRes.glFallback && walkRes.wgpuRestored, 'live WebGPU <-> WebGL2 fallback switch works cleanly: ' + walkRes.wgpuHeld);
   assert.deepEqual(walkRes.guardErrs, [], '0 Guard errors');
   assert.deepEqual(errs, [], '0 page errors');
   console.log(`ok 2 Walk WebGPU (${walkRes.tris} tris, GPU ${walkRes.gpuMs} ms) + shadows (${walkRes.shDarkPx} px) + sunbeams (${walkRes.rayLitPx} px) + 0 glare + XRGPUBinding + WebGL2 fallback ok`);

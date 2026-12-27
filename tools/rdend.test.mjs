@@ -73,7 +73,7 @@ const watch = (which, sec, o) => page.evaluate(async (which, sec, o, REF) => {
     // (what a leg costs: the same call three times, the least of the three is the work, the rest is the machine's: a neighbour on the
     // core, a collection. Told below in ms of the reference machine, by the gauge of tools/cost.mjs taken in this page round the legs)
     T.roam = function (...a) { nf = nl = 0; let t0 = performance.now(); const r = roam0.apply(this, a); let ms = performance.now() - t0; const wf = nf, wl = nl, no = T.roadNo;
-      for (let i = 0; i < 2; i++) { t0 = performance.now(); roam0.apply(this, a); ms = Math.min(ms, performance.now() - t0); } T.roadNo = no; nf = wf; nl = wl; MS.push(ms); GA.push(gaugeMs(12)); out.legs++; if (!r) out.noleg = (out.noleg | 0) + 1; else if (T.rmSharp(r.path)) out.sharp++; out.work[0] = Math.max(out.work[0], nf); out.work[1] = Math.max(out.work[1], nl); return r; }; }
+      for (let i = 0; i < 2; i++) { t0 = performance.now(); roam0.apply(this, a); ms = Math.min(ms, performance.now() - t0); } T.roadNo = no; nf = wf; nl = wl; MS.push(ms); GA.push(gaugeMs(12)); out.legs++; if (!r) out.noleg = (out.noleg | 0) + 1; else if (T.rmSharp(r.path, a[0])) out.sharp++; out.work[0] = Math.max(out.work[0], nf); out.work[1] = Math.max(out.work[1], nl); return r; }; }
   for (let f = 0; f < 30 * sec; f++) {
     here(); W.update(1 / 30); if (f % 20 === 19) await new Promise(r => setTimeout(r, 4));
     let row = 0; const now = new Set(T.cars);
