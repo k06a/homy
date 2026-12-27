@@ -63,7 +63,7 @@ const watch = (which, sec, o) => page.evaluate(async (which, sec, o, REF) => {
   // (make: cars of the stream of a few minutes ago, which rdFind knows, put on the lane so many cells before its end; rig: one with something in tow)
   window.RC = [];
   if (o.make) { const t = G.Wx.clock(), M = P.made || (P.made = new Set()); let j = Math.floor(t / Q.D) - 1;
-    for (const m of o.make) { let c = null; for (let k = 0; k < 60 && !c; k++, j--) { if (M.has(j)) continue; c = T.rdMake(P, Q, j, P.n - m.at); if (c && !!m.rig !== c.units.length > 1) { T.cars.splice(T.cars.indexOf(c), 1); c = null; } else if (c) M.add(j); } if (!c) return { err: 'no car made' }; RC.push(c); } }
+    for (const m of o.make) { let c = null; for (let k = 0; k < (m.kind ? 600 : 60) && !c; k++, j--) { if (M.has(j)) continue; c = T.rdMake(P, Q, j, P.n - m.at); if (c && (!!m.rig !== c.units.length > 1 || m.kind && c.kind !== m.kind)) { T.cars.splice(T.cars.indexOf(c), 1); c = null; } else if (c) M.add(j); } if (!c) return { err: 'no car made' }; RC.push(c); } }
   const sc0 = q => { const u = {}; for (const k in q) { const v = q[k]; if (typeof v === 'number') u[k] = +v.toFixed(1); else if (typeof v === 'string' || typeof v === 'boolean') u[k] = v; else if (v && typeof v === 'object' && !Array.isArray(v) && !ArrayBuffer.isView(v)) u[k] = '{' + Object.keys(v).slice(0, 8).join(' ') + '}'; } return u; };
   const st = new Map(), out = { stand: 0, row: 0, gone: 0, jump: 0, dh: 0, on: new Set(), back: new Set(), park: new Set(), n: new Set(), ms: 0, legs: 0, why: [], kinds: [] }, was = new Map(), ws = new Map();
   if (!T._wall0) { T._wall0 = T.wallAhead; T.wallAhead = function (c, dt, pt) { c._pt = pt; return T._wall0.apply(this, arguments); }; }
@@ -148,7 +148,7 @@ if (!ONLY || ONLY.includes('1')) {
 }
 
 // 2. a village: whoever comes down the track turns round and drives back: one alone, two in a row
-if (!ONLY || ONLY.includes('2')) for (const [what, make, sec] of [['one alone', [{ at: 300 }], 120], ['another alone', [{ at: 300 }], 120], ['two in a row', [{ at: 300 }, { at: 420 }], 200]]) {
+if (!ONLY || ONLY.includes('2')) for (const [what, make, sec] of [['one alone', [{ at: 300 }], 120], ['another alone', [{ at: 300 }], 120], ['two in a row', [{ at: 300 }, { at: 420 }], 200], ['a small one and a large one behind it', [{ at: 300, kind: 'quad' }, { at: 420, kind: 'car_pickup' }], 200]]) {
   const r = await watch(1, sec, { make, fresh: 1 });
   if (r.err) { fails.push(`2 (${what}): ${r.err}`); continue; }
   console.log(`2. ${r.name}, ${what}: ` + r.cars.map(c => c.kind + (c.t != null ? ` ${c.how || 'turned'}, on its way back after ${c.t.toFixed(0)} s` : ' did not turn back ' + JSON.stringify(c))).join('; ') + `; the longest anybody stood in the lane ${r.stand} s; taken away in sight: ${r.gone}`);

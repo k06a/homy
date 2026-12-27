@@ -130,12 +130,16 @@ if (PART.includes('page')) {
   const RUN = `(()=>{ const y = HC.y + .3, z = HC.z, fx = HC.x + (HC.len || 22) / 2, ox = OC.x, ol = (OC.len || 22) / 2;
     const P = { before: [fx + 10, y, z], beyond: [ox + ol + 14, y, z], far: [ox + ol + 20, y, z], beside: [fx + 14, y, z + 13] };
     const read = A => { const o = {}; for (const k in P) o[k] = LS.at(A, P[k]); return o; };
-    const out = { lt: HC.lt, gap: +(ox - ol - fx).toFixed(1) };
+    const out = { lt: HC.lt, cam: [G.Walk.tpD, G.Walk.tpZ, G.Drive.sit, G.Walk.p.pitch].map(v => +v.toFixed(2)), gap: +(ox - ol - fx).toFixed(1) };
     out.lamps = read(LS.snap()); out.bodies = G.Shade ? G.Shade.n : -1;
     out.off = LS.dark(() => read(LS.snap()));
     const C = G.Town.cars, ci = C.indexOf(OC); C.splice(ci, 1); out.alone = read(LS.snap()); C.push(OC); out.cars = [ci, C.length];
     out.back = read(LS.snap()); out.err = LS.gl.getError(); return JSON.stringify(out); })()`.replace(/\n/g, ' ');
-  const steps = [...S.start, LIB, 'car("car", -60, -13.5, Math.PI / 2, 901)', 'night(23)', '(()=>{ window.OC = other("car", -8, -13.5, Math.PI / 2, 5); return OC.id })()', 'go(30, -.4)', 'go(60, 0)', 'cam(Math.PI / 2, -1.1, 1)', '(()=>{ G.Fp.on = false; return 1 })()', 'wait:15000', RUN];
+  // the camera goes out to its place by the clock of the game, and a slow machine draws a frame or two a second: 15 s of waiting were not
+  // always enough for it, and the road beyond the car lay outside the picture. So the test waits for frames in which it stands still
+  // (WAIT=0 is the worst such machine: nothing but this condition)
+  const REST = `until:(async()=>{ const W = G.Walk, at = () => [W.tpD, G.Drive.sit, ...W.cam.eye], a = at(); for (let i = 0; i < 4; i++) await new Promise(r => requestAnimationFrame(r)); const b = at(); return b[0] > 5 && b.every((v, k) => Math.abs(v - a[k]) < .02); })()`;
+  const steps = [...S.start, LIB, 'car("car", -60, -13.5, Math.PI / 2, 901)', 'night(23)', '(()=>{ window.OC = other("car", -8, -13.5, Math.PI / 2, 5); return OC.id })()', 'go(30, -.4)', 'go(60, 0)', 'cam(Math.PI / 2, -1.1, 1)', '(()=>{ G.Fp.on = false; return 1 })()', 'wait:' + (process.env.WAIT || 15000), REST, RUN];
   const out = execFileSync('node', [path.join(ROOT, 'tools/shot.mjs'), ...steps], { encoding: 'utf8', maxBuffer: 1 << 26 });
   const line = out.split('\n').filter(l => l.startsWith('=> {')).pop(); if (!line) { console.log(out.slice(-3000)); ok(false, 'the page gave its numbers'); }
   else { const R = JSON.parse(line.slice(3)); console.log(R); const L = R.lamps, D = R.off, A = R.alone;

@@ -1752,6 +1752,13 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
   one goes into `PILOT_PACE` with a bound. Tests: `tools/arena.genes.test.mjs` (the strategy finds the bottom of a bowl with axes a
   thousand times apart and one on a bound, the same seed the same answer; every number of `PILOT_PACE` has a gene and lies in its
   bounds), `tools/arena.test.mjs` (the ratchet of the trained driver).
+- **The room a driver plans in is one floor, not all that can be got to.** `Plan.room` grows from under the car, column to column, and
+  knew only "free": free at any height. A way down to the ground beside a bank leads under a bridge too, and the columns of its rails
+  were free there, so a car that turned round on a track between two rails had a plan straight through them: it pressed against the
+  rail, slid along it (164 cells once), gave up and got the same plan again. Two neighbours got to at heights no wheel climbs between
+  (`DRIVE_STEP`) are no way from one to the other; the one got to later is a wall for this car. And a manoeuvre whose car has slid off
+  the way of its move is given up there (`MAN_NO.off`), rolling or not. Test: `tools/planlevel.test.mjs` (rails, a bare edge, under the
+  deck, a ramp), `pilotcars`, `tools/rdend.test.mjs` (a small car and a large one behind it).
 - **A driver's thinking is counted, not timed, and makes no litter.** A manoeuvre search (`Plan.gen`: hybrid A\* with the
   Reeds–Shepp words, 73_plan.js, 73_rs.js) took a third of the frame of a town with a taxi and made half of its garbage. Two causes,
   now rules. A search that runs in slices keeps its loop in a function of its own and the generator only hands out the slices: a
@@ -2899,6 +2906,11 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   cells beside it open). Whatever is built from parts and acts on a body is asked as the one shape it makes. Test:
   `tools/navkeep.test.mjs` (5: the slot at every phase of the step; 6: a flat wall and the end of one; 7: a yard of pillars, walls and
   steps crossed every way, on a day of the clock and on one's own).
+- **A push ends in a place the body fits, at the height it has.** The push off a wall asked for the floor of the column it led to and
+  left the feet where they were: up a stair the body stood in the step, and one in the air came under a balcony that was over its head
+  only as seen from the floor three cells below. A push goes up the stair with the feet, or it is not made. A rule for walkers says
+  "floor"; one in the air is asked about the room at its own height. Test: `navkeep`, part 8 (some thousands of pushes in a yard of
+  steps and balconies), `tools/walls.test.mjs`.
 - **The plan gives the place, the ground gives the height, and a height has one writer a frame.** Reported with two pictures at build
   609: two residents at the rim of a crater beside a pond, one of them going up and down every frame. A day is planned on the level of
   its town and knows nothing of what was done to the ground since, and three parts each gave the same body a height in one frame, each
@@ -3046,6 +3058,12 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   `tools/rdend.test.mjs` (two in a row).
   A meeting is one thing of both drivers: it holds until they are past each other, whichever way one of them stands meanwhile
   (across the road, pushed aside). Test: `giveway`, part 8.
+- **A car rolls back by its rear axle, and over ground that was looked at.** Whatever makes a car on its way roll back (the meeting on a
+  track, a place to pass behind it, the ground ahead given to another one), the rear axle leads: pushed back by the front one a car folds
+  up and turns about, as a trailer does. Only one of the reasons was asked for by name, so a car that backed up for another reason came
+  to stand across the track. And one that had moved over to the side already backed up along that side, forty cells of a bank nobody had
+  looked at, and stuck between a step and an edge for good. The place to pass is tried from the middle of the track, so the line of a
+  car that backs up leads back to the middle (`Town.loOf`), and out of it again at the place. Test: `giveway`, parts 9 and 10.
 - **What holds a vehicle up is told by whoever stopped it; a reason nobody gave is not a wall.** A step of a car asks several
   judges how far it may go (the look ahead for bodies in its own way, the look for walls, the driver who leaves people and animals
   room: `Pilot.life`), and what follows a stop (the horn, sending an animal off the road: `Town.shoo`, the ram of a driver whose

@@ -20,14 +20,14 @@ const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '
   args: ['--ignore-gpu-blocklist', '--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=400,300'] });
 const page = await browser.newPage(); await undrawn(page); await page.setViewport({ width: 400, height: 300 });
 page.on('pageerror', e => console.log('[pageerror]', e.message)); page.on('console', m => { const t = m.text(); if (t.startsWith('ERR ')) console.log(t.slice(0, 1500)); });
-await page.goto('file://' + path.join(ROOT, 'index.html')); await page.waitForFunction('window.G && G.UIStart && G.UIStart.demo', { timeout: 0, polling: 500 }); await sleep(3000);
+await page.goto('file://' + (process.env.HTML || path.join(ROOT, 'index.html'))); await page.waitForFunction('window.G && G.UIStart && G.UIStart.demo', { timeout: 0, polling: 500 }); await sleep(3000);
 await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, P); G.UIStart.setSeed(seed); }, TOWN, SEED);
 await page.waitForFunction('G.Lib.done && G.Lib.loaded >= G.Lib.total', { timeout: 0, polling: 1000 }); await sleep(3000);
 await page.evaluate(() => G.Game.play()); await page.waitForFunction('!!G.Walk.w && G.Town.ready()', { timeout: 0, polling: 500 }); await sleep(4000);
 await page.evaluate(() => {
   G.Law.harm = () => false;   // a test never offends anybody
   // the frames of the walk without drawing, until done() or max seconds of real time; returns the frames run
-  window.RUN = (done, max = 60) => { const W = G.Walk, w = W.w, t0 = performance.now(); let n = 0; while (performance.now() - t0 < max * 1000) { try { W.update(1 / 30); } catch (e) { console.log('ERR ' + e.stack); throw e; } w.update(W.p.x, W.p.y, W.p.z, 60); n++; if (done()) break; } return n; };
+  window.RUN = (done, max = 60) => { const W = G.Walk, w = W.w, t0 = performance.now(); let n = 0; while (performance.now() - t0 < max * 1000) { try { W.update(1 / 30); } catch (e) { console.log('ERR ' + e.stack); throw e; } w.update(W.p.x, W.p.y, W.p.z, 60); n++; if (done()) break; } return n; };   // (max: seconds of the clock on the wall, so a bound for a hang, not for how long a thing takes: a busy machine makes a tenth of the frames)
   window.CALL = (x, z) => { const B = G.BigMap, w = G.Walk.w; B.open(); const i = G.Navi.add(w, x, z); B.edit(i); document.querySelector('#bmap [data-bm=taxi]').click(); return { st: G.Taxi.st, open: B.on }; };
   // the player walks up to the waiting taxi (put next to its back door) and taps 🚕 Get in
   window.BOARD = () => {
@@ -100,10 +100,13 @@ if (process.env.ONE || TOUR === 'a') { await browser.close(); process.exit(bad ?
 if (on('b')) { const q = await page.evaluate(() => { const N = G.Town.net(); return N ? [Math.round(N.kx), Math.round(N.cz)] : null; }); if (q) await trip('town square', ...q); }
 if (!on('c')) { await browser.close(); process.exit(bad ? 1 : 0); }
 // get out on the way: the taxi pulls up first, then the doors open; it waits by the kerb as long as its driver's mood lets it, then drives off
+// (well away from where it was called to: it took whoever got out there for one who had walked off, and came to them anew instead of waiting)
 { const p0 = await page.evaluate(() => { G.Taxi.drop(); return [G.Walk.p.x, G.Walk.p.z]; });
   await page.evaluate((x, z) => CALL(x, z), p0[0] + 3000, p0[1]); await page.evaluate(() => RUN(() => G.Taxi.st !== 1, 90));
   const b = await page.evaluate(() => BOARD());
-  const r = await page.evaluate(() => { window.RD = { bur: {}, h: {} }; RUN(() => G.Taxi.car && G.Taxi.car.v > 30, 20); const end = window.RD.end3, ex = window.RD.ex3; window.RD = null; if (!G.Taxi.car) console.log('ERR the ride ended: ' + JSON.stringify(end) + ' ' + ex); const v0 = G.Taxi.car ? G.Taxi.car.v : -1, st0 = G.Taxi.st; G.Walk.act('ride'); const halt = G.Drive.halt; RUN(() => !G.Walk.ride, 20); const st1 = G.Taxi.st, lim = G.Taxi.waitLimit; G.Taxi.t = (lim || 0) + 1; RUN(() => G.Taxi.st !== 2, 5); return { v0, st0, halt, st1, lim, v: G.Taxi.car ? G.Taxi.car.v : 0, st: G.Taxi.st, ...STAND() }; });
+  const r = await page.evaluate(async () => { window.RD = { bur: {}, h: {} }; const f0 = [G.Walk.ride.x, G.Walk.ride.z], far = () => !G.Taxi.car || G.Taxi.car.v > 30 && Math.hypot(G.Taxi.car.x - f0[0], G.Taxi.car.z - f0[1]) > 120;
+    for (let i = 0; i < 400 && !far(); i++) { let n = 0; RUN(() => far() || ++n > 9, 5); await new Promise(r => setTimeout(r, 15)); }   // (in small steps: the land ahead comes from workers, and none of them answers inside one run. The taxi stood before land that was not there for as long as it lasted)
+    const end = window.RD.end3, ex = window.RD.ex3; window.RD = null; if (!G.Taxi.car) console.log('ERR the ride ended: ' + JSON.stringify(end) + ' ' + ex); const v0 = G.Taxi.car ? G.Taxi.car.v : -1, st0 = G.Taxi.st; G.Walk.act('ride'); const halt = G.Drive.halt; RUN(() => !G.Walk.ride, 20); const st1 = G.Taxi.st, lim = G.Taxi.waitLimit; G.Taxi.t = (lim || 0) + 1; RUN(() => G.Taxi.st !== 2, 5); return { v0, st0, halt, st1, lim, v: G.Taxi.car ? G.Taxi.car.v : 0, st: G.Taxi.st, ...STAND() }; });
   fail('get out on the way', [b.st !== 3 && 'no ride', r.v0 < 0 && 'no taxi on the way (st ' + r.st0 + ')', !r.halt && 'did not pull up first', r.ride && 'still inside', (r.st1 !== 2 || !(r.lim > 0)) && 'the taxi does not wait by the kerb (st ' + r.st1 + ', wait ' + r.lim + ')', r.st !== 5 && r.st !== 0 && 'taxi did not leave when its wait was over (st ' + r.st + ')', r.hit && 'in a solid'].filter(Boolean), `at ${r.v0.toFixed(0)} cells/s`); }
 // ✕ cancels a taxi on its way
 { const r = await page.evaluate(() => { const p = G.Walk.p; CALL(p.x - 2500, p.z + 300); RUN(() => G.Taxi.car && !G.Taxi.car.hid, 20); document.querySelector('#taxb [data-act=taxi-x]') && G.Walk.act('taxi-x'); return { st: G.Taxi.st }; });

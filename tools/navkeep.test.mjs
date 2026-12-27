@@ -102,4 +102,16 @@ let n = 0;
   }
   n++;
 }
+{ // 8. a wall never pushes a body into blocks, at whatever height it is: sinking to the foot of a step (a goat .06 of a cell under the floor of the
+  // column it was pushed back to went into that column) or in the air (it was pushed under a balcony over a floor three cells lower, its head in it)
+  const w = world(); let sd = 11, up = 0, air = 0, went = 0; const rnd = () => { sd = sd + 0x6d2b79f5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, GOAT = { up: 2, hh: 5, rad: 3 };
+  for (let i = 0; i < 90; i++) { const x = Math.floor(rnd() * 30) - 15, z = Math.floor(rnd() * 30) - 15; w.put(x, x + Math.floor(rnd() * 3), 0, Math.floor(rnd() * 3), z, z + Math.floor(rnd() * 3)); }
+  for (let i = 0; i < 60; i++) { const x = Math.floor(rnd() * 30) - 15, z = Math.floor(rnd() * 30) - 15, y = 3 + Math.floor(rnd() * 5); w.put(x, x + Math.floor(rnd() * 3), y, y + Math.floor(rnd() * 5), z, z + Math.floor(rnd() * 2)); }
+  for (let i = 0; i < 60000; i++) {
+    const o = { x: rnd() * 28 - 14, y: rnd() * 6 - .5, z: rnd() * 28 - 14 }, pf = i & 1 ? GOAT : MAN; if (o.y < 0 || Nav.inside(o, pf)) continue; const a = { ...o };
+    Nav.wall(o, pf, .3 + rnd() * 1.2, Math.round(o.y)); if (o.x === a.x && o.z === a.z) continue; went++; if (o.y !== a.y) up++; if (a.y > 3) air++;
+    if (Nav.inside(o, pf)) fail(`8: pushed into the blocks, ${a.x.toFixed(2)},${a.y.toFixed(2)},${a.z.toFixed(2)} -> ${o.x.toFixed(2)},${o.y.toFixed(2)},${o.z.toFixed(2)}`);
+    if (o.y - a.y > 1.6) fail(`8: lifted ${(o.y - a.y).toFixed(2)} by a push`); }
+  if (went < 3000 || up < 50 || air < 300) fail(`8: the sample says nothing: ${went} pushes, ${up} up a step, ${air} in the air`); n++;
+}
 console.log(`navkeep: ${n} scenes ok`);

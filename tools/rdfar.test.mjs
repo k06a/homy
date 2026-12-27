@@ -238,11 +238,11 @@ if (!seven.n) fails.push('7: no far cars at 23:00');
 
 // ----- 10. no junction is planned on the page for a far road -----
 // (a new place 2 km on, and only the far cars run there: the land of the page, which profiles the roads it comes to, stays where it was)
-await page.evaluate(() => { const p = G.Walk.p, X = G.Xing, f = X.isl1, R = G.Roads, pf = R.prof; window.I1 = { n: 0, f, prof: 0, pf }; X.isl1 = function () { I1.n++; return f.apply(this, arguments); }; R.prof = function (T, N, r) { if (!r.hy && !r.rail) I1.prof++; return pf.apply(this, arguments); }; p.x += 9000; p.z += 2500; G.RdFar.all = true; });
+await page.evaluate(() => { const p = G.Walk.p, X = G.Xing, f = X.isl1, R = G.Roads, pf = R.prof; window.I1 = { n: 0, f, prof: 0, pf }; X.isl1 = function () { I1.n++; return f.apply(this, arguments); }; R.prof = function (T, N, r) { if (!r.hy && !r.rail) { I1.prof++; I1.by = I1.by || new Error().stack.split("\n").slice(2, 8).map(l => l.trim().split(" ")[1]).join(" < "); } return pf.apply(this, arguments); }; p.x += 9000; p.z += 2500; G.RdFar.all = true; });
 let ten = null;
 for (let i = 0; i < 80; i++) {
   ten = await page.evaluate(() => { const F = G.RdFar, p = G.Walk.p; for (let f = 0; f < 20; f++) F.frame(p, 1 / 30); const far = F.L.filter(r => r.fy && !r.hy);
-    return { roads: F.L.length, far: far.length, pend: F.pend.size, no: F.L.filter(r => r.fno).length, own: F.L.filter(r => r.hy).length, lanes: far.reduce((a, r) => a + (r.tp || []).filter(P => P && P.fw).length, 0), calls: I1.n, prof: I1.prof, workers: !!G.LodPool.ok }; });
+    return { roads: F.L.length, far: far.length, pend: F.pend.size, no: F.L.filter(r => r.fno).length, own: F.L.filter(r => r.hy).length, lanes: far.reduce((a, r) => a + (r.tp || []).filter(P => P && P.fw).length, 0), calls: I1.n, prof: I1.prof, by: I1.by, workers: !!G.LodPool.ok }; });
   if (ten.roads && ten.far + ten.own + ten.no >= ten.roads && !ten.pend && ten.lanes >= Math.min(8, ten.far)) break; await sleep(300);
 }
 Object.assign(ten, await page.evaluate(() => {
@@ -264,7 +264,7 @@ else {
   // (the roads of a streamed world come to the page in the cells of the net a worker made, heights and all (Roads.take): `own` are
   // those; `far` are roads the page knows as lines only, whose heights a worker is asked for one by one. Either way the page works out none)
   if (ten.far + ten.own < 1) fails.push(`10: no road around the new place has heights (${ten.roads} roads, ${ten.no} refused)`);
-  if (ten.prof) fails.push(`10: the page worked out the heights of ${ten.prof} roads itself (Roads.prof): they come from a worker`);
+  if (ten.prof) fails.push(`10: the page worked out the heights of ${ten.prof} roads itself (Roads.prof): they come from a worker; asked by ${ten.by}`);
   if (ten.calls) fails.push(`10: the page worked out the islands of ${ten.calls} far roads itself (Xing.isl1): they come from the worker with the heights`);
   if (ten.none) fails.push(`10: ${ten.none} roads with a worker's heights have no list of islands from it`);
   if (ten.diff || ten.other) fails.push(`10: the islands from the worker differ from the page's own on ${ten.diff + ten.other} roads`);

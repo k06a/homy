@@ -328,6 +328,7 @@
  "place": 20,
  "plan": 12,
  "plancost": 27,
+ "planlevel": 2,
  "planown": 20,
  "planwork": 173,
  "poolwatch": 127,

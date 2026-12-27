@@ -9,7 +9,11 @@
 //  6. order   the same pair asked in the other order gives the same car the way;
 //  7. track   two that meet on a track of one lane (Town.passPlan): the place beside it that one of them pulls into is so far from the
 //             other one that both get there: with a place not wide enough for both the other one needs its length to move over too;
-//  8. across  one of two that meet on such a track stands across it: both of them keep to the meeting (the one that is to back up does so).
+//  8. across  one of two that meet on such a track stands across it: both of them keep to the meeting (the one that is to back up does so);
+//  9. back    a car that rolls back along its way keeps its heading, whoever told it to back up (Town.placeRoute, not the pose of this file):
+//             the rear axle leads as soon as it rolls back. Pushed back by the front one a car folds up and turns about;
+//  10. aside  a car that has moved over and backs up to a place to pass comes back to the middle of the track as it goes: that is the ground
+//             the place was tried from. It kept to the side, forty cells along a bank nobody had looked at, and stuck there for good.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -20,7 +24,7 @@ const ctx = vm.createContext({ console });
 vm.runInContext(VM_FAST +
   'const Anim = { t: 0 }, Town = { cars: [], stood: k => !!(k.route && k.route.at) };\n' + src('73_kin.js') 
   + '\nKin.geo = c => ({ st: 1, wb: c.len * .6, af: c.len * .3, ar: -c.len * .3 });\n' + src('74_town_meet.js') 
-  + '\nconst clamp = (v, a, b) => v < a ? a : v > b ? b : v, PILOT_CTL = {}, Pilot = { arr: P => P }, Ent = { reg() {} };\n' + src('74_town_draw.js') 
+  + '\nconst clamp = (v, a, b) => v < a ? a : v > b ? b : v, PILOT_CTL = {}, KICK_VEH = {}, Pilot = { arr: P => P }, Ent = { reg() {} };\n' + src('74_town_draw.js') 
   + '\nglobalThis.X = { Town, Anim, Kin, Pilot };', ctx);
 const { Town, Anim, Kin, Pilot } = ctx.X;
 const bad = [], ok = (c, s) => { console.log((c ? 'ok   ' : 'FAIL ') + s); if (!c) bad.push(s); };
@@ -97,4 +101,18 @@ const arms = [[-130, 0], [0, -130], [130, 0], [0, 130]], turn = (i, j) => { cons
     for (let i = 0; i < 120; i++) { Town.pass(a, A, a.route.s, .05); Town.pass(b, B, b.route.s, .05); if (b.pyb === 1) back++; }
     if (back < 60 || a.enc !== b.enc || !a.enc) out.push(yaw + ': backs up in ' + back + ' of 120 steps'); }
   ok(!out.length, 'across: both keep to the meeting whichever way one of them stands ' + out.join('; ')); }
+{ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), P = way([[0, 0], [150, 0], [290, 45], [420, 20]], 60); let w = 0, off = 0; Kin.wheels = () => {}; Kin.hands = () => 0; Town.hAt = () => 0;
+  for (const len of [14, 24, 40]) for (const why of [{ pyb: 1 }, { pyb: 2 }, { ywB: 1 }, {}]) for (const dy of [0, .15]) {
+    const c = { len, wid: 10, v: 6, y: 0, off: 0, dist: 0, gait: 0, veh: {}, inst: {}, route: { path: P, s: 300 } }; c.units = [c]; Town.placeRoute(c, 0); let k = 0;
+    for (; k < 90; k++) { c.route.s += c.v / 30; Town.placeRoute(c, 1 / 30); }
+    c.yaw += dy; Kin.sync(c, false); Object.assign(c, why);   // (it stands a little askew, as after a move the physics made)
+    for (; c.route.s > 40; k++) { c.v = Math.max(-5, c.v - .3); c.route.s += c.v / 30; Town.placeRoute(c, 1 / 30); const j = Math.max(0, Math.min(P.n - 2, Math.round(c.route.s))); w = Math.max(w, Math.abs(wrap(c.yaw - Math.atan2(P.x[j + 1] - P.x[j], P.z[j + 1] - P.z[j])))); off = Math.max(off, Math.hypot(c.x - P.x[j], c.z - P.z[j])); } }
+  ok(w < .6 && off < 4, `back: a car rolling back keeps its heading (at most ${w.toFixed(2)} off its way) and its way (${off.toFixed(1)} cells)`); }
+{ const P = way([[0, 0], [500, 0]], 60), C0 = Town.behind, far = []; P.one = true; Town.placeFits = () => 6; Pilot.arr = P => ({ L: P.n - 1, at: s => { const i = Math.max(0, Math.min(P.n - 1, Math.round(s))); return [P.x[i], P.z[i], Math.PI / 2]; } });
+  for (const e of [4, 6.6]) for (const phy of [0, 1]) {
+    const c = { seed: 1, len: 18, wid: 9, v: 0, y: 0, yaw: Math.PI / 2, off: 0, dist: 0, gait: 0, veh: {}, inst: {}, mode: 'route', kt: null, route: { path: P, s: 300 } }, k = { seed: 2, len: 11, wid: 4, v: 0, y: 0, yaw: -Math.PI / 2, mode: 'route', x: 340, z: 0, units: [], route: { path: P, s: 200 } };
+    c.units = [c]; c.x = 300; c.z = e; c.lo = e; c.loE = e; c.loS = 280; c.loL = 20; k.enc = c.enc = { cars: [c, k], mode: 1, pl: c, sp: 240, o: 6, back: true, over: false, t: 0 }; Town.cars = [c, k]; Kin.sync(c, false);
+    for (let i = 0; i < 400 && c.enc && c.enc.back; i++) { Town.pass(c, P, c.route.s, 1 / 30); if (!c.pyb) break; c.v = -5; c.route.s += c.v / 30; if (phy) { const q = Town.loWay(c, P).at(c.route.s); c.x = q[0]; c.z = q[1]; c.yaw = q[2]; } else Town.placeRoute(c, 1 / 30); }
+    const z = Math.abs(c.z); if (z > 1.5) far.push(`${e} aside, ${phy ? 'by its line' : 'on rails'}: ${z.toFixed(1)}`); }
+  ok(!far.length, 'aside: a car that backs up to a place to pass comes back to the middle of the track ' + far.join('; ')); }
 console.log(bad.length ? bad.length + ' FAILED' : 'ok'); process.exit(bad.length ? 1 : 0);

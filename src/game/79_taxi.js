@@ -421,7 +421,7 @@ if (c.pl !== l || L.s > (c.pg || 0) + 8) { c.pl = l; c.pg = L.s; c.stk = 0; L.bk
         if (this.st === 3) {
           // Early exit mid-ride: taxi parks by the curb and waits based on driver mood!
           this.st = 2;
-          this.t = 0;
+          this.t = 0; this.q = [p.x, p.z];   // (it waits for the player here, not where it was called to)
           this.waitLimit = this.moodWait(c);
           c.v = 0;
           const mins = Math.max(1, Math.round(this.waitLimit / 60));

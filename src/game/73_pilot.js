@@ -18,7 +18,7 @@
 const PILOT_STILL = 1.5;   // cells: a vehicle that stays within them stands (Pilot.still)
 const PILOT_CRAWL = 5, PILOT_R = 200;   // cells/s crawl pace against a wall; fallback cap when Vis is absent
 const PILOT_MS = 3;   // milliseconds a frame a driver may spend working out a manoeuvre (Pilot.job)
-const MAN_NO = { push: 2, wait: 12 };   // seconds a manoeuvre gets no further, pushing against something or waiting for somebody, before it is given up (Pilot.man)
+const MAN_NO = { push: 2, wait: 12, off: 6 };   // seconds a manoeuvre gets no further, pushing against something or waiting for somebody, and cells the car has slid off its way, before it is given up (Pilot.man)
 const PILOT_TR = { thr: .5 }, PILOT_GO = { thr: 1 };   // a driver of the traffic pulls away gently; one in a hurry (a siren) presses all the way
 const PILOT_BEND = [6, 14, 26, 44, 70, 110, 170, 260, 400];   // how far ahead the bends are looked at (Pilot.bend): the first four always, the rest within the stopping distance
 // the weights of the wheel (see steer): the winner of the cone course
@@ -260,6 +260,7 @@ const Pilot = {
       c.phy = 1; const g = Kin.geo(c);
       Drive.phys(c, this.pedals(c, vt, .5), this.track(c, m, M.s), dt); c.jy = 0; Town.place(c, dt);
       M.s = this.proj(m.R, c.x + Math.sin(c.yaw) * g.ar, c.z + Math.cos(c.yaw) * g.ar, M.s + c.v * dt, 3, 3); c.ps = M.s;
+        const q = m.R.at(M.s); if (Math.hypot(c.x + Math.sin(c.yaw) * g.ar - q[0], c.z + Math.cos(c.yaw) * g.ar - q[1]) > MAN_NO.off) { M.no = 1; return true; }   // (slid along a wall, say: from here the plan leads nowhere)
     } else {
       const o = M.o || (M.o = { thr: .5, dir: 1 }); o.dir = m.dir;
       const ns = this.drive(c, m.W, M.s, vt, dt, o); if (ns != null) M.s = ns; else { this.speed(c, vt, dt); M.s = clamp(M.s + c.v * dt, 0, L); if (m.R) { const g = Kin.geo(c), q = m.R.at(M.s); c.yaw = q[2]; c.x = q[0] - Math.sin(q[2]) * g.ar; c.z = q[1] - Math.cos(q[2]) * g.ar; c.kt = null; Town.place(c, dt); } }   // (far: along the plan as everything far goes, nothing to drive on there)

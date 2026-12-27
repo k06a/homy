@@ -5,7 +5,11 @@ Object.assign(Town, {
   pidN: 0,
   loCtl: { ...PILOT_CTL, pp: .7, st: .7 },
   loAt(e0, o, a, Lc) { const t = clamp(a / Lc, 0, 1); return e0 + (o - e0) * t * t * (3 - 2 * t); },
-  loOf(c, u) { return c.loS == null ? c.loA || 0 : this.loAt(c.loE, c.lo || 0, u - c.loS, c.loL || c.len * 2); },
+  // how far aside of its way the line of car c is at u, and how steeply it goes over there (loSo). One that backs up to a place to pass (c.loB 2)
+  // comes back to the middle as it goes: the place is tried from there (placeFits), and nobody has looked at the ground beside the track
+  // behind it. One that backs up to have the length to come back forward (c.loB 1) goes straight back
+  loOf(c, u) { return c.loS == null ? c.loA || 0 : c.loB === 2 && u < c.loS ? this.loAt(c.loE, 0, c.loS - u, c.loK) : this.loAt(c.loE, c.lo || 0, u - c.loS, c.loL || c.len * 2); },
+  loSo(c, u) { return c.loS == null ? 0 : c.loB === 2 && u < c.loS ? -this.loSl(c.loE, 0, c.loS - u, c.loK) : this.loSl(c.loE, c.lo || 0, u - c.loS, c.loL || c.len * 2); },
   loLen(c, d, back) { const k = back ? 1.25 : 1; return clamp(2.4 * k * Math.sqrt(Kin.rmin(c) * Math.abs(d)), c.len * k, c.len * 2 * k); },
   loSl(e0, o, a, Lc) { const t = clamp(a / Lc, 0, 1); return (o - e0) * 6 * t * (1 - t) / Lc; },
   loWay(c, P) {
@@ -13,7 +17,7 @@ Object.assign(Town, {
     return c.loW && c.loW.P === P ? c.loW : (c.loW = {
       P, L: B.L,
       at(s) {
-        const q = B.at(s), o = Town.loOf(c, s), sl = c.loS == null ? 0 : Town.loSl(c.loE, c.lo || 0, s - c.loS, c.loL || c.len * 2);
+        const q = B.at(s), o = Town.loOf(c, s), sl = Town.loSo(c, s);
         return [q[0] - Math.cos(q[2]) * o, q[1] + Math.sin(q[2]) * o, q[2] - Math.atan(sl)];
       },
     });
@@ -73,9 +77,9 @@ Object.assign(Town, {
         if (E.t > 40) { c.enc = null; if (ko) k0.enc = null; }
       }
     }
-    const yb = c.pyb === 1 || c.pyb === 2, re = c.loS == null || yb !== !!c.loB || Math.abs(c.loA - this.loOf(c, s)) > 4;
+    const yb = c.pyb === 1 || c.pyb === 2 ? c.enc && c.enc.mode && c.enc.pl === c && c.enc.back ? 2 : 1 : 0, re = c.loS == null || yb !== (c.loB | 0) || Math.abs(c.loA - this.loOf(c, s)) > 4;
     if (re || Math.abs(tgt - (c.lo || 0)) > .05) {
-      c.loE = re ? c.loA : this.loOf(c, s); c.loS = s; c.lo = tgt; c.loB = yb;
+      c.loE = re ? c.loA : this.loOf(c, s); c.loS = s; c.lo = tgt; c.loB = yb; c.loK = this.loLen(c, c.loE, true);
       c.loL = Math.abs(tgt) < Math.abs(c.loE) - .5 ? this.backLen(c, P, s, c.loE, tgt) : this.loLen(c, tgt - c.loE);
     }
     const kq = 6 * Math.abs((c.lo || 0) - (c.loE || 0)) / ((c.loL || 1) * (c.loL || 1));
@@ -253,9 +257,9 @@ Object.assign(Town, {
   },
   placeRoute(c, dt) {
     const R = c.route, P = R.path, k = dt ? Math.min(1, dt * 10) : 1;
-    const lo0 = P.one && c.lo || 0;
+    const over = P.one && c.loS != null;   // (over to the side by its line, step by step, as Pilot.drive follows it)
     const at = s => {
-      s = clamp(s, 0, P.n - 1.001); const i = s | 0, t = s - i, dx = P.x[i + 1] - P.x[i], dz = P.z[i + 1] - P.z[i], l = lo0 ? Math.hypot(dx, dz) || 1 : 1;
+      s = clamp(s, 0, P.n - 1.001); const i = s | 0, t = s - i, dx = P.x[i + 1] - P.x[i], dz = P.z[i + 1] - P.z[i], lo0 = over ? this.loOf(c, s) : 0, l = lo0 ? Math.hypot(dx, dz) || 1 : 1;
       return [P.x[i] + dx * t - dz / l * lo0, P.z[i] + dz * t + dx / l * lo0];
     };
     const kin = Kin.geo(c).st;
@@ -265,7 +269,7 @@ Object.assign(Town, {
       let sa = su - (back ? h : hr), sb = su + (back ? hr : h); if (sb > hi) { sa -= sb - hi; sb = hi; } if (sa < lo) { sb += lo - sa; sa = lo; }
       const [ax, az] = at(sa), [bx, bz] = at(sb), ga = this.hAt(ax, az, P, u.y), gb = this.hAt(bx, bz, P, u.y);
       if (kin && u !== c) { if (u.off >= 0) { u.yaw = Math.atan2(bx - ax, bz - az); u.x = ax + Math.sin(u.yaw) * hr; u.z = az + Math.cos(u.yaw) * hr; } }
-      else if (kin && !back && (c.ywB && c.v < 0 || c.kt && c.kt.bk && c.v < .1)) {   // backing up along its lane (74_town_meet.js): the rear axle leads. (Pushed back by the front one the car folded up and turned about)
+      else if (kin && !back && (c.ywB || !Kin.geo(c).rs) && (c.v < 0 || c.kt && c.kt.bk && c.v < .1)) {   // backing up along its way, whoever told it to (74_town_meet.js, the meeting on a track above): the rear axle leads. (Pushed back by the front one the car folded up and turned about)
         const g = Kin.geo(u), sg = R.s + g.af - g.wb, [gx, gz] = at(sg), [hx, hz] = at(sg + 1); Kin.track(u, gx, gz, Math.atan2(hx - gx, hz - gz), true, dt); u.kt.bk = 1;
       }
       else if (kin) {

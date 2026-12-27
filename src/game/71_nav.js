@@ -360,8 +360,11 @@ const Nav = {
     if (!px && !pz) return;
     const m = Math.hypot(px, pz); if (m > r) { px *= r / m; pz *= r / m; }
     // only a push along the same floor (a stair at most): a column whose floor is a jump higher (blocks up to the knees) would put the
-    // body inside them, since a push never lifts it
-    const f = this.pass(o.x, o.z, y, o.x + px, o.z + pz, pf); if (f >= 0 && f <= y + 1) { o.x += px; o.z += pz; }
+    // body inside them, since a push lifts it no more than that
+    const f = this.pass(o.x, o.z, y, o.x + px, o.z + pz, pf); if (f < 0 || f > y + 1) return;
+      // (y is a height rounded: up the stair the body goes with its feet, as with a step of its own (one, above); and what it is pushed under
+      // has to be over its head where the body is now, in the air or sinking, not over the floor below it)
+      const x0 = o.x, y0 = o.y, z0 = o.z; o.x += px; o.z += pz; if (o.y < f - .9) o.y = f; if (this.inside(o, pf)) { o.x = x0; o.y = y0; o.z = z0; }
   },
   // the radius a body keeps off the walls
   rad(o, pf) { return pf.kr || (o.cr ? Math.min(o.cr * .7, 1.4) : pf === this.DOG ? .55 : .9); },

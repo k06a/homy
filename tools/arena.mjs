@@ -27,13 +27,16 @@ async function page() {
     args: ['--ignore-gpu-blocklist', '--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=320,240'] });
   const pg = await (await browser.createBrowserContext()).newPage(); await pg.setViewport({ width: 320, height: 240 });
   pg.on('pageerror', e => console.log('[pageerror]', e.message));
-  await pg.goto('file://' + path.join(ROOT, 'index.html')); await pg.waitForFunction('window.G && G.UIStart && G.UIStart.demo', { timeout: 0, polling: 500 }); await sleep(2000);
+  await pg.goto('file://' + (process.env.HTML || path.join(ROOT, 'index.html'))); await pg.waitForFunction('window.G && G.UIStart && G.UIStart.demo', { timeout: 0, polling: 500 }); await sleep(2000);
   await pg.evaluate((P) => { localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, P); G.UIStart.setSeed(20261129); }, TOWN);
   await pg.waitForFunction('G.Lib.done && G.Lib.loaded >= G.Lib.total', { timeout: 0, polling: 1000 }); await sleep(2000);
   await pg.evaluate(() => G.Game.play()); await pg.waitForFunction('!!G.Walk.w && G.Town.ready()', { timeout: 0, polling: 500 }); await sleep(3000);
   // the land under the stands (the ways of arena.lib.mjs; the streamer keeps no more than 12 columns round the start): over cells of land that is not there a stand's humps are not met as they are built, and the
   // same car jumps .37 s instead of .1 s. The streamer is asked for it by hand (the view of a small page ends before it).
+  // And the ring of columns is held wide: it draws in to what the eye can tell in the picture (lodC, 96 at the start, 67 in this small one), and
+  // where the land came later than that the corners of the stands (211 cells off) never came at all.
   const near = await pg.evaluate(async ms => {
+    Object.defineProperty(G.Walk.w, 'lodC', { get: () => 120, set() {}, configurable: true });
     const w = G.Walk.w, s = w.meta.spawn, t = performance.now(), all = () => { for (let z = -168; z <= 168; z += 8) for (let x = -128; x <= 112; x += 8) if (!G.Town.loaded(s.x + x, s.z + z)) return false; return true; };
     let ok = false; while (!(ok = all()) && performance.now() - t < ms) { w.update(s.x, s.y, s.z, 280, w.fx, w.fz); await new Promise(r => setTimeout(r, 4)); } return ok ? Math.round(performance.now() - t) : -1;
   }, process.env.GITHUB_ACTIONS ? 900000 : 240000);

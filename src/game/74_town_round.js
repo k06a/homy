@@ -53,7 +53,7 @@ Town.onRoad = function (x, z) {
 };
 // the way of a car that is over to the side of its base way B (a path, the ray of a lane): B moved by the S-curve of c.lo (see Town.loWay)
 Town.avWay = function (c, B) {
-  return c.avW && c.avW.B === B ? c.avW : (c.avW = { B, L: B.L, at(s) { const q = B.at(s), o = Town.loOf(c, s), sl = c.loS == null ? 0 : Town.loSl(c.loE, c.lo || 0, s - c.loS, c.loL || c.len * 2); return [q[0] - Math.cos(q[2]) * o, q[1] + Math.sin(q[2]) * o, q[2] - Math.atan(sl)]; } });
+  return c.avW && c.avW.B === B ? c.avW : (c.avW = { B, L: B.L, at(s) { const q = B.at(s), o = Town.loOf(c, s), sl = Town.loSo(c, s); return [q[0] - Math.cos(q[2]) * o, q[1] + Math.sin(q[2]) * o, q[2] - Math.atan(sl)]; } });
 };
 // where a point is against a way: [s — along it, y — cells to the right of it, off — true when it is not beside the stretch looked at]
 Town.avAt = function (B, x, z, s0, lo, hi) {
@@ -186,7 +186,7 @@ Town.round = function (c, B, s, dt, off) {
   } else if (c.loS != null && Math.abs(c.loA) < .6 && s > c.loS + (c.loL || 0) * .8) { c.loS = null; c.lo = 0; return; }   // back in its lane: the plain way again
   if (!G && c.loS == null) return;
   const re = c.loS == null || Math.abs(c.loA - this.loOf(c, s)) > 4;   // (far off the line: pushed, or a new way)
-  if (re || Math.abs(tgt - (c.lo || 0)) > .05) { c.loE = re ? c.loA : this.loOf(c, s); c.loS = s; c.lo = tgt; c.loL = tgt && G ? Math.max(c.len * .8, Math.min(G.L, this.loLen(c, tgt - c.loE))) : this.loLen(c, tgt - c.loE, true); }
+  if (re || Math.abs(tgt - (c.lo || 0)) > .05) { c.loE = re ? c.loA : this.loOf(c, s); c.loS = s; c.lo = tgt; c.loB = 0; c.loL = tgt && G ? Math.max(c.len * .8, Math.min(G.L, this.loLen(c, tgt - c.loE))) : this.loLen(c, tgt - c.loE, true); }
   // on the turn over, no faster than a gentle sway takes it (as Town.pass)
   const kq = 6 * Math.abs((c.lo || 0) - (c.loE || 0)) / ((c.loL || 1) * (c.loL || 1)); if (kq > 1e-4 && s < c.loS + c.loL) { const vm = Math.max(5, Math.sqrt(ROUND.lat / kq)); c.pvm = c.pvm ? Math.min(c.pvm, vm) : vm; }
 };

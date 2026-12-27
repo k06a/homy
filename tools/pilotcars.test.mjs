@@ -9,6 +9,7 @@
 //  - an animal that holds the driver up is sent off the road by every caller of Pilot.drive (a patrol car, a taxi, a helper); the traffic of
 //    the streets does it itself (Town.shoo), and nobody who is not going anywhere does;
 //  - a manoeuvre that gets no further, against a rail or for somebody who stands there for good, is given up;
+//    and so is one whose car has slid off the way of the move, though it rolls;
 //  - a vehicle that pushes at a corner and shakes there stands, whatever its speed says (Pilot.still);
 //  - one that is through before I can get there, and one that only comes after my tail has left: free (a gap is taken).
 import fs from 'node:fs';
@@ -58,6 +59,8 @@ const N = way(0, 0, 0);   // my way: north along x = 0
     for (let t = 0; t < sec; t += 1 / 30) { at(t); if (Pilot.man(c, M, 1 / 30)) return [t, !!M.no]; } return [null, !!M.no]; };
   const free = turn(60, () => {}); ok(free[0] != null && !free[1], 'a manoeuvre with nothing in its way is driven to its end: ' + free);
   const rail = turn(60, t => { held = t > 2; }); ok(rail[1] && rail[0] < 6, 'held by something it pushes against, it is given up within seconds: ' + rail);
+  { const ph = D.phys; let far = 0, k = 0; D.phys = (c, vt, st, dt) => { c.v = vt; if (c.z < 8) c.z += vt * dt; else { c.x += vt * dt; c.z += (k++ & 8 ? .1 : -.1); far = Math.max(far, Math.abs(c.x)); } }; const slid = turn(60, () => {}); D.phys = ph;
+    ok(slid[1] && far < 9, 'slid off along a wall, still rolling: given up where it left the way, not driven on (' + far.toFixed(1) + ' cells off): ' + slid); }   // (a pickup went 164 cells along a rail so)
   const man = turn(60, t => { who = t > 1 && t < 7; }); ok(man[0] != null && !man[1], 'somebody walks across: waited for, and driven to its end: ' + man);
   const post = turn(60, t => { who = t > 1; }); ok(post[1] && post[0] < 20, 'somebody stands on it for good: given up: ' + post);
   Object.assign(Pilot, P0); D.phys = () => {}; delete Town.place; }

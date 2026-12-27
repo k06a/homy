@@ -24,6 +24,7 @@ const Plan = {
   // followed from under the car, column to column, as the wheels would (Drive.phys): up or down a cell at a time is the slope of a road or a
   // kerb, so a ramp or a hill is room at its own height all the way; more than that, nothing to stand on, or a block at body height over
   // the ground there, is a wall. A deck over the road and the road under it are each room at their own height: whichever the car reaches
+  // first, and never both with a way between them (tools/planlevel.test.mjs)
   room(x0, z0, x1, z1, y0, cones, self) {
     const w = Walk.w, nx = x1 - x0 + 1, nz = z1 - z0 + 1, N = nx * nz, D = new Float32Array(N), BIG = 1e6;
     if (!w) D.fill(BIG);
@@ -42,6 +43,12 @@ const Plan = {
           lv[m] = L; D[m] = BIG; q[qt++] = m;
         }
       }
+      // one floor: two columns side by side got to at heights a wheel does not climb (round by a ramp, under a deck) are no way from one to the
+      // other. The one got to later is a wall for this car: the rail of a bank with the air under the deck in it, the ground at the foot of it
+      const od = new Int32Array(N); for (let i = 0; i < qt; i++) od[q[i]] = i; const cut = [];
+      for (let e = 0; e < qt; e++) { const k = q[e], h = lv[k], j = k % nz;
+        for (const m of [k - nz, k + nz, j ? k - 1 : -1, j < nz - 1 ? k + 1 : -1]) if (m >= 0 && m < N && D[m] && od[m] > e && Math.abs(lv[m] - h) > DRIVE_STEP) cut.push(m); }
+      for (const m of cut) D[m] = 0;
     }
     // the others: vehicles (their bodies), people and animals (a cell round each), as they stand now
     const mark = (x, z) => { const i = Math.floor(x) - x0, j = Math.floor(z) - z0; if (i >= 0 && j >= 0 && i < nx && j < nz) D[i * nz + j] = 0; };

@@ -20,15 +20,18 @@ import { LOAD } from './shots/lib.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = `(()=>{ const W = G.Walk, T = G.Town; G.Fp.on = false; T.carT = 1e9; T.routeT = 1e9; T.rdN = 1e9; T.cars.length = 0; night(12); eye(-200, Math.floor(W.w.meta.spawn.y) + 14, -13.5, Math.PI / 2, -.12); G.Quality.lock = 7; if (%FAR%) G.FarLayer.factor = () => 3; return 1 })()`.replace('%FAR%', process.env.FAR ? '1' : '0');   // FAR=1: the far layer of a phone (a pixel of it 3×3 of the sharp one)
 const T = `(()=>{ const W = G.Walk, V = G.Vis, w = W.w, p = W.p, gl = document.getElementById('c').getContext('webgl2'), out = {}, N = 256;
-  const W0 = gl.drawingBufferWidth, H0 = gl.drawingBufferHeight; let t = performance.now() / 1000;
+  const W0 = gl.drawingBufferWidth, H0 = gl.drawingBufferHeight; let t = performance.now() / 1000; const T0 = t;
   const key = (a, b) => (a + 32768) * 65536 + (b + 32768), B0 = [Math.floor(W0 * .42), 0, W0, Math.floor(H0 * .55)];   /* the lower right of the picture: the street, the gardens and the houses in front of the eye (the water on the left moves by itself) */
-  const shot = dt => { t += dt || 1 / 60; G.Render.frame(t, dt); const a = new Uint8Array(W0 * H0 * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, W0, H0, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
+  const shot = dt => { t += dt || 1 / 60; if (out.held) for (const m of G.Shadow.st) m.t = t; out.n = (out.n || 0) + 1; G.Render.frame(t, dt); const a = new Uint8Array(W0 * H0 * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, W0, H0, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
   const far = (a, b, i) => Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]);
   const each = fn => { for (let py = B0[1]; py < B0[3]; py++) for (let px = B0[0]; px < B0[2]; px++) fn((py * W0 + px) * 4); };
   const diff = (a, b) => { let n = 0; each(i => { if (far(a, b, i) > 36) n++; }); return n; };
   const DT = 1 / 15; V.live = false;
   /* the wind and the sun stand still (they move the shadows of the crowns), and fresh() is a frame with the maps of the still shadows drawn anew:
      they are redrawn by their age (0.4, 3 and 9 s, Shadow.update), so a picture taken sooner shows the shadows of what stood there before */
+  /* the world stands still: a frame drawn is a step of the world too (Walk.draw), and in the hundred frames of this test the clouds went on over the
+     street and an animal over the lawn: up to 690 pixels in the end, with no land coming or going at all */
+  W.update = () => {};
   G.Wind.tick = () => {}; { const d = W.dayT, k = G.Sky.tick; G.Sky.tick = function () { return k.call(this, 0, d); }; }
   const fresh = () => { const S = G.Shadow, t1 = t; let f = null; for (const m of S.st) m.t = -99; for (let i = 0; i < 60 && (!f || S.st.some(m => m.t <= t1)); i++) f = shot(1 / 60); return f; };
   /* the 0.8 m level back under the place, and the columns ahead of the eye (4 tiles each way) taken out of the map */
@@ -41,14 +44,20 @@ const T = `(()=>{ const W = G.Walk, V = G.Vis, w = W.w, p = W.p, gl = document.g
   for (let i = 0; i < 3; i++) shot(DT); fresh(); let e0 = shot(DT), e1 = shot(DT); for (let i = 0; i < 20 && diff(e0, e1) > 8; i++) { e0 = e1; e1 = shot(DT); }
   out.lods0 = [w.lods[0].size, w.lods[1].size]; out.noise = diff(e0, e1); out.px = (B0[2] - B0[0]) * (B0[3] - B0[1]); const E = e1;
   const pic = () => document.getElementById('c').toDataURL('image/png'), DUMP = %DUMP%; if (DUMP) out.imgE = pic(); set(0); shot(DT); let A = shot(DT), a1 = shot(DT); for (let i = 0; i < 20 && diff(A, a1) > 80; i++) { A = a1; a1 = shot(DT); } out.noiseA = diff(A, a1); A = a1; if (DUMP) out.imgA = pic(); out.land = diff(A, E);
+  /* the maps of the still shadows are held while the land dissolves: redrawn by their age they changed the picture in any one of these frames, by
+     as much as a step of the dissolve itself (839 pixels in the frame that shall show nothing, 31 of a hundred in a step where 30 are allowed) */
+  out.s0 = +(performance.now() / 1000 - T0).toFixed(1); fresh(); while (G.Shadow.job) shot(1 / 60); out.held = 1; A = shot(DT);
   V.live = true; shot(DT); come(); let f = shot(DT), was = f; out.made = diff(A, f); out.up = []; out.hole = 0;
   const holes = f => { let n = 0; each(i => { if (far(f, A, i) > 90 && far(f, E, i) > 90) n++; }); return n; };
   for (let i = 0; i < 10; i++) { f = shot(DT); out.up.push(diff(was, f)); out.hole = Math.max(out.hole, holes(f)); was = f; if (DUMP && i === 2) out.imgM = pic(); }
-  f = fresh();
+  out.held = 0; f = fresh(); out.left0 = diff(E, f); { let g = shot(DT); for (let i = 0; i < 20 && diff(f, g) > 8; i++) { f = g; g = shot(DT); } f = g; }
   out.left = diff(E, f); if (DUMP) out.imgF = pic(); { const g = new Array(160).fill(0); each(i => { if (far(E, f, i) > 36) { const q = i / 4, x = q % W0, y = (q - x) / W0; g[(y * 10 / H0 | 0) * 16 + (x * 16 / W0 | 0)]++; } }); out.grid = g.join(','); out.lods = [w.lods[0].size, w.lods[1].size]; } out.fading = w.ownL.length;
-  V.live = false; set(0); shot(DT); shot(DT); come(); f = shot(DT); out.pop = diff(A, f); V.live = true;
+  V.live = false; set(0); shot(DT); shot(DT); come(); f = shot(DT); out.pop = diff(A, f); V.live = true; out.s1 = +(performance.now() / 1000 - T0).toFixed(1);
   return out; })()`.replace(/\n/g, ' ').replace('%DUMP%', process.env.DUMP ? '1' : '0');
-const out = execFileSync('node', [path.join(ROOT, 'tools/shot.mjs'), ...S.start, P, 'wait:3000', LOAD, 'wait:20000', LOAD, T], { encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, W: '640', H: '400' } });
+// (while the land loads nothing is drawn: a machine without a graphics card spends its time on the pictures, and the land waited for them)
+const HUSH = '(()=>{ const R = G.Render; window.RF = R.frame; R.frame = () => {}; return 1 })()', DRAW = '(()=>{ G.Render.frame = window.RF; return 1 })()';
+const out = execFileSync('node', [path.join(ROOT, 'tools/shot.mjs'), '"T0 "+(performance.now()|0)', ...S.start, '"T1 "+(performance.now()|0)', P, HUSH, 'wait:3000', LOAD, '"T2 "+(performance.now()|0)', 'wait:20000', LOAD, '"T3 "+(performance.now()|0)', DRAW, T], { encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, W: '640', H: '400' } });
+if (process.env.V) console.log(out.split('\n').filter(l => /T\d /.test(l)).join(' '));
 const line = out.split('\n').filter(l => l.startsWith('=> {')).pop(); if (!line) { console.log(out.slice(-3000)); process.exit(1); }
 const R = JSON.parse(line.slice(3)); for (const k of ['imgE', 'imgA', 'imgM', 'imgF']) if (R[k]) { (await import('node:fs')).writeFileSync(path.join(process.env.DUMP, k + '.png'), Buffer.from(R[k].split(',')[1], 'base64')); delete R[k]; } let bad = 0; console.log(JSON.stringify(R));
 const ok = (c, why) => { if (!c) { bad++; console.log('FAIL', why); } };

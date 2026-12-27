@@ -5,7 +5,7 @@
 // For every world: the home street and the nearest town, each at several hours of the day (morning, noon, evening), stepped frame by
 // frame. Every frame every body that stands on its feet is checked against the voxels with rules of its own (not with Nav's code):
 //   inside — a solid cell in its column above the feet and below the head (a body in a wall, in a floor, in furniture);
-//   through — between two frames it moved over a column that has no floor within its reach or no room for it (it went through a wall);
+//   through — between two frames it moved over a column that has no floor within its reach or no room for it (it went through a wall; one in the air is judged by the columns at its own height);
 //   spawn — the first frame a body is seen it is already inside.
 // While the clock runs the world is edited under them: walls are built right across the way of walkers, blocks appear inside people
 // standing still, a charge of dynamite goes off in the street. The test fails on any of the three. It also measures what keeping
@@ -44,7 +44,19 @@ const PAGE = () => {
   const inside = (o, P) => { const X = Math.floor(o.x), Z = Math.floor(o.z), Y = Math.floor(o.y + .01); for (let k = 1; k < P.hh; k++) if (w.solid(X, Y + k, Z)) return true; return false; };
   // (a body that falls between two frames is pushed from the height it has come to, not from the one it had: a cat at 74.8 was judged from
   // 75, a cell above the place it was pushed from, where another ledge is within reach. It went through a wall when neither height has a way)
-  const through = (a, o, P) => { const y0 = Math.round(a[1]); return through1(a, o, P, y0) && through1(a, o, P, y0 - 1); };
+  // (one in the air needs no floor within reach: over a hole eight cells deep, beside a column whose top is five under the feet and has a
+  // block nine over it, a goat went by in the open and was judged by the floors below. It passes where the columns are open at its own height)
+  const glides = (a, o, P) => {
+    const Y = Math.floor(Math.min(a[1], o.y) + .01), open = (X, Z) => { for (let k = 1; k < P.hh; k++) if (w.solid(X, Y + k, Z)) return false; return true; };
+    let pX = Math.floor(a[0]), pZ = Math.floor(a[2]); if (w.solid(pX, Y, pZ) || w.solid(pX, Y - 1, pZ)) return false;
+    const n = Math.ceil(Math.hypot(o.x - a[0], o.z - a[2]) * 3);
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, X = Math.floor(a[0] + (o.x - a[0]) * t), Z = Math.floor(a[2] + (o.z - a[2]) * t); if (X === pX && Z === pZ) continue;
+      if (!open(X, Z) || X !== pX && Z !== pZ && !open(X, pZ) && !open(pX, Z)) return false; pX = X; pZ = Z;
+    }
+    return true;
+  };
+  const through = (a, o, P) => { const y0 = Math.round(a[1]); return !glides(a, o, P) && through1(a, o, P, y0) && through1(a, o, P, y0 - 1); };
   const through1 = (a, o, P, y0) => {
     let pX = Math.floor(a[0]), pZ = Math.floor(a[2]), y = stand(pX, pZ, y0, P); if (y < 0) return false;   // (it was inside: counted as such)
     const n = Math.ceil(Math.hypot(o.x - a[0], o.z - a[2]) * 3);
