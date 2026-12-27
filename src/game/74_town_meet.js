@@ -110,9 +110,9 @@ Object.assign(Town, {
     const L = this.cars.filter(c => c.route), every = YIELD.every;
     for (const c of L) {
       c.ywP = this.yields(c); this.swept(c); c.ywG = c.ywA0 = 0; c.ywA = c.ywC; c.ywC = null; if (!c.ywP) { c.yw1 = null; c.ywB = 0; c.ywW = 0; continue; }
-      const v = Math.max(0, c.v), had = c.ywR === c.route && c.yw1 != null ? (c.yw1 + 1 - c.route.s) / YIELD.step : 1e9;
+      const v = c.v > 0 ? c.v : 0, had = c.ywR === c.route && c.yw1 != null ? (c.yw1 + 1 - c.route.s) / YIELD.step : 1e9;
       c.ywG = Math.max(0, Math.min(c.ywN - 1, Math.ceil(v * v / 26 / YIELD.step), Math.ceil(had - .3)));
-      c.ywA0 = Math.min(c.ywN - 1, Math.floor(v * v / 26 / YIELD.step));   // (the pose it comes to rest in when it brakes now)
+      c.ywA0 = Math.min(c.ywN - 1, Math.floor(v * v / 26 / YIELD.step));   // (the pose it comes to rest in when it brakes now)   (a speed that is not a number is none here: the step of the car reports and mends it, Town.place)
       if (c.ywI && c.ywR === c.route && !c.ywU) c.ywG = Math.max(c.ywG, Math.min(c.ywN - 1, Math.floor((c.ywE - c.route.s) / YIELD.step + .1)));   // (who was let into a crossing keeps all it was given: the way out of it)
       c.ywW = Math.abs(c.v) < .5 && !(c.route.at || this.stood(c)) ? (c.ywW || 0) + every : Math.max(0, (c.ywW || 0) - every * 2);
     }

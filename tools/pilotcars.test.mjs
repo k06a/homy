@@ -52,7 +52,7 @@ const N = way(0, 0, 0);   // my way: north along x = 0
 // ---- an animal in the way: sent off by whoever drives; found by a patrol car that stood before one for good ----
 { const beast = { x: 0, z: 120, no: {} }, P0 = { near: Pilot.near, life: Pilot.life, wall: Pilot.wall, edge: Pilot.edge, cars: Pilot.cars }, O = ctx.T.Occ; let sent = 0;
   Object.assign(Pilot, { near: () => true, wall: () => 1e9, edge: () => false, cars: () => 1e9 }); Object.assign(Town, { place() {}, heldBy: c => c.wq || c.yw, shoo(c, dt, p, a) { if (a === beast) sent++; } });
-  const run = (o, vt, sense, v = 0) => { const c = car(N, 100, v); sent = 0; O.avoid = () => sense === 'body' ? { who: beast, vx: 0, vz: 0 } : { who: null, vx: 0, vz: 0 }; Pilot.life = q => { q.wq = sense === 'way' ? beast : null; q.lk1 = 1; return q.wq ? 0 : 1e9; };
+  const run = (o, vt, sense, v = 0) => { const c = car(N, 100, v); sent = 0; O.beside = (c, vt) => (O.bw = sense === "body" ? beast : null) ? 0 : vt; Pilot.life = q => { q.wq = sense === 'way' ? beast : null; q.lk1 = 1; return q.wq ? 0 : 1e9; };
     if (sense === 'way' && !vt) Pilot.life(c); for (let i = 0; i < 10; i++) { if (sense === 'way' && !vt) c.lk1 = 1; Pilot.drive(c, N, c.ls, vt, .1, o); } return sent; };
   for (const [what, o] of [['a patrol car', { thr: 1 }], ['a taxi', { thr: .7 }], ['a taxi that judges the vehicles itself', { thr: .7, cars: false }], ['a helper', undefined]]) {
     ok(run(o, 20, 'body') === 10, what + ': an animal beside the body is not sent off'); ok(run(o, 20, 'way') === 10, what + ': an animal on the way is not sent off');

@@ -12,6 +12,9 @@
 // Nothing is stored: a way is recomputed from the world whenever it is needed, the world itself stays the only source of truth.
 const NAV_PIT = { min: 3, max: 16, out: 6 };   // cells: the ledge a body scrambles onto out of a pit it fell into is no lower and no higher than these; `out` cells off its rim the pit is behind it (Nav.pit)
 const NAV_N = 96, NAV_PER = 8, NAV_MAX = 2600;   // window side in cells, searches per frame, nodes a search may open
+// whoever has walked NAV_LOST cells and is still within NAV_SPOT of one place makes no headway (Nav.go)
+const NAV_LOST = 3, NAV_SPOT = .75;
+const NAV_RX = [-1, 0, 1, 1, 1, 0, -1, -1], NAV_RZ = [-1, -1, -1, 0, 1, 1, 1, 0];   // the ring round a cell, in turn
 const Nav = {
   w: null, left: NAV_PER, n: 0, ms: 0, stamp: 0, bodies: [], bn: 0, t: 0, fms: 0,   // fms — milliseconds the searches of this frame took (no new search after 3)
   H: new Int16Array(NAV_N * NAV_N), ok: new Uint8Array(NAV_N * NAV_N), st: new Uint16Array(NAV_N * NAV_N), cl: new Uint16Array(NAV_N * NAV_N),
@@ -84,6 +87,8 @@ const Nav = {
     }
     return h;
   },
+  // is the e-th cell of the ring round the cell (x, z) of the window shut for a body on the floor h?
+  shut(x, z, e, h) { const n = this.hq((z + NAV_RZ[e]) * NAV_N + x + NAV_RX[e], h); return n < 0 || Math.abs(n - h) > (this.o.ju || 1); },
   // a straight walk (no jumps) from (x0, z0) at height y to (x1, z1), in window coordinates?
   // (a diagonal step needs one of the two cells beside it: no slipping between two blocks that meet at a corner)
   line(x0, z0, y, x1, z1) {
@@ -109,6 +114,17 @@ const Nav = {
     const sx = Math.floor(x0) - this.ox, sz = Math.floor(z0) - this.oz, bx = clamp(Math.floor(x1) - this.ox, 0, N - 1), bz = clamp(Math.floor(z1) - this.oz, 0, N - 1), a = sz * N + sx, b = bz * N + bx;
     // the start cell is taken as it is: the body stands there whatever is around
     const ys = this.hq(a, Math.floor(y0 + .01)); if (ys < 0) { H[a] = Math.floor(y0 + .01); } this.ok[a] = 1;
+    // …and where it has no room for its shoulders on every side (beside a wall, in the corner of two), so are the cells beside it: there was
+    // no way out of any corner. Such a way leads first of all to the nearest cell with room, before its string is pulled
+    let nook = false;
+    if (o.r) { for (let k = -o.r; k <= o.r && !nook; k++) for (let i = -o.r; i <= o.r; i++) { const x = sx + i, z = sz + k; if (x < 0 || z < 0 || x >= N || z >= N) continue; const h = this.hq(z * N + x, H[a]); if (h < 0 || Math.abs(h - H[a]) > (o.ju || 1)) { nook = true; break; } } }
+    if (nook) for (let k = -1; k <= 1; k++) for (let i = -1; i <= 1; i++) {
+      const x = sx + i, z = sz + k; if (!(i || k) || x < 1 || z < 1 || x >= N - 1 || z >= N - 1) continue;
+      const q = z * N + x, h = this.hq(q, H[a]); if (h < 0 || Math.abs(h - H[a]) > 1 || this.node(q, H[a]) >= 0) continue;
+      // (walls on one side of it only: where the ring round the cell is shut in two places it is a gap narrower than the shoulders)
+      let n = 0; for (let e = 0, was = this.shut(x, z, 7, h); e < 8; e++) { const on = this.shut(x, z, e, h); if (on && !was) n++; was = on; }
+      if (n < 2) this.ok[q] = 3;
+    }
     let out = null;
     if (this.line(x0 - this.ox, z0 - this.oz, H[a], x1 - this.ox, z1 - this.oz)) { out = [[x1, z1]]; if (far) out.part = true; }
     else {
@@ -124,7 +140,7 @@ const Nav = {
         for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
           if (!dx && !dz) continue; const x = nx + dx, z = nz + dz; if (x < 0 || z < 0 || x >= N || z >= N) continue;
           const q = z * N + x; if (cl[q] === stamp) continue; const hq = this.node(q, hn); if (hq < 0) continue;
-          const dh = hq - hn, jump = dh > o.up ? (dh > 2 ? 9 : 2.5) : -dh > o.dn ? 3 : 0;   // a climb, a jump or a drop: a way on foot that is a little longer is better
+          const dh = hq - hn, jump = dh > o.up ? (dh > 2 ? 6 + dh : 2.5) : -dh > o.dn ? Math.max(3, -dh - 1) : 0;   // a climb, a jump or a drop: a way on foot that is a little longer is better (a ladder costs its height: a builder went over the roof of a house, 35 up and 35 down, for a block that lay on the lawn behind him)
           if (dx && dz && (jump || this.node(nz * N + x, hn) < 0 || this.node(z * N + nx, hn) < 0)) continue;   // no cutting of corners
           const ng = Math.fround(gn + (dx && dz ? 1.414 : 1) + jump);
           if (op[q] === stamp && g[q] <= ng) continue;
@@ -135,6 +151,7 @@ const Nav = {
         const C = []; for (let n = best; n !== a && n >= 0; n = from[n]) C.push(n); C.push(a); C.reverse();
         // pull the string: a point is dropped while the straight walk past it is free
         out = []; let i = 0;
+        if (nook) { let j = 1; while (j < C.length && this.ok[C[j]] === 3) j++; if (j < C.length - 1) { out.push([C[j] % N + .5 + this.ox, ((C[j] / N) | 0) + .5 + this.oz]); i = j; } }
         while (i < C.length - 1) { let j = Math.min(C.length - 1, i + 48); const px = C[i] % N + .5, pz = ((C[i] / N) | 0) + .5; while (j > i + 1 && !this.line(px, pz, H[C[i]], C[j] % N + .5, ((C[j] / N) | 0) + .5)) j--; out.push([C[j] % N + .5 + this.ox, ((C[j] / N) | 0) + .5 + this.oz]); i = j; }
         if (found && !far) out[out.length - 1] = [x1, z1]; else out.part = true;
       }
@@ -146,10 +163,17 @@ const Nav = {
   // ---- one step of a body b = { x, y, z } towards (tx, tz), k cells long ----
   // 1 — moved (b.x, b.z changed; the caller takes care of the height and of the turn towards b.nx, b.nz), 0 — stands: the way is being
   // looked for, -1 — there is no way. The way found is kept on the body (b.nv) until the goal moves.
+  // A step made is not headway: the feet look .7 of a cell ahead and the walls keep the shoulders .9 off (rad), so whoever came to a flat
+  // wall or into the corner of two stepped forth and was put back every frame, for good, and was told that he moved. Whoever has walked
+  // NAV_LOST cells and is still on the same spot (b.hx, b.hz) is lost: the point of the way beside him counts as reached, else the way
+  // round is looked for from where he stands, and where that is the same step again there is no way for a while (v.lost)
   go(b, tx, tz, k, o) {
     let v = b.nv;
     if (v && (Math.abs(v.gx - tx) > 2.5 || Math.abs(v.gz - tz) > 2.5)) v = b.nv = null;
-    let wx = tx, wz = tz;
+    if (v && v.lost) { if (v.t > this.t) return -1; v.lost = false; b.hs = 0; }
+    if (b.hx == null || Math.hypot(b.x - b.hx, b.z - b.hz) > NAV_SPOT) { b.hx = b.x; b.hz = b.z; b.hs = 0; }
+    let wx = tx, wz = tz, lost = b.hs > NAV_LOST;
+    if (lost && v && v.p && v.i < v.p.length - 1 && Math.hypot(v.p[v.i][0] - b.x, v.p[v.i][1] - b.z) < 1.5) { v.i++; b.hs = 0; lost = false; }
     if (v && v.p) {
       for (;;) { const q = v.p[v.i]; if (!q) break; if (Math.hypot(q[0] - b.x, q[1] - b.z) < .5 || b.jam > .6 && Math.hypot(q[0] - b.x, q[1] - b.z) < 2.4) { v.i++; continue; } wx = q[0]; wz = q[1]; break; }
       if (v.i >= v.p.length) { const part = v.p.part; b.nv = v = null; if (part) return -1; }
@@ -166,17 +190,22 @@ const Nav = {
     // straight ahead only on foot; along a way that was searched for also over what has to be climbed or jumped
     const j = v && v.p ? 1 : 0, y = Math.floor(b.y + .01), lx = Math.floor(b.x + dx / d * lead), lz = Math.floor(b.z + dz / d * lead), fa = this.loaded(lx, lz) ? this.feet(lx, lz, y, o, j) : y;
     const cx = Math.floor(b.x), cz = Math.floor(b.z), ex = Math.floor(nx), ez = Math.floor(nz), cut = cx !== ex && cz !== ez && !this.free(nx, b.z, b.y, o, j) && !this.free(b.x, nz, b.y, o, j);   // between two blocks that meet at a corner
-    if (fa >= 0 && !cut && this.free(nx, nz, b.y, o, j)) { b.x = nx; b.z = nz; b.ny = fa > y + 1 ? fa : -1; if (v) v.bad = 0; return 1; }
+    b.hs += b.jam > .3 ? s / 4 : s;   // (people in the way go away again)
+    if (!lost && fa >= 0 && !cut && this.free(nx, nz, b.y, o, j)) { b.x = nx; b.z = nz; b.ny = fa > y + 1 ? fa : -1; if (v) v.bad = 0; return 1; }
     // on a way that was searched for: its legs run between the middles of cells, so for a body that stands off the middle of its cell
     // the first leg may be cut by a corner the search went round. It steps to the middle of its cell first (once per leg)
-    if (v && v.p && v.ci !== v.i) {
+    if (!lost && v && v.p && v.ci !== v.i) {
       const mx = cx + .5 - b.x, mz = cz + .5 - b.z, md = Math.hypot(mx, mz); if (md <= k) v.ci = v.i;
       if (md > .05) { const q = Math.min(md, k); b.x += mx / md * q; b.z += mz / md * q; b.nx = mx / md; b.nz = mz / md; return 1; }
     }
     // something is in the way: look for the way round (not more often than once in a while for one body)
-    if (v && v.t > this.t) return v.p && v.bad < 5 ? 0 : -1;
+    if (!lost && v && v.t > this.t) return v.p && v.bad < 5 ? 0 : -1;
     const p = this.find(b.x, b.y, b.z, tx, tz, o); if (p === undefined) return 0;
     const bad = (v ? v.bad | 0 : 0) + 1;
+    if (lost) {
+      b.hs = 0; while (p && p.length > 1 && Math.hypot(p[0][0] - b.x, p[0][1] - b.z) < NAV_SPOT) p.shift();   // (he stands beside it already)
+      if (!p || Math.hypot(p[0][0] - wx, p[0][1] - wz) < 1 || Math.hypot(p[0][0] - b.x, p[0][1] - b.z) < NAV_SPOT) { b.nv = { gx: tx, gz: tz, p: null, i: 0, t: this.t + 1.5, bad, lost: true }; return -1; }
+    }
     b.nv = { gx: tx, gz: tz, p: p && (p.length > 1 || !p.part || Math.hypot(p[0][0] - b.x, p[0][1] - b.z) > 1.5) ? p : null, i: 0, t: this.t + (p ? .4 : 1.5) * bad, bad };
     return b.nv.p ? 0 : -1;
   },

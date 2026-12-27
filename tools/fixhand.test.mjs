@@ -42,11 +42,14 @@ try {
     window.gen = (x, y, z) => w.baseAt(x, y, z);
     window.gtop = (x, z) => { let y = 300; while (y > 0 && !gen(x, y, z)) y--; return y; };
     window.holds = (x, y, z) => { const id = w.get(x, y, z); return !!id && w.transp[id] !== 2 && !F.plant(id); };
-    window.crewOf = () => { const out = []; for (const a of G.Lock.A.values()) if (a.k === 'fix' && !a.gone && a.v && a.v.crew) for (const o of a.v.crew) out.push(o); return out; };
+    window.crewOf = () => { const out = []; for (const a of G.Lock.A.values()) if (a.k === 'fix' && !a.gone && a.v && a.v.crew && (!window.SITE || a.v.id === window.SITE)) for (const o of a.v.crew) out.push(o); return out; };
     // a wall of a neighbour's house: a column of a built lot whose built top is high over its ground
     let at = null;
     for (let x = -60; x > -400 && !at; x--) for (let z = 6; z < 60; z++) { if (!F.lot(T, x, z)) continue; const g = F.roof(x, z), y = gtop(x, z); if (g >= 0 && y > 20 && w.get(x, y, z) && !F.plant(w.get(x, y, z)) && !F.wild(w.get(x, y, z))) { let h = 0, y0 = y; while (y0 > 0 && gen(x, y0, z) && !F.wild(gen(x, y0, z))) { y0--; h++; } if (h >= 22) { at = [x, y0 + 1, z, h]; break; } } }
     if (!at) return null;
+    // (the world lives on beside the site: whatever else is broken meanwhile is another site with other builders. It is said who broke it, and not measured)
+    window.SITE = 0; window.ELSE = []; { const mk = F.make; F.make = function (x, y, z) { const q = mk.apply(this, arguments);
+      if (!window.SITE) window.SITE = q.id; else window.ELSE.push([x, y, z].join(',') + ' by ' + new Error().stack.split('\n').slice(2, 14).map(l => (l.match(/at ([\w.$ ]+)/) || [0, l.trim()])[1].trim()).join(' < ') + ', near it: ' + G.Town.cars.filter(c => Math.hypot(c.x - x, c.z - z) < 30).map(c => `${c.kind || c.it && c.it.id} v ${(c.v || 0).toFixed(1)}`).join(', ')); return q; }; }
     Object.assign(G.Walk.p, { x: at[0] + 14, y: at[1] + 30, z: at[2] - 30, fly: true }); RUN(1);
     // what is written, and by whom: every block set through Fix.one is looked at as it is set
     window.S = { air: 0, off: 0, hand: 0, clock: 0, fly: 0, carry: 0, heap: 0, truck: 0, lad: 0, ladH: 0, props: 0, high: 0, wall: 0, hang: 0, loose: 0, n: 0, sets: [] };
@@ -55,6 +58,7 @@ try {
     F.lift = function (V, q) { S.heap++; return lift.call(this, V, q); };
     F.fetch = function (V, o, b, nx, dt) { const was = o.hn, h0 = S.heap, pk = o.pk, n0 = pk ? pk.n : 0, r = fetch.call(this, V, o, b, nx, dt); if (o.hn > 0 && !(was > 0) && S.heap === h0 && !n0) S.truck++; return r; };
     F.one = function (V, j) {
+      if (window.SITE && V.id !== window.SITE) return one.call(this, V, j);
       const L = V.job.L, x = L[j * 5], y = L[j * 5 + 1], z = L[j * 5 + 2], id = L[j * 5 + 3], k = L[j * 5 + 4], was = w.get(x, y, z), r = one.call(this, V, j);
       if (k && was !== id && w.get(x, y, z) === id) {
         if (![[0, -1, 0], [0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].some(d => holds(x + d[0], y + d[1], z + d[2]))) { S.air++; const nm = i => (F.bk ? F.bk(i) : i) + '/' + w.transp[i]; if (!S.airs) S.airs = []; S.airs.push([x, y, z, 'set', nm(id), 'item', j, 'of', L.length / 5, 'side', [[0, -1, 0], [0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].map(d => { const X = x + d[0], Y = y + d[1], Z = z + d[2]; let q = -1; for (let i = 0; i < L.length; i += 5) if (L[i] === X && L[i + 1] === Y && L[i + 2] === Z) { q = i / 5; break; } return nm(w.get(X, Y, Z)) + '<' + nm(gen(X, Y, Z)) + (q >= 0 ? '#' + q + 'k' + L[q * 5 + 4] : ''); }).join(' ')].join(' ')); }
@@ -76,15 +80,15 @@ try {
         for (const o of crewOf()) {
           if (o.hc && o.hc.length && o.gait > .3) S.carry++;
           if (o.lad) { S.lad++; S.ladH = Math.max(S.ladH, o.lad.H); if (o.lad.y - o.lad.f > 2 && G.Nav.inside({ x: o.lad.x, y: o.y, z: o.lad.z }, G.Nav.MAN)) S.wall++; }
-          else if (!o.cl && !o.air && !o.brd && G.Town.loaded(o.x, o.z)) { const g = G.Ground.at(o.x, o.z, o.y + 1); if (g == null || o.y - g > 3) S.hang++; }
+          else if (!o.cl && !o.air && !o.brd && G.Town.loaded(o.x, o.z)) { const g = G.Ground.at(o.x, o.z, o.y + 1); if (g == null || o.y - g > G.Nav.MAN.jd) S.hang++; }   // (anybody jumps down as far as that)
         }
         S.props = Math.max(S.props, F.props.length);
       }
-      const A = [...G.Lock.A.values()].filter(a => a.k === 'fix' && !a.gone), a = A[0], J = a && a.v && a.v.job;
-      if (J) { S.n = Math.max(S.n, J.n); S.loose = Math.max(S.loose, (F.sites[0] && F.sites[0].job || {}).loose || 0); S.mv = F.sites[0] ? F.sites[0].mv : S.mv; }
-      const c = crewOf(); return { sites: F.sites.length, ph: a ? a.s.ph : -1, n: J ? J.n : 0, wr: a && a.v && a.v.wr ? a.v.wr.join('/') : '', crew: c.length, lad: c.filter(o => o.lad).length, far: F.far, by: F.byHand, c0: c[0] ? [c[0].x, c[0].y, c[0].z].map(Math.round) : null };
+      const A = [...G.Lock.A.values()].filter(a => a.k === 'fix' && !a.gone && a.s && a.s.sid === window.SITE), a = A[0], Q = F.sites.find(q => q.id === window.SITE), J = a && a.v && a.v.job;
+      if (J) { S.n = Math.max(S.n, J.n); S.loose = Math.max(S.loose, (Q && Q.job || {}).loose || 0); S.mv = Q ? Q.mv : S.mv; }
+      const c = crewOf(); return { sites: Q ? 1 : 0, other: window.ELSE.splice(0), ph: a ? a.s.ph : -1, n: J ? J.n : 0, wr: a && a.v && a.v.wr ? a.v.wr.join('/') : '', crew: c.length, lad: c.filter(o => o.lad).length, far: F.far, by: F.byHand, c0: c[0] ? [c[0].x, c[0].y, c[0].z].map(Math.round) : null };
     });
-    last = r;
+    last = r; for (const e of r.other) console.log('another site opened at ' + e); r.other = undefined;
     { const ahead = t0 + (i + 1) * 500 - Date.now(); if (ahead > 0) await sleep(ahead); }   // (not faster than the game's own clock: the way searches and the workers get the time they have in the game)
     if (i % 20 === 0) console.log(i, JSON.stringify(r));
     if (SHOTS && r.ph === 2 && r.crew && shot < 5 && i >= shotAt) {   // pictures: a tall ladder (twice), an armful on the way, the wall half grown

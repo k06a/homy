@@ -146,4 +146,9 @@ const PF = Town.placeFits; Town._wayFree = () => true;
     let t = 0, n = 0, E = null; for (; t < 90; t += 1 / 30) { Town.pass(c, P, c.route.s, 1 / 30); Town.pass(k, B, k.route.s, 1 / 30); const e = c.enc; for (const x of [c, k]) x.y = x.x * up; if (e && e.mode && e !== E) { E = e; n++; } if (E && E.mode && E.pl === c && !E.back) break; c.v = c.pyb ? -5 : 0; k.v = Math.min(5, Math.max(0, k.phold - 1)); for (const x of [c, k]) { x.route.s += x.v / 30; Town.placeRoute(x, 1 / 30); } }
     if (t > far / 5 + 12 || c.route.s < 400 - far - 6 || n !== 1) out.push(`${far} back: ${t < 90 ? 'after ' + t.toFixed(0) + ' s at ' : 'never there, at '}${(400 - c.route.s).toFixed(0)}, ${n} meetings`); }
   ok(!out.length, (up ? 'slope: up a climb ' : 'long: ') + 'one that backs up far gets to the place it was sent to ' + out.join('; ')); } }
+// …and a speed that is not a number spoils no ground: the step of its car mends it later in the same frame (Town.place), the ground is given out before
+// (pose.test found ywA0, ywG, ywE and yw1 made of it, when the car it broke was one that yields)
+{ const P = way([[0, 0], [600, 0]]), Q = way([[300, -300], [300, 300]]), a = car(P, 200, NaN), b = car(Q, 220, 12); Town.cars = [a, b]; Town.ywT = 0; Town.giveWay(1 / 30);
+  const nan = [a, b].flatMap(c => Object.keys(c).filter(k => typeof c[k] === 'number' && k !== 'v' && c[k] !== c[k]));
+  ok(!nan.length && a.ywP, 'a speed that is not a number goes into the ground given out: ' + nan.join(', ')); }
 console.log(bad.length ? bad.length + ' FAILED' : 'ok'); process.exit(bad.length ? 1 : 0);

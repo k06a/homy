@@ -438,7 +438,7 @@ const Town = {
     return c.hail > 0;
   },
   // who holds the car up when the look ahead names nobody: whoever one of the driver's other senses slows down for, those near the way
-  // (Pilot.life, c.wq) or those beside the body (Occ.avoid, c.yw). Every sense that can stop a car says who it was, or nobody sends them off
+  // (Pilot.life, c.wq) or those beside the body (Occ.beside, c.yw). Every sense that can stop a car says who it was, or nobody sends them off
   heldBy(c, why) { return why ? why : c.wq && c.wq.no ? c.wq : c.yw && c.yw.no ? c.yw : why; },
   beep(c, dt, p, blocked, wall) {
     if (!blocked) { c.stopT = 0; if (!c.ram) c.wallT = 0; return; }

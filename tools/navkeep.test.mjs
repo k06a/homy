@@ -114,4 +114,25 @@ let n = 0;
     if (o.y - a.y > 1.6) fail(`8: lifted ${(o.y - a.y).toFixed(2)} by a push`); }
   if (went < 3000 || up < 50 || air < 300) fail(`8: the sample says nothing: ${went} pushes, ${up} up a step, ${air} in the air`); n++;
 }
+{ // 9. whoever walks and gets nowhere is told so (Nav.go is never 1 for good on one spot). A way leads through the middles of cells, the walls
+  // keep shoulders further off than half a cell: in the corner of two walls the point of a way is never reached, the step goes in and the wall
+  // (Nav.wall) puts the body back, and every frame counted as a step made. A builder stood so for 45 s before a wall (fixhand.test)
+  let sd = 5, runs = 0, there = 0, held = 0, told = 0; const rnd = () => { sd = sd + 0x6d2b79f5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  let bad = null;
+  for (let yard = 0; yard < 40; yard++) {
+    const w = world(); for (let i = 0; i < 24; i++) { const x = Math.floor(rnd() * 30) - 15, z = Math.floor(rnd() * 30) - 15, l = Math.floor(rnd() * 6), dir = rnd() < .5; w.put(x, x + (dir ? l : 0), 0, 9, z, z + (dir ? 0 : l)); }
+    for (let run = 0; run < 25; run++) {
+      const o = { x: rnd() * 28 - 14, y: 0, z: rnd() * 28 - 14 }, tx = rnd() * 28 - 14, tz = rnd() * 28 - 14; if (Nav.inside(o, MAN) || Nav.inside({ x: tx, y: 0, z: tz }, MAN)) continue;
+      Nav.reset(w); runs++; let ax = o.x, az = o.z, s = 0, no = 0;
+      for (let f = 0; f < 600; f++) {   // (20 s)
+        if (Math.hypot(tx - o.x, tz - o.z) < 1.2) { there++; break; }
+        Nav.crowd(1 / 30); const r = Nav.go(o, tx, tz, 4 / 30, MAN); Nav.mind(o, MAN, 0); Nav.keep(1 / 30);
+        if (r < 0) { no++; told++; s = 0; continue; }
+        if (Math.hypot(o.x - ax, o.z - az) > 1) { ax = o.x; az = o.z; s = 0; } else if (r === 1 && ++s > 75) { held++; bad = bad || `yard ${yard} run ${run}: at ${o.x.toFixed(2)},${o.z.toFixed(2)} on the way to ${tx.toFixed(2)},${tz.toFixed(2)}, next ${JSON.stringify(o.nv && o.nv.p && o.nv.p[o.nv.i])}`; break; }
+      }
+    }
+  }
+  if (process.env.SAY || held) console.log(`9: ${runs} walks, ${there} got there, ${held} walked on one spot, told ${told}`);
+  if (held) fail(`9: walks on one spot and is told he moves, ${bad}`); if (runs < 700 || there < runs * .95) fail(`9: only ${there} of ${runs} walks end where they were to`); n++;
+}
 console.log(`navkeep: ${n} scenes ok`);

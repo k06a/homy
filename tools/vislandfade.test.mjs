@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import S from './shots/372.mjs';
 import { LOAD } from './shots/lib.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const P = `(()=>{ const W = G.Walk, T = G.Town; G.Fp.on = false; T.carT = 1e9; T.routeT = 1e9; T.rdN = 1e9; T.cars.length = 0; night(12); eye(-200, Math.floor(W.w.meta.spawn.y) + 14, -13.5, Math.PI / 2, -.12); G.Quality.lock = 7; if (%FAR%) G.FarLayer.factor = () => 3; return 1 })()`.replace('%FAR%', process.env.FAR ? '1' : '0');   // FAR=1: the far layer of a phone (a pixel of it 3×3 of the sharp one)
+const P = `(()=>{ const W = G.Walk, T = G.Town; G.Fp.on = false; T.carT = 1e9; T.routeT = 1e9; T.rdN = 1e9; T.cars.length = 0; night(12); eye(-200, Math.floor(W.w.meta.spawn.y) + 14, -13.5, Math.PI / 2, -.12); G.Quality.lock = 4; if (%FAR%) G.FarLayer.factor = () => 3; return 1 })()`.replace('%FAR%', process.env.FAR ? '1' : '0');   // FAR=1: the far layer of a phone (a pixel of it 3×3 of the sharp one)
 const T = `(()=>{ const W = G.Walk, V = G.Vis, w = W.w, p = W.p, gl = document.getElementById('c').getContext('webgl2'), out = {}, N = 256;
   const W0 = gl.drawingBufferWidth, H0 = gl.drawingBufferHeight; let t = performance.now() / 1000; const T0 = t;
   const key = (a, b) => (a + 32768) * 65536 + (b + 32768), B0 = [Math.floor(W0 * .42), 0, W0, Math.floor(H0 * .55)];   /* the lower right of the picture: the street, the gardens and the houses in front of the eye (the water on the left moves by itself) */
@@ -54,9 +54,11 @@ const T = `(()=>{ const W = G.Walk, V = G.Vis, w = W.w, p = W.p, gl = document.g
   out.left = diff(E, f); if (DUMP) out.imgF = pic(); { const g = new Array(160).fill(0); each(i => { if (far(E, f, i) > 36) { const q = i / 4, x = q % W0, y = (q - x) / W0; g[(y * 10 / H0 | 0) * 16 + (x * 16 / W0 | 0)]++; } }); out.grid = g.join(','); out.lods = [w.lods[0].size, w.lods[1].size]; } out.fading = w.ownL.length;
   V.live = false; set(0); shot(DT); shot(DT); come(); f = shot(DT); out.pop = diff(A, f); V.live = true; out.s1 = +(performance.now() / 1000 - T0).toFixed(1);
   return out; })()`.replace(/\n/g, ' ').replace('%DUMP%', process.env.DUMP ? '1' : '0');
-// (while the land loads nothing is drawn: a machine without a graphics card spends its time on the pictures, and the land waited for them)
+// (from the start screen on, while the land loads, nothing is drawn: a machine without a graphics card spends its time on the pictures, and the land waited for them: 1200 to 1500 s on GitHub. The picture is small for the same reason, a hundred of them are drawn)
+// (and the view is 2400 cells: the street is looked at, a land of 6800 took most of the time to load)
+const START = S.start.map(q => q.replace('Quality.lock = 7', 'Quality.lock = 4'));
 const HUSH = '(()=>{ const R = G.Render; window.RF = R.frame; R.frame = () => {}; return 1 })()', DRAW = '(()=>{ G.Render.frame = window.RF; return 1 })()';
-const out = execFileSync('node', [path.join(ROOT, 'tools/shot.mjs'), '"T0 "+(performance.now()|0)', ...S.start, '"T1 "+(performance.now()|0)', P, HUSH, 'wait:3000', LOAD, '"T2 "+(performance.now()|0)', 'wait:20000', LOAD, '"T3 "+(performance.now()|0)', DRAW, T], { encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, W: '640', H: '400' } });
+const out = execFileSync('node', [path.join(ROOT, 'tools/shot.mjs'), '"T0 "+(performance.now()|0)', START[0], HUSH, ...START.slice(1), '"T1 "+(performance.now()|0)', P, 'wait:3000', LOAD, '"T2 "+(performance.now()|0)', 'wait:20000', LOAD, '"T3 "+(performance.now()|0)', DRAW, T], { encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, W: '448', H: '280' } });
 if (process.env.V) console.log(out.split('\n').filter(l => /T\d /.test(l)).join(' '));
 const line = out.split('\n').filter(l => l.startsWith('=> {')).pop(); if (!line) { console.log(out.slice(-3000)); process.exit(1); }
 const R = JSON.parse(line.slice(3)); for (const k of ['imgE', 'imgA', 'imgM', 'imgF']) if (R[k]) { (await import('node:fs')).writeFileSync(path.join(process.env.DUMP, k + '.png'), Buffer.from(R[k].split(',')[1], 'base64')); delete R[k]; } let bad = 0; console.log(JSON.stringify(R));

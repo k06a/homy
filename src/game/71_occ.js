@@ -19,6 +19,7 @@
 // whole hull, Terr.moor, and Land.gen keeps that water clear). The runtime checks again with the real blocks: layers, not trust.
 // See docs/ARCHITECTURE.md, "Nothing is inside anything".
 const OCC_SLACK = .3;   // cells: bodies that touch do not overlap (two cars bumper to bumper, a person leaning on a car)
+const OCC_HEAD = .9, OCC_PASS = 1.1, OCC_BRUSH = 1, OCC_WALK = 24;   // Occ.beside: seconds of way kept to whoever stands at the nose; cells of room to pass at any speed; cells a thing may stand in the strip; cells/s at which a driver passes with that much room, the closer the slower
 const OCC_STEPS = 45;   // how many steps of time ahead a body is looked for (a count of steps, not a speed)
 const OCC_TOUCH = 1.25;   // the margin of a body: what is no deeper in it than this touches it; deeper, in its core, the body is buried and is put out (Drive.unstick, Occ.leaves)
 const OCC_SKIN = .05;   // cells a touch may deepen in a step the physics has made (Occ.leaves)
@@ -59,6 +60,34 @@ const Occ = {
     }
     return G;
   },
+  // Who is at the nose of a vehicle on wheels, and how fast it may roll for them: people, animals, carts, whatever is in Nav.bodies and is no
+  // vehicle (those are Pilot.cars). The look along its way (Pilot.life) has the way; this one has the body, where it stands, and the size of
+  // the other one. A car cannot step aside, so what counts is the strip its body is going to cover, a box and never a disc about its middle (it starts
+  // at the nose, straight on, and is on the way W from s on one length further): a
+  // disc as long as the car and wider than it stood before a cart at the kerb it would have passed four cells clear of, for good (the cart
+  // does not go, the taxi took it for a wall and let its rider out on the way). In the strip: it stops short. Beside the strip within
+  // OCC_PASS: it passes slowly, the closer the slower. Beside the body, behind the nose: past already, no reason to wait.
+  // Returns the speed (never above vt); this.bw: who it is for, or null
+  beside(c, vt, W, s) {
+    const G = this.rebuildGrid(typeof Render === 'undefined' || Render.frame == null), hl = (c.len || 10) / 2, hw = (c.wid || 6) / 2, len = hl * 2;
+    const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), v = Math.max(3, Math.abs(c.v || 0)), reach = hl + 12 + vt * OCC_HEAD, y0 = c.y || 0;
+    let lim = vt; this.bw = null;
+    const cr = Math.min(4, Math.ceil(reach / 16)), cx0 = Math.floor(c.x) >> 4, cz0 = Math.floor(c.z) >> 4;
+    for (let dz = -cr; dz <= cr; dz++) for (let dx = -cr; dx <= cr; dx++) {
+      const cell = G.get((cx0 + dx + 32768) * 65536 + (cz0 + dz + 32768)); if (!cell) continue;
+      for (let i = 0; i < cell.length; i++) {
+        const nb = cell[i], o = nb.o; if (nb.car || nb.hull || !o || o === c || this.linked(c, o) || Math.abs(nb.y - y0) > 6) continue;
+        const px = nb.x - c.x, pz = nb.z - c.z, a = px * sy + pz * cy; if (a <= hl || a > reach) continue;   // (behind the nose; too far to matter)
+        let ra = nb.r, rq = nb.r; if (o.len && o.wid && o.yaw != null) { const e = o.yaw - c.yaw, se = Math.abs(Math.sin(e)) / 2, ce = Math.abs(Math.cos(e)) / 2; ra = Math.min(ra, o.len * ce + o.wid * se); rq = Math.min(rq, o.len * se + o.wid * ce); }   // (a thing is a box too: how far it reaches along the car and across it)
+        const d = Math.max(0, a - hl - ra - OCC_SLACK), t = Math.min(d / v, OCC_HEAD), P = W && W.at(s + a);   // when the nose gets there; the way at that place
+        const q = px * cy - pz * sy - (P ? ((P[0] - c.x) * cy - (P[1] - c.z) * sy) * Math.min(1, (a - hl) / len) : 0) + (nb.vx * cy - nb.vz * sy) * t, gap = Math.abs(q) - hw - rq;   // to the side of the strip by then
+        if (gap >= OCC_PASS) continue;
+        const in0 = Town.isSolidProp && Town.isSolidProp(o) ? OCC_BRUSH : 0;   // (a thing is passed though it stands in the strip a little, as a car parked at the kerb is: Pilot.cars; the physics keeps the bodies apart)
+        const u = Math.max(d / OCC_HEAD, gap > -in0 ? OCC_WALK * (gap + in0) / (OCC_PASS + in0) : 0, gap > -in0 ? 3 : 0); if (u < lim) { lim = u; this.bw = o; }
+      }
+    }
+    return lim;
+  },
   // Unified reciprocal velocity / clearance steering over Occ spatial grid (vehicles, boats, walkers)
   avoid(body, x, z, vx, vz, dt = 1 / 30) {
     const sp = Math.hypot(vx, vz);
@@ -82,13 +111,13 @@ const Occ = {
         if (isHull && body.H && o && o.H && o.H.m * 4 < body.H.m) continue;
         const px = nb.x - x, pz = nb.z - z, d2 = px * px + pz * pz;
         if (d2 > reach * reach) continue;
-        const R = rSelf + nb.r + OCC_SLACK + (isCar && !nb.car ? 0.8 : 0.3);
+        const R = rSelf + nb.r + OCC_SLACK + 0.3;
         const rvx = vx - nb.vx, rvz = vz - nb.vz, rv2 = rvx * rvx + rvz * rvz;
         const tcpa = rv2 > 1e-3 ? clamp((px * rvx + pz * rvz) / rv2, 0, H) : 0;
         const ex = px - rvx * tcpa, ez = pz - rvz * tcpa, ed = Math.hypot(ex, ez);
         if (ed >= R) continue;
         const ahead = px * ux + pz * uz; if (ahead < -rSelf * 0.5) continue;
-        const alpha = nb.fix || (isCar && !nb.car) ? 1.0 : 0.55;
+        const alpha = nb.fix ? 1.0 : 0.55;
         const pen = (R - ed) / Math.max(R, 0.5), w = alpha * pen * (1 - tcpa / (H + 0.5));
         // Right-hand passing rule in (x, z) where right of (ux, uz) is (-uz, ux)
         const rx = -uz, rz = ux, side = px * rx + pz * rz;
@@ -96,7 +125,7 @@ const Occ = {
         dvx += rx * lat * sp * w * 0.85 - ux * sp * w * 0.6;
         dvz += rz * lat * sp * w * 0.85 - uz * sp * w * 0.6;
         const dFront = Math.max(0, Math.sqrt(d2) - R);
-        scale = Math.min(scale, clamp(dFront / Math.max(2, sp * 0.9), isCar && !nb.car ? 0 : 0.15, 1));
+        scale = Math.min(scale, clamp(dFront / Math.max(2, sp * 0.9), 0.15, 1));
         if (tcpa < minT) { minT = tcpa; who = o; }
       }
     }

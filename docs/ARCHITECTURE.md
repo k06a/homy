@@ -2930,6 +2930,21 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   only as seen from the floor three cells below. A push goes up the stair with the feet, or it is not made. A rule for walkers says
   "floor"; one in the air is asked about the room at its own height. Test: `navkeep`, part 8 (some thousands of pushes in a yard of
   steps and balconies), `tools/walls.test.mjs`.
+- **A step made is not headway: whoever walks and stays on one spot is told so** (`Nav.go`, `NAV_LOST`, `NAV_SPOT`). The feet look .7 of a
+  cell ahead and the walls keep the shoulders .9 off, so whoever came to a flat wall head on, or to a point of the way in the corner of
+  two walls, stepped forth and was put back every frame, for good; the answer was "moved", so nobody gave up, looked for a way round or
+  took a ladder (a builder stood 45 s before a wall, the clock set his blocks). Three cells walked within .75 of one spot: the point beside
+  him counts as reached, else the way is looked for anew from where he stands, and if it is the same step again there is no way for a
+  while. The search knows shoulders too: from the corner of two walls every cell about the body lacked room on some side and no way led
+  out; now it leads to the nearest cell with room first, through cells shut on one side only (a cell shut on two sides is a gap). Steps
+  that led nowhere pay nothing back of the patience of a builder (`Fix.walk`). In a yard of random walls 525 of 828 walks ended where
+  they were to, now 799 (the rest are to places shut off or behind such a gap). Test: `navkeep`, part 9; `tools/fixhand.test.mjs`.
+- **Whoever climbs up gets down, and a climb costs its height** (`Nav.find`, `Fix.off`). A ledge taken by ladder cost the search the same
+  whatever its height, so a builder on a half-built wall went over the roof of a house, up one side and down the other, for a block on
+  the lawn behind him; and from the roof every place by his next block was "on another floor" of the columns under his feet: he found
+  none and stood up there for the rest of the job, the clock set his share, the others waited for his blocks. A climb costs what it
+  takes to climb it; a builder with no place for his block who stands on something built goes down its nearest edge by his ladder and
+  looks again. Test: `fixroof`, `tools/fixhand.test.mjs`.
 - **The plan gives the place, the ground gives the height, and a height has one writer a frame.** Reported with two pictures at build
   609: two residents at the rim of a crater beside a pond, one of them going up and down every frame. A day is planned on the level of
   its town and knows nothing of what was done to the ground since, and three parts each gave the same body a height in one frame, each
@@ -3105,13 +3120,21 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   car stood for as long as the animal did (57 s with seven cars behind it at the end of a road), and the look for walls, which
   compared "no wall" with "no limit" (the same number), called every car with a free way one before a wall: a car that stood for
   anything unnamed honked at a wall and, in the end, would have rammed the air. Now a judge that stops the car names its reason
-  (`Town.heldBy`: who the driver waits for, when nothing nearer was named, or whom the clearance steering of the
-  body slowed down for: `Occ.avoid`, `c.yw`), and a wall is a wall the look ahead saw. Enforced by
+  (`Town.heldBy`: who the driver waits for, when nothing nearer was named, or who stands at the nose of the
+  body: `Occ.beside`, `c.yw`), and a wall is a wall the look ahead saw. Enforced by
   `tools/rdend.test.mjs` part 5: an animal that stays where it is until a driver sends it off, put at eight places across the
   lane and its edge: every car is past within 45 s, none stands longer than 8 s, none is told of a wall (before: 17 to 42 s
   standing at one of the places, told of a wall all that time). And every driver acts on it, not only those of the streets: a patrol
   car, a taxi, an ambulance stood before an animal for good, for the sending off was part of the street traffic. It is a part of
   the driver now (`Pilot.drive`). Test: `tools/pilotcars.test.mjs`.
+- **A car is a box, not a disc: whoever is beside its strip does not stop it.** The sense for bodies at the nose took the car for a disc
+  about its middle, as it takes a walker, and stopped it for whoever was inside: a cart, a crate, a person standing at the edge of the
+  road, which the car would have passed two to four cells clear of. They do not go, so the car stood for good; the taxi took it for a wall,
+  planned its way round nothing and in the end let its rider out on the way, and a patrol car never came home. What counts for a body that
+  cannot step aside is the strip it is going to cover (`Occ.beside`: its width, from the nose straight on and a length further along its way), and the other one is a box too, a cart
+  along the kerb is as wide as it is and not as it is long. In the strip: it
+  stops short; closer beside it than `OCC_PASS`: it passes slowly; behind the nose: past already. Walkers and hulls, which can give way to
+  the side, keep the disc (`Occ.avoid`). Test: `beside`.
 - **A way that starts where a car stands eases into its lane.** `Navi.lane` moves the middle line of a road into the lane, and the place a
   car stands at stays the first point, so a way that starts in the middle of the road began with a step straight across it. A fire
   engine 42 cells long, called there, swung its front over the kerb and stood across the street for the whole call. `Navi.slant` spreads
@@ -5303,6 +5326,10 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   beds, kiosks) and keeps two or three clear places of a stall's size. The act and the carts took the widest of them and 13 of 46 towns
   had no room left for the three stalls of a fair. Order: three stalls, the carts, the act, then the rest of the stalls, each kept off
   the others by one distance whichever came first. Held by `tools/fair.test.mjs` (42 of its 46 towns have a fair) and `tools/fest.test.mjs`.
+- **A feast stands beside the street** (`Fest.onNav`). A village has no square on its plan, so its feast was put on the widest clear
+  ground, and that is the crossing of its streets: in three worlds 206 of the 281 pitches of villages stood on a carriageway, and every
+  driver waited before a cart. A pitch is refused on a way of vehicles of the plan (`Settle.way`, its corners too), on a road or a link
+  road of the land and off the level of the place; a village may use its bare ground beside the houses for it. Test: `festroad`.
 
 ### A kind of plant is a row, and a climber has a support
 

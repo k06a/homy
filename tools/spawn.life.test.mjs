@@ -1,3 +1,4 @@
+// @parts SEEDS=20261129,538604872,90210
 // Where animals appear in the real game (Spawn.life, src/game/71_spawn.js), in headless Chrome:
 //   node tools/spawn.life.test.mjs   (env SEEDS: worlds; SEC: seconds of world time watched at each place; GAME: the folder of another
 //                                     build to look at, e.g. a checkout of main: its numbers are printed and nothing fails)
@@ -12,6 +13,7 @@
 // What a track carries (fish of a school, legends, the life of the night) is made with no place and put by its track: not looked at.
 import './chrome.mjs';
 import puppeteer from 'puppeteer-core';
+import { undrawn } from './undrawn.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = process.env.GAME || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), OTHER = !!process.env.GAME;
@@ -24,6 +26,7 @@ const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '
 const bad = [], tot = { walk: 0, swim: 0, fly: 0, back: 0, bsoft: 0, soft: 0, wet: 0, wall: 0, bush: 0, car: 0, air: 0, dry: 0 };
 for (const [seed, P] of WORLDS.filter(w => !pick || pick.includes(w[0]))) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); await page.setViewport({ width: 400, height: 300 });
+  if (!OTHER) await undrawn(page);   // (animals are looked at in the call that makes them, not in the picture)
   page.on('pageerror', e => { bad.push(`${seed}: page error ${e.message}`); });
   await page.goto('file://' + path.join(ROOT, 'index.html')); await page.waitForFunction('window.G && G.UIStart && G.UIStart.demo', { timeout: 0, polling: 500 }); await sleep(3000);
   await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, P); G.UIStart.setSeed(seed); }, { ...HOUSE, ...P }, seed);
@@ -86,7 +89,7 @@ for (const [seed, P] of WORLDS.filter(w => !pick || pick.includes(w[0]))) {
   await ctx.close();
 }
 await browser.close();
-if (!OTHER && tot.walk < 10) bad.push(`only ${tot.walk} animals that walk appeared in these worlds: the law empties the world, or the test looks at nothing`);
+if (!OTHER && tot.walk < 3 * WORLDS.filter(w => !pick || pick.includes(w[0])).length) bad.push(`only ${tot.walk} animals that walk appeared in these worlds: the law empties the world, or the test looks at nothing`);
 const sum = `${tot.walk} that walk, ${tot.swim} that swim, ${tot.fly} that fly; on a crown ${tot.soft}, no floor ${tot.air}, in water ${tot.wet}, in blocks ${tot.wall}, in a bush ${tot.bush}, in a vehicle ${tot.car}, swimmers out of the water ${tot.dry}`;
 console.log(bad.length ? 'FAILED:\n  ' + bad.join('\n  ') + '\n' + sum : (OTHER ? 'the other build: ' : 'ok: every animal appears in its medium, on a floor that is free for it: ') + sum);
 process.exit(bad.length ? 1 : 0);

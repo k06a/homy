@@ -468,7 +468,7 @@ const Fix = {
     if (ld && o.blk < FIX.give) r = Nav.go(o, tx, tz, k, o.tall ? FIX_MAN : Nav.MAN); else { o.x += dx / d * k; o.z += dz / d * k; o.nx = dx / d; o.nz = dz / d; }
     // (a way that is still being looked for is no obstacle: the searches of a frame are shared by everybody on foot and counted in the
     // time they take, so on a slow device an answer comes later. That wait is his, o.lag: the clock of the site gives it to him, work)
-    if (r === 0 && !(o.nv && o.nv.p)) o.lag = (o.lag || 0) + dt; else if (r < 0 || r === 0) o.blk += r < 0 ? dt * 4 : dt; else if (o.blk < FIX.give) o.blk = Math.max(0, o.blk - dt);   // (no way: given up sooner than a way being looked for)
+    if (r === 0 && !(o.nv && o.nv.p)) o.lag = (o.lag || 0) + dt; else if (r < 0 || r === 0) o.blk += r < 0 ? dt * 4 : dt; else if (o.blk < FIX.give && !(o.hs > 1)) o.blk = Math.max(0, o.blk - dt);   // (no way: given up sooner than a way being looked for; o.hs: steps that led nowhere pay nothing back, Nav.go)
     if (o.nx != null) o.yaw = _turn(o.yaw, Math.atan2(o.nx, o.nz), dt * 8);
     o.gait += ((r > 0 ? 1 : 0) - o.gait) * Math.min(1, dt * 9); o.inst.arms = o.full ? 4 : 0;
     if (!ld) { o.y = Ground.road(o.x, o.z, o.y); return r; }
@@ -542,7 +542,7 @@ const Fix = {
     const no = { has: k => !!(o.bad && o.bad.has(k) || o.bt && o.bt.has(k)) };   // o.bad: no way there (for the job), o.bt: no good for this block
     if (o.tk !== key) { o.tk = key; o.bn = 0; o.bt = null; o.sd = this.stand(o, x, y, z, no);   // (a place he found no way to is not tried again for the next block: o.bad lives as long as the job)
       o.stt = 0; }   // (what he could not get round on the way to the last place is still there: o.blk, o.tall stay)
-    const S = o.sd; if (!S) { if (o.lad) this.to(o, o.lad.x, o.lad.z, dt, null); else this.still(o, dt); return false; }
+    const S = o.sd; if (!S) { if (o.lad) this.to(o, o.lad.x, o.lad.z, dt, null); else if (!this.off(o, dt)) this.still(o, dt); return false; }
     const at = this.to(o, S.x + .5, S.z + .5, dt, S);
     if (o.blk >= give && !o.tall && tries > 1) { o.tall = 1; o.blk = 0; o.nv = null; return false; }   // no way on foot: with the ladder over what is in the way
     // no way to that place, or he came to it on another floor, or the block is out of reach from it after all: the next best place
@@ -551,6 +551,24 @@ const Fix = {
       o.sd = ++o.bn < tries ? this.stand(o, x, y, z, no) : null; o.blk = 0; o.stt = 0; o.tall = 0; o.nv = null;
     }
     return false;
+  },
+  // on a roof with no place for the block to be had from there (the places are down by the wall, on another floor of the same columns):
+  // to the nearest edge and down it by his ladder (walk), then the places are looked for anew. Up to build 766 he stood on the roof for
+  // the rest of the job, the clock set his share, and the others waited for his blocks. False: he stands on the ground already
+  off(o, dt) {
+    if (o.cl) { this.ledge(o, dt); if (!o.cl) { o.tk = null; o.edge = null; } return true; }
+    if (o.edge === undefined || o.edge && Math.abs(o.edge[2] - o.y) > 1.5 || o.eg !== o.tk) {
+      const w = Walk.w, X = Math.floor(o.x), Z = Math.floor(o.z), Y = Math.floor(o.y + .01); o.edge = null; o.eg = o.tk;
+      if (Y > w.T.at(X, Z) + FIX.hop) for (let r = 1, bd = 1e9; r <= 24 && r < bd; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a += Math.abs(b) === r ? 1 : 2 * r) {
+        const d = Math.hypot(a, b); if (d >= bd || !Nav.loaded(X + a, Z + b)) continue;
+        const F = Ground.cell(w, X + a, Z + b, Y + 1, Math.max(1, Y - 250), FIX_MAN.hh); if (F >= 0 && F < Y - FIX.hop && Ground.clear(w, X + a, Z + b, F, Y + FIX_MAN.hh)) { bd = d; o.edge = [X + a + .5, Z + b + .5, o.y]; }
+      }
+    }
+    const e = o.edge; if (!e) return false;
+    const dx = e[0] - o.x, dz = e[1] - o.z, d = Math.hypot(dx, dz) || 1, k = Math.min(d, FIX.run * dt); o.nx = dx / d; o.nz = dz / d; o.x += o.nx * k; o.z += o.nz * k; o.yaw = _turn(o.yaw, Math.atan2(o.nx, o.nz), dt * 8); o.gait += (1 - o.gait) * Math.min(1, dt * 9);
+    const F = Ground.cell(Walk.w, Math.floor(o.x), Math.floor(o.z), Math.floor(o.y + .01) + 1, 1);
+    if (F >= 0 && F < o.y - FIX.hop) o.cl = { x: e[0], z: e[1], y0: o.y, to: F, yaw: Math.atan2(-o.nx, -o.nz) }; else { const g = Ground.at(o.x, o.z, o.y); if (g != null) Nav.lift(o, g, dt); }
+    return true;
   },
   // where a builder stands at the back of the truck (the bed: new blocks out of it, debris into it)
   rear(c, b) { const [x, z] = Drive.world(c, 0, (b - 1) * 3.2); return [x - Math.sin(c.yaw) * (c.len / 2 + 2), z - Math.cos(c.yaw) * (c.len / 2 + 2)]; },
