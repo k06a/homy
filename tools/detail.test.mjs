@@ -24,7 +24,9 @@ const X = load(); let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   '
 const D = X.Detail, SM = X.SM;
 const seeds = (process.env.SEEDS || '20261139,7,123456,99,4242,31337').split(',').map(Number), SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
 const towns = (gw, each) => { for (const [n, seed] of seeds.entries()) { const T = new X.Terr(seed, 120, 124, { site: SITES[n % SITES.length], gw }), L = fakeLand(X); L.T = T; L.opt = { gw };
-  for (let gz = -1; gz <= 1; gz++) for (let gx = -1; gx <= 1; gx++) { const s = X.Settle.cell(T, gx, gz).s; if (s) each(L, s, X.Settle.plan(L, s)); } } };
+  for (let gz = -1; gz <= 1; gz++) for (let gx = -1; gx <= 1; gx++) { const s = X.Settle.cell(T, gx, gz).s; if (s) each(L, s, X.Settle.plan(L, s)); }
+  // (a tradition of rain chains is found by that property, within 3 settlement cells: which styles stand beside the homes follows the version of the world)
+  for (let gz = -3; gz <= 3; gz++) for (let gx = -3; gx <= 3; gx++) if (Math.max(Math.abs(gx), Math.abs(gz)) > 1) { const s = X.Settle.cell(T, gx, gz).s; if (s && X.DETAIL_ST[s.style] && X.DETAIL_ST[s.style].gut === 3) each(L, s, X.Settle.plan(L, s)); } } };
 const sig = P => { let h = 0; for (const b of P.bld) for (const v of b.vols) h = (h * 31 + v.x0 * 7 + v.z0 * 13 + v.h + v.seed) | 0; return h + ':' + P.bld.length + ':' + P.boxes.length; };
 
 // is cell (x, z) at height y inside a volume of the plan other than self (its walls, rooms or roof space)
@@ -104,8 +106,8 @@ pass(GW, true);
 { // a city with storeys of several rooms (few houses of a town have them): found by that property within 3 settlement cells of the homes
   const mk = (seed, gw, gx, gz) => { const T = new X.Terr(seed, 120, 124, { site: SITES[seeds.indexOf(seed) % SITES.length], gw }), L = fakeLand(X); L.T = T; L.opt = { gw }; const s = X.Settle.cell(T, gx, gz).s; return s && { L, s, P: X.Settle.plan(L, s) }; };
   const multi = t => t.P.bld.reduce((n, bb) => { const d = X.Dwell.lay(t.P, bb); return n + (d ? d.rooms.filter(l => l.rs.length >= 2).length : 0); }, 0);
-  const at = [seeds[3], 2, 0], b = mk(...[at[0], GW, at[1], at[2]]);
-  if (!b || !multi(b)) { ok(false, '7. nothing to check: no storey of several rooms in the settlement at cell 2,0 of seed ' + at[0]); console.log(`FAILED: ${fails}`); process.exit(1); }
+  let at = null, b = null; for (let r = 0; r <= 3 && !at; r++) for (let gz = -r; gz <= r && !at; gz++) for (let gx = -r; gx <= r && !at; gx++) if (Math.max(Math.abs(gx), Math.abs(gz)) === r) { const t = mk(seeds[3], GW, gx, gz); if (t && multi(t) >= 4) { at = [seeds[3], gx, gz]; b = t; } }
+  if (!b) { at = [seeds[3]]; ok(false, '7. nothing to check: no storey of several rooms in a settlement within 3 cells of seed ' + at[0]); console.log(`FAILED: ${fails}`); process.exit(1); }
   const wb = walkTown(X, b.L, b.s, b.P);
   let room = null, bd = null; for (const bb of b.P.bld) { const d = X.Dwell.lay(b.P, bb); if (!d || wb.some(q => q.b === bb)) continue; for (const lv of d.rooms) { const q = lv.rs.length >= 2 && lv.rs.find(q => !q.L && q.r[2] - q.r[0] >= 5 && q.r[3] - q.r[1] >= 5 && !(d.door[0] >= q.r[0] - 1 && d.door[0] <= q.r[2] + 1 && d.door[1] >= q.r[1] - 1 && d.door[1] <= q.r[3] + 1)); if (q && !room) { room = { q, y: b.s.y + d.base.y0 + lv.i * d.fh }; bd = bb; } } if (room) break; }
   if (!room) ok(false, '7. nothing to check: no storey with two rooms in ' + b.s.name + '');

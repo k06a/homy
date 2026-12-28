@@ -38,8 +38,10 @@ const matOf = (L, id) => id ? L.pm[id] : -1;
       for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
         const id = vox(L, x, y, z); if (!id) continue; const m = matOf(L, id), isM = gm.has(id); if (!isM && m !== MAT.stone && m !== MAT.dirt) continue;
         if (y > Math.floor(T.at(x, z)) - 2) { if (isM) open++; continue; }   // the skin of the land: no moss in it
-        // which hollows it faces: of its own column, of the next one
-        let a = 0, b = 0; for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]) if (!vox(L, x + dx, y + dy, z + dz)) { if ((x + dx) >> 4 !== x >> 4 || (z + dz) >> 4 !== z >> 4) b++; else a++; }
+        // which hollows it faces: of its own column, of the next one (what grows in a hollow, a glowing mushroom or a crystal, is in it:
+        // only rock, earth and the moss itself close a side)
+        const hollow = i => { if (!i) return true; const q = matOf(L, i); return q !== MAT.stone && q !== MAT.dirt && !gm.has(i); };
+        let a = 0, b = 0; for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]) if (hollow(vox(L, x + dx, y + dy, z + dz))) { if ((x + dx) >> 4 !== x >> 4 || (z + dz) >> 4 !== z >> 4) b++; else a++; }
         if (isM) { moss++; if (!a && !b) bare++; }
         if (a && !b) { own[1]++; if (isM) own[0]++; } else if (b && !a) { next[1]++; if (isM) next[0]++; }
       }
