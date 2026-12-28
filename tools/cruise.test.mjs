@@ -11,6 +11,8 @@
 //     world (Spawn.way, the stream of a road, its far look) that does not ask it;
 //  4. a shot of the director: the spring overshoots, depends on the length of the frames or does not arrive; an idiom comes again before its gap, or
 //     without a clear view of the vehicle; the eye does not rise over another vehicle on the line of sight; the numbers of a following shot put the camera under the road or into the vehicle;
+//  4b. the camera in the viewer's hands jumps when taken, turns the wrong way, goes under the road, or is never given back; in a headset a shot begins,
+//     the eye is not over the vehicle, shakes with it, or does not look where the head looks;
 //  5. a puddle: the shader and the game answer differently, no rain leaves a puddle, more rain makes one smaller, or in full rain the share of
 //     hard ground under water is not a share a wet road has;
 //  6. the programme of the sky of the film gives no rain at the start, or a day of it only one weather; its page keeps a setting or a saved world.
@@ -44,7 +46,7 @@ let bad = 0; const fail = m => { bad++; if (bad <= 30) console.log('✗ ' + m); 
     for (let k = 1; k < J.pts.length; k++) if (Math.hypot(J.pts[k][0] - J.pts[k - 1][0], J.pts[k][1] - J.pts[k - 1][1]) > 11) { fail('a jump in the joined line'); break; }
     if (!near(q.L, l.L - J.cut + m.L, 1)) fail('the joined line is not as long as its parts'); most = Math.max(most, J.pts.length); l = q;
   }
-  if (most > 700) fail(`the line grows with the ride: ${most} points`);
+  if (most > (2 * CRUISE.ahead + CRUISE.keep) / 10 + 60) fail(`the line grows with the ride: ${most} points`);
   const e = Navi.at(l, l.L); if (Cruise.join(l, line(e.x, e.z, e.yaw + Math.PI, 100), s)) fail('join takes a way that turns back'); if (Cruise.join(l, line(e.x + 60, e.z, e.yaw, 100), s)) fail('join takes a way that begins elsewhere');
 }
 // ---- 2b. a corner a car can take ----
@@ -91,6 +93,27 @@ let bad = 0; const fail = m => { bad++; if (bad <= 30) console.log('✗ ' + m); 
   if (Cine.score(CINE_SHOTS.low, { ...m, busy: 1 }, 999) >= Cine.score(CINE_SHOTS.low, m, 999)) fail('traffic does not make a shot close to the road worse');
   const P = CINE_SHOTS.puddle; if (Cine.score(P, { ...m, wet: 1, rain: 1 }, 999) <= Cine.score(CINE_SHOTS.chase, { ...m, rain: 1 }, 999)) fail('a puddle in the rain is not worth a shot'); if (Cine.score(P, m, 999) > Cine.score(CINE_SHOTS.chase, m, 999)) fail('a puddle shot with no puddle');
 }
+// ---- 4b. the camera in the hands of the viewer, and on the head ----
+{
+  const { Walk, VR, Sfx } = G, w0 = Walk.w, r0 = Walk.ride, p0 = Walk.p, c0 = Town.cars, seek = Cine.seek, car = { x: 100, y: 10, z: 50, yaw: .6, v: 30, ht: 8 }, cam = { eye: [0, 0, 0], f: [0, 0, 1], fov: 1 };
+  Walk.w = { raycast: () => null }; Walk.ride = { car }; Walk.p = { x: 100, y: 10, z: 50, yaw: 2.1, pitch: -.2 }; Town.cars = []; Cine.seek = function* () { return null; };
+  const go = t => { for (let i = 0; i < t * 60; i++) { car.x += Math.sin(car.yaw) * .5; car.z += Math.cos(car.yaw) * .5; Cine.frame(cam, 1 / 60); } }, side = () => (cam.eye[0] - car.x) * -Math.cos(car.yaw) + (cam.eye[2] - car.z) * Math.sin(car.yaw), dist = () => Math.hypot(cam.eye[0] - car.x, cam.eye[1] - car.y, cam.eye[2] - car.z);
+  Cine.start(); if (Cine.turn(1, 0)) fail('the camera is taken before there is one'); go(3); const s0 = side(), e0 = [...cam.eye], x0 = car.x, z0 = car.z;
+  Cine.turn(0, 0); Cine.frame(cam, 1 / 60); if (Cine.shot.id !== 'own') fail('the viewer cannot take the camera'); if (Math.hypot(cam.eye[0] - e0[0] - car.x + x0, cam.eye[1] - e0[1], cam.eye[2] - e0[2] - car.z + z0) > 1.5) fail('the view jumps when the viewer takes the camera');
+  Cine.turn(.8, 0); go(2); if (!(side() < s0 - 8)) fail(`a drag to the right does not turn the scene to the right (${s0.toFixed(1)} to ${side().toFixed(1)})`);
+  const h1 = cam.eye[1]; Cine.turn(0, .5); go(2); if (!(cam.eye[1] > h1 + 5)) fail('a drag down does not raise the camera');
+  Cine.turn(0, -9); go(2); if (cam.eye[1] < car.y + 1.5) fail('the viewer puts the camera under the road'); Cine.turn(0, 9); go(2); if (!Number.isFinite(cam.f[0]) || cam.f[1] < -.999) fail('the camera turns over at the top');
+  Cine.turn(0, -.6); for (const [k, a, b] of [[.001, 10, 20], [1000, 80, 125]]) { Cine.zoom(k); go(3); if (!(dist() > a && dist() < b)) fail(`the zoom goes to ${dist().toFixed(0)} cells`); }
+  Cine.turn(0, 0); go(CINE.back - 1); if (Cine.shot.id !== 'own') fail('the camera is taken back at once'); go(12); if (Cine.shot.id === 'own') fail('the director never gets the camera back');
+  // on the head: the eye goes with the vehicle right over it, at an even height, and looks where the head looks; nothing the viewer does with the hands moves it
+  VR.mode = 'xr'; go(4); const q = [cam.eye[0] - car.x, cam.eye[1] - car.y, cam.eye[2] - car.z]; if (Cine.shot.id !== 'head') fail('the headset gets the shots of the director');
+  if (Math.hypot(q[0], q[2]) > 12 || q[1] < car.ht + 3 || q[1] > car.ht + 9) fail(`the eye of the headset is ${q.map(v => v.toFixed(1))} from the vehicle`);
+  if (Math.abs(cam.f[0] - Math.cos(.2) * Math.sin(2.1)) > 1e-6 || Math.abs(cam.f[1] + Math.sin(.2)) > 1e-6) fail('the headset does not look where the head looks'); if (Cine.turn(1, 0)) fail('a finger turns the view of a headset');
+  let top = 0; for (let i = 0; i < 300; i++) { const y = cam.eye[1]; car.y = 10 + (i % 2) * .6; go(1 / 60); top = Math.max(top, Math.abs(cam.eye[1] - y)); } if (top > .12) fail(`the eye of the headset shakes with the vehicle: ${top.toFixed(2)} cells in a frame`);
+  go(60); if (Cine.shot.id !== 'head') fail('a shot begins in a headset'); VR.mode = ''; go(1); if (Cine.shot.id === 'head') fail('the headset is off, and the view stays');
+  Walk.w = w0; Walk.ride = r0; Walk.p = p0; Town.cars = c0; Cine.seek = seek; Cine.stop();
+  if (!/if \(!Cine\.on\)/.test(src('76_vr.js')) || !/press\(down\) \{\s*if \(Cine\.on\) return;/.test(src('76_vr.js'))) fail('hands and sticks of a headset act in the world during a film');
+}
 // ---- 5. puddles ----
 {
   // the hash of the shader, read from its text and run on whole numbers as the GPU does
@@ -103,8 +126,8 @@ let bad = 0; const fail = m => { bad++; if (bad <= 30) console.log('✗ ' + m); 
 }
 // ---- 6. the film ----
 {
-  for (let sd = 1; sd < 40; sd++) { if (Film.part(sd, 0, FILM.hour)[0] !== 3) fail('the film does not begin in the rain'); const S = new Set(), R = []; for (let n = 1; n < 40; n++) { const [m, t] = Film.part(sd, n, n % 2 ? 22 : 12); S.add(m); R.push(t); if (!(m >= 1 && m <= 4)) fail(`weather ${m}`); }
-    if (S.size < 3) fail(`one weather for a whole day in world ${sd}`); if (Math.min(...R) < 120) fail('the weather jumps'); }
+  for (let sd = 1; sd < 40; sd++) { if (Film.part(sd, 0, FILM.hour) !== 3) fail('the film does not begin in the rain'); const S = new Set(); for (let n = 1; n < 40; n++) { const m = Film.part(sd, n, n % 2 ? 22 : 12); S.add(m); if (!(m >= 1 && m <= 4)) fail(`weather ${m}`); }
+    if (S.size < 3) fail(`one weather for a whole day in world ${sd}`); }
   if (!Film.dark(22) || !Film.dark(3) || Film.dark(12)) fail('the film takes day for night');
   if (!/if \(this\.ro\) return true/.test(src('00_util.js')) || !/if \(store\.ro\) \{ this\.id = null; return; \}/.test(src('75_save.js')) || !/Film\.page\) \{ store\.ro = 1;/.test(src('99_main.js'))) fail('the page of the film keeps something');
 }

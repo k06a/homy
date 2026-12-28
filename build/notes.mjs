@@ -3,24 +3,40 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  772: {
+  773: {
     ru: [
+      "🔄 На круговых перекрёстках машины объезжают островок по кольцу: раньше они срезали путь прямо через него, застревали там и держали за собой всю улицу",
+      "🚕 Такси спокойно уступает дорогу на перекрёстках: раньше через две секунды ожидания оно решало, что упёрлось в стену, и разворачивалось поперёк улицы",
       "🚕 Такси останавливается вдоль улицы, а не поперёк неё: после высадки оно сразу едет дальше и никому не загораживает дорогу",
       "↩️ Водители разворачиваются рядом с почтовым ящиком или тележкой: раньше они ждали, что вещь сейчас пойдёт, как пешеход",
     ],
     en: [
+      "🔄 At roundabouts cars drive round the island: they used to cut straight across it, got stuck there and held up the whole street behind them",
+      "🚕 The taxi gives way at crossings calmly: after two seconds of waiting it used to think that it had run into a wall, and turned round across the street",
       "🚕 The taxi stops along its street, not across it: once you are out it drives on at once and stands in nobody's way",
       "↩️ Drivers turn round beside a post box or a cart: they used to wait for the thing to walk off as a person does",
     ],
   },
-  771: {
+  772: {
     ru: [
-      "🔄 На круговых перекрёстках машины объезжают островок по кольцу: раньше они срезали путь прямо через него, застревали там и держали за собой всю улицу",
-      "🚕 Такси спокойно уступает дорогу на перекрёстках: раньше через две секунды ожидания оно решало, что упёрлось в стену, и разворачивалось поперёк улицы",
+      "🌐 ?drive&pano рисует поездку сразу во все стороны, как сферу для видео 360°: до 4K при 60 кадрах в секунду на быстром компьютере",
+      "🥽 В VR люди, машины и животные снова отбрасывают тени и появляются вдали плавно",
     ],
     en: [
-      "🔄 At roundabouts cars drive round the island: they used to cut straight across it, got stuck there and held up the whole street behind them",
-      "🚕 The taxi gives way at crossings calmly: after two seconds of waiting it used to think that it had run into a wall, and turned round across the street",
+      "🌐 ?drive&pano draws the ride all around at once, a sphere for 360° video: up to 4K at 60 frames a second on a fast computer",
+      "🥽 In VR people, cars and animals cast shadows again and come into sight softly",
+    ],
+  },
+  771: {
+    ru: [
+      "👆 В режиме ?drive можно осмотреться: крутите камеру вокруг машины пальцем или мышкой, приближайте двумя пальцами или колесом. Тап или клик включает следующий вид",
+      "🥽 Поездку ?drive можно смотреть в VR-шлеме: вы летите над крышей машины и смотрите куда хотите",
+      "🚗 Поездка ?drive теперь одна на всех: кто бы и когда её ни открыл, он сидит в той же машине, на той же дороге, под тем же дождём. Каждые 20 минут новая машина и новые места",
+    ],
+    en: [
+      "👆 Look around in the ?drive mode: turn the camera round the car with a finger or the mouse, bring it nearer with two fingers or the wheel. A tap or a click is the next view",
+      "🥽 Watch the ?drive ride in a VR headset: you fly over the roof of the car and look wherever you like",
+      "🚗 The ?drive ride is now one for all: whoever opens it, whenever, sits in the same car on the same road in the same rain. Every 20 minutes there is another car and another country",
     ],
   },
   770: {

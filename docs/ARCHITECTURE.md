@@ -1964,6 +1964,15 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
   round such a corner through the points that make it smoothest, never further than `KIN_JOG` cells off the way (a shortest path over the
   chords that stay near it, Imai and Iri 1988), before `Kin.round` rounds it. In nine ways of each of three worlds the places that turn by more than
   100° within 12 cells fell from 84 to 7. It stands in `Navi.carWay`, so it holds for everybody who drives.
+- **Everybody who watches is in the same car, and no server says where it is.** The ride is a train and its place a timetable (`79_tour.js`): a new
+  ride with another car in another country every `TOUR.len` seconds of the week, every piece of a way
+  has its seconds (`Cruise.secs`: a street of a settlement twice those of a road), the hour
+  (`Film.clock`) and the weather (`Film.part`) follow from the same clock. Whoever opens the page works the way out up to now, waits behind the
+  curtain till the land is made, and joins the car at full speed on a straight stretch; the driver then keeps to the timetable by his pace alone
+  (`Tour.pace`). For this the way must not depend on who asks: it is searched with the plans of all settlements on it made first (`Navi.way`,
+  `full`; with a guess through a town whose plan was not there yet two pages drove two ways, and both into walls), it goes on from the road
+  before a settlement and, where that is a dead end, from further back (`Cruise.follow`), and the time gone is counted from the end of
+  the line (`Cruise.gone`), for a driver who goes round something draws the line anew from where the car is.
 - **A camera that looks for a view is a director with a table, not a script.** `Cine` (`79_cine.js`) has idioms (behind, drifting round, from
   the side, low at a wheel, ahead, high, waiting in the grass, at a puddle, on a rise), each with the time it may last and the pause before it
   comes again. A shot is tried before it is shown: rays from the vehicle to the camera at moments of the shot to come, on the way the car
@@ -1971,7 +1980,11 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
   following shots the camera flies (critically damped springs, the same at any frame rate); a standing camera comes and goes by a cut, and never stands on
   a carriageway. It flies where others drive: whoever comes between it and the vehicle, now or in the next second, it rises over like a crane
   (`Cine.over`: how high the eye must be for the line to the roof to pass over every body), and in dense traffic the shots close to the road
-  are taken less. A shot ends where a phrase of the music begins (`Music.at`), and at once when the vehicle is lost from sight.
+  are taken less. The viewer may take the camera (`Cine.turn`, `Cine.zoom`: a finger, the mouse, two fingers, the wheel) from where it is, and
+  `CINE.back` seconds after the last touch the director has it again. On the head (a headset, a phone in a viewer, the gyroscope) there are no
+  shots and no cuts: the eye rides a little over the roof of the vehicle at an even height, and nothing but the head turns the view. In a film the
+  viewer only looks: no hand, stick or tap acts in the world, and no sign or dot of the game hangs in the view (`tools/ridelook.test.mjs`, with
+  a made-up headset in a real page). A shot ends where a phrase of the music begins (`Music.at`), and at once when the vehicle is lost from sight.
 - **A puddle is a look of the ground, not water of the world.** Rain puts no water into the world (above), so where a puddle lies is a function of
   the place and the rain, the same in the shader and in the game (`Puddle.at`, `PUD_GLSL`, whole-number hashes): it stands on hard level ground under
   the open sky, grows with the rain and dries with it, and nothing of it is saved or sent. What stands in it is the picture itself, mirrored
@@ -1980,7 +1993,15 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
 - **A page to be watched keeps nothing.** It reads the settings of the device and writes none and makes no saved world (`store.ro`).
 
 Tests: `tools/cruise.test.mjs` (the choice of places, the joint, the kept lane and its doors, the springs, the idioms and their scores, the
-puddles of the shader against those of the game, the corners a vehicle can take, the programme of the sky), `tools/spawn.test.mjs` (the door refuses a kept lane).
+puddles of the shader against those of the game, the corners a vehicle can take, the programme of the sky), `tools/tour.test.mjs` (two pages opened at different moments sit in one car), `tools/spawn.test.mjs` (the door refuses a kept lane).
+
+- **A picture of the ride all around is the same pipeline six times, not another one.** `?drive&pano` (`79_pano.js`) updates the world once and draws the
+  sides of a cube round the eye, each through everything a usual frame goes through (`Render.begin`, `Render.post`), then unrolls them into one picture
+  for a 360° video. A side is drawn wider than it is shown (`PANO.rim`), because bloom, outlines and mirrors take from the pixels beside. The land is as
+  fine by the angle as in the usual picture (`Pano.err`), whatever the size: finer land for more pixels cost half the frames. The middle of the picture
+  comes round after the vehicle slowly (`Pano.follow`), since nobody can stop a video that turns by itself. `tools/pano.test.mjs`.
+- **A view the picture is made of counts as the view of the frame.** The eyes of a headset and the sides of a panorama carry `cam.of`, the camera of the
+  frame, and `Vis` takes what they see as seen: bodies come and go by degrees and cast their shadows there too (`tools/vis.test.mjs`).
 
 ### The home street is a road like any other
 
