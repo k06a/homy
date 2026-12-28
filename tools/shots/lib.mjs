@@ -60,3 +60,13 @@ export const HZ_LIB = `(()=>{ const W = G.Walk, w = W.w, R = G.Render, gl = docu
   window.hzSlope = i => { const c = W.cam, rt = R.rt, t = Math.tan(c.fov / 2), sx = c.sx || t * c.aspect, sy = c.sy || t, f = c.sf || c.f, px = (i % rt.w + .5) / rt.w * 2 - 1, py = (Math.floor(i / rt.w) + .5) / rt.h * 2 - 1;
     const x = f[0] + px * c.r[0] * sx + py * c.u[0] * sy, y = f[1] + px * c.r[1] * sx + py * c.u[1] * sy, z = f[2] + px * c.r[2] * sx + py * c.u[2] * sy; return y / Math.hypot(x, z); };
   return 1 })()`.replace(/\n/g, ' ');
+
+// The ride of the film page (?drive, 98_film.js) in the idiom of the director a picture is named by (CINE_SHOTS of 79_cine.js). A software renderer
+// draws a frame in a second, so a wait by the clock on the wall is a handful of frames and every picture is the first view: the wait here is
+// secs of the shot itself (at a standing one: till the vehicle is so many cells away), undrawn, and then the world stands still for the picture.
+// at: the clock of the day in seconds, 0 at seven in the morning; when: a condition for the start (as others close by), waited for 90 s of the game at most.
+export const RIDE = ['wait:3000', `setTimeout(() => { location.search = '?drive'; }, 50); 1`, 'wait:4000', READY, 'until:!!(G.Cruise.on && G.Cine.shot)', 'wait:15000'];
+export const ride = (id, secs, at, when = 'true') => [NODRAW, `(()=>{ const W = G.Walk, C = G.Cine, D = G.CINE_SHOTS['${id}'], up = W._up || (W._up = W.update); let mine = null, w = 0; window.RODE = 0; ${at == null ? '' : `W.dayT = ${at}; `}W.update = function (dt) {
+  const r = up.call(W, dt), c = G.Taxi.car; if (!c || !c.lg) return r;
+  if (!mine || C.shot !== mine) { if ((w += dt) < 90 && !(${when})) return r; let S = { id: '${id}', D, a: [1, .4, .6, .5], T: 30 }; if (D.at) S = C.stand(c, S, .1, C.env(c)); if (S) { C.take(S, c); mine = C.shot; mine.cut = true; mine.T = 60; } return r; }
+  if ((D.at ? mine.t < mine.lead + 1 && Math.hypot(c.x - mine.E[0], c.z - mine.E[2]) < ${secs} : mine.t >= ${secs}) && G.Walk.w._idle) { W.update = () => {}; window.RODE = 1; } return r; }; return 1; })()`, 'until:!!window.RODE', DRAW, 'wait:6000'];
