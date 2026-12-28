@@ -47,6 +47,14 @@ for (const [seed, site] of [[3, 'sea'], [7, 'sea'], [11, 'town'], [5, 'town']]) 
   const js = Math.min(t(LavaK), t(LavaK)), wa = Math.min(t(W2), t(W2));
   rows.push({ seed, site, grid: J.W + '²', vents: J.src.length, rock, far: +far.toFixed(2), js: Math.round(js), wasm: Math.round(wa), 'µs/step js': +(js * 1000 / END).toFixed(0), 'µs/step wasm': +(wa * 1000 / END).toFixed(0) });
 }
+// 5. a volcano wider than the memory of the WebAssembly kernel (LavaW MAX cells) flows too, on the JS kernel: it threw in the worker twice a
+//    second for as long as the player was near ("lava region too big"), and such a volcano never had a flow
+{
+  const T = new Terr(3, 98, 204, { site: ['sea'], biome: 'meadow', town: 1, relief: ['volcano'], gw: GW }), v0 = T.hfm[0]; T.at(v0.x + 60, v0.z);
+  const v = { ...v0, R: LAVA.cs * Math.sqrt(LAVA.max) / 2 + 10 }, S = new LavaSim(T, v, W1); assert.ok(S.W * S.H > W1.MAX, 'the wide volcano fits the kernel: the case is not at work');
+  S.run(120, Infinity); let wet = 0; for (let i = 0; i < S.W * S.H; i++) if (S.K.d[i] > 0) wet++; assert.ok(wet > 50, `a volcano wider than the kernel has no flow (${wet} cells)`);
+  const p = S.pic(); assert.ok(p.w > 0 && p.h > 0, 'nothing of it to draw'); LavaW.free(); assert.ok(!LavaK.g, 'its memory is kept after the volcano is gone');
+}
 console.table(rows);
 const sj = rows.reduce((a, r) => a + r.js, 0), sw = rows.reduce((a, r) => a + r.wasm, 0);
 console.log(`whole eruption (${END} steps) on average: JS ${Math.round(sj / rows.length)} ms, WASM ${Math.round(sw / rows.length)} ms, ×${(sj / sw).toFixed(2)}; wasm ${fs.statSync(wasmFile).size} bytes`);
