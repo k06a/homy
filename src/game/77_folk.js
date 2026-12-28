@@ -580,11 +580,11 @@ const Folk = {
           const bx = c.x - sn * sz, bz = c.z - cs * sz;
           const canBikePhys = dt > 0 && st.r && typeof Pilot !== 'undefined' && typeof Drive !== 'undefined' && Drive.phys && Town.loaded && Town.loaded(bx, bz) && b.units;
           const bkit = {
-            plan: bk => { const d = bk.rx == null || dt <= 0 ? 0 : Math.hypot(c.x - bk.rx, c.z - bk.rz); bk.x = bx; bk.z = bz; bk.yaw = c.yaw; bk.rx = c.x; bk.rz = c.z; if (d < 4) { bk.rd = (bk.rd || 0) + d; bk.v = dt > 0 ? d / dt : 0; if (bk.veh.wr && typeof Legs !== 'undefined') Legs.roll(bk, bk.rd, bk.v, dt); } },
+            plan: bk => { const d = bk.rx == null || dt <= 0 ? 0 : Math.hypot(c.x - bk.rx, c.z - bk.rz); bk.x = bx; bk.z = bz; bk.yaw = c.yaw; bk.rx = c.x; bk.rz = c.z; if (d < 4) { bk.rd = (bk.rd || 0) + d; bk.v = dt > 0 ? Sim.pace(d, dt, bk.vmax || 24, bk.v) : 0; if (bk.veh.wr && typeof Legs !== 'undefined') Legs.roll(bk, bk.rd, bk.v, dt); } },
             exact: (bk, _t, sdt) => {
               if (!canBikePhys) return bkit.plan(bk);
               const W = this.bikeWay(st.r), sP = Pilot.proj(W, bk.x, bk.z, st.dist || 0, 10, 14);
-              Pilot.drive(bk, W, sP, spCells * 2.1, sdt);
+              Pilot.roll(bk, W, sP, spCells * 2.1, sdt);
               c.x = bk.x + Math.sin(bk.yaw) * sz; c.z = bk.z + Math.cos(bk.yaw) * sz; c.yaw = bk.yaw;
             },
           };

@@ -1722,6 +1722,14 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
   a passenger and a town count: finished, people run over, vehicles run into, walls touched, time, time off the way, time in the air, jolts. Turning round and parking have
   their own courses (`tools/escape.mjs`, `tools/cones.mjs`). The numbers of the driver of the game are a ratchet
   (`tools/arena.limits.json`): a change to `Pilot` may lower them, never raise them. Test: `tools/arena.test.mjs`.
+- **Who comes behind me follows me; I never wait for it.** One whose way comes over my body first, going my way there, stops behind me
+  (`fo` in `Pilot.cars`). Where a sharp bend lies between us the two headings alone say "from the right", and a driver at such a bend
+  stood for everybody who came up behind it on its own street. Test: `tools/pilotcars.test.mjs` (a bend each way, others behind).
+- **The answer of `Pilot.drive` is never thrown away.** Null means that the physics did not take the step, so the caller places the
+  vehicle; a caller with no placing of its own asks `Pilot.roll`, which rolls it on along the way. Test: the same file reads the sources.
+- **A jump is no speed** (`Sim.pace`). A body that a plan places has the speed of the way it covered, unless it could not have covered it:
+  then it was put there, and it keeps the speed it had. A resident's car put on its plan had 1000 cells/s, kept it while it stood, and
+  the drivers near it gave way to it. Test: `tools/carheld.test.mjs` (the clock moved).
 - **A driver sees the people and the vehicles, whoever called it.** The look at who is on the way is in the one step every caller goes
   through, `Pilot.drive`, like the wall: people and animals by `Pilot.life` (a caller that looked itself this step, with a skip of its
   own, is not asked twice), every other vehicle of `Town.cars` by `Pilot.cars`. Before, each caller had eyes of its own or none
@@ -1860,6 +1868,10 @@ one geometry of lanes, junctions, stops, doors and wheels to keep right; a secon
   where that turn is no more than a right angle: the end of a side street shorter than the car is no place to stand. One way in three to
   a person by a kerb ended so, across the lanes, the nose between the trees of a square, and the ride on from there never began. The
   person walks `TAXI.tail` cells more at most. Test: `tools/ways.test.mjs`, part `stop`.
+- **Every driver slows down before a bend.** Whoever gives a car its speed on a way asks `Pilot.bend` how fast its wheels keep to the bends
+  ahead: the traffic, the police, the taxi and the ride of `?drive`. The taxi looked only at how much the way turns off its heading 14
+  cells on; it came to a right angle of a street at 54 cells/s, went 16 cells wide of its line and scraped along the houses until it was
+  let out by a manoeuvre. Test: `tools/taxi.pose.test.mjs`, part 3 (a taxi at full pace and a right angle, to either side).
 - **A point of a lane is its lane's width from the whole way.** Moving every point of a way to its right gives the lane only where
   the way turns wider than the lane is far from its middle. On the inside of a tighter corner (a street corner 3 cells in radius, the
   lane 7 cells out) the moved points pass each other and stand nearer to the other arm of the corner than the lane is wide: they are

@@ -9,7 +9,8 @@
 //   left   — after FOLK_HELD hours the car is left where it stands: it is nobody's body any more, its owner does without a car for
 //            the rest of that day (as when the player took it), and has one again the day after;
 //   jump   — the clock moved (a tool, a sleep): the body is put on the plan with the plan's heading at once, it does not turn towards
-//            it over several frames (it stood across its garage and was held by the walls).
+//            it over several frames (it stood across its garage and was held by the walls). The jump is no speed: the way of one frame
+//            over its time made a parked car one of 1000 cells a second, and the drivers near it stood waiting for it.
 const GW = String((await import('./genv.mjs')).GW); process.env.GW = process.env.GW || GW;
 const city = await import('./city.mjs');
 let D = 3; const TAU = Math.PI * 2, Life = { T: D * 24 + 8.2, h: 8.2, person: () => null }, Town = { cars: [], ready: () => true, loaded: () => false, place() {} }, Walk = { p: { x: 0, z: 0 } };
@@ -59,6 +60,7 @@ const run = (h0, h1, wall, each) => { for (let h = h0; h < h1; h += dh) { const 
   if (hj == null) fail('jump: the leg has no place with the car turned away from its stall');
   else { run(t0 - .005, t0 - .005 + dh * 3, 0); F.carsTick(dt, pl, P, D, hj, y, pl); { const e = at(hj - (ag.lag || 0)); pl.x = e.x; pl.z = e.z; } const c = F.cb.get(ag.i), p = at(hj - (ag.lag || 0));
     if (!c) fail('jump: no body'); else if (Math.hypot(c.x - p.x, c.z - p.z) > .01 || da(c.yaw, p.yaw) > .01) fail(`jump: the body is turned ${da(c.yaw, p.yaw).toFixed(2)} from the heading of its plan after the clock moved`);
+    else if (Math.abs(c.v) > 60) fail(`jump: a body put ${Math.hypot(p.x - a0.x, p.z - a0.z).toFixed(0)} cells further has a speed of ${c.v.toFixed(0)} cells a second: everybody gives way to it`);
     else console.log(`jump: the clock moved ${((hj - t0) * 60).toFixed(1)} minutes, the body stands on its plan with the plan's heading`); } }
 console.log(fails ? 'FAILED' : 'ok: the plan of a car waits for its body, a car held for good is left, a moved clock puts the body on the plan');
 process.exit(fails ? 1 : 0);

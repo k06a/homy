@@ -14,7 +14,7 @@
 // it changes ('way'), the stage ('ph') and an 'at' only when its real car parts from the rule (Lock.reckon); the others draw a car of the same
 // seed on the rider (Taxi.view, Taxi.follow). With somebody inside, the car is that player's vehicle, which Net already shows (Net.rideNow):
 // the rider is drawn on the way there, while waiting and driving away.
-const TAXI = { rr: 5, far2: [1.5, 2, 3, 5, 1e9], avg: 58, push: 5, V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24, pass: 60, tail: 24, bend: .9 };   // (tail, bend: Taxi.stop)
+const TAXI = { rr: 5, far2: [1.5, 2, 3, 5, 1e9], avg: 58, push: 5, V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24, pass: 60, tail: 24, bend: .9, slow: 12 };   // (tail, bend: Taxi.stop)
 // the side shifts tried to go round something in the lane, smallest first: lanes are about 4 m (20 cells), so up to a whole lane over
 const TAXI_DRV = { thr: .7 }, TAXI_OWN = { thr: .7, cars: false };   // how the taxi driver works the pedals (Pilot.pedals): a little brisker than the traffic
 const TAXI_OFF = [4, -4, 7, -7, 10, -10, 14, -14, 20, -20];   // (cells to the left: round a thing through the other lane first, the kerb side second: one side of the road, 74_town_round.js)
@@ -239,6 +239,9 @@ if (c.pl !== l || L.s > (c.pg || 0) + 8) { c.pl = l; c.pg = L.s; c.stk = 0; L.bk
     if (c.stk > (rest < 80 ? 8 : (L.rr || 0) < TAXI.rr && blk === 'wall' ? 1e9 : 30) && !L.done) { L.done = 1; c.v = 0; this.blocked = rest >= 80 ? blk : ''; if (L.k === 'go' && rest >= 80) toast(tr('🚕 Дальше не проехать: выходите здесь', '🚕 The way is blocked: please get out here'), 3000); return this.arrived(L.k); }
     const sh = Math.abs(tgo - (c.lo || 0)) > .2;
     let tv = out ? 0 : Math.min(V * Math.max(.35, 1 - Math.abs(db) * .55), Math.sqrt(2 * B * Math.max(0, rest)) + 1, lim, sh ? 18 : 1e9);
+    // never faster than the wheels keep to the way in the bends ahead, slowing down before them, as every driver does
+    // (TAXI.slow: up to that speed the wheels turn as far as they can, Kin.drive; slower than that buys no tighter bend, only a crawl)
+    if (tv > 0) tv = Math.min(tv, Math.max(TAXI.slow, Pilot.bend(c, Pilot.navi(l), L.s, 34)));
     if (lim < 0) tv = lim;
     if (L.bk != null) tv = -5;   // backing up before going round
     if (rest <= .05) tv = 0;
