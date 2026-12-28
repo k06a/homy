@@ -20,6 +20,9 @@ const PLAN_INF = .15;   // cells the outline of the body is pushed out when pose
 const PLAN_COST = { back: 1.6, gear: 14, steer: .15, turn: .05 };
 const Plan = {
   work: 0,   // what the searches cost since the start: bodies set against a room (free). Not a clock: the same on every machine, so a ratchet can hold it (tools/plancost.test.mjs, the driving arena)
+  // the ground under car c, near height y. (Not y itself: driven by its route a car is a cell or two over the road for a moment, on a bank
+  // where it moved aside for another one. The room was grown from up there, the ground all round was a drop, and there was no way anywhere)
+  level(w, c, y) { const t = Ground.cell(w, Math.floor(c.x), Math.floor(c.z), y + 1, y - DRIVE_STEP - 2); return t >= 0 ? t : y; },
   // the room around: a grid of distances (cells) from the nearest solid at body height. y0: the ground the car stands on. The ground is
   // followed from under the car, column to column, as the wheels would (Drive.phys): up or down a cell at a time is the slope of a road or a
   // kerb, so a ramp or a hill is room at its own height all the way; more than that, nothing to stand on, or a block at body height over
@@ -27,6 +30,7 @@ const Plan = {
   // first, and never both with a way between them (tools/planlevel.test.mjs)
   room(x0, z0, x1, z1, y0, cones, self) {
     const w = Walk.w, nx = x1 - x0 + 1, nz = z1 - z0 + 1, N = nx * nz, D = new Float32Array(N), BIG = 1e6;
+    if (w && self) y0 = this.level(w, self, y0);
     if (!w) D.fill(BIG);
     else {
       const lv = new Int16Array(N), tr = new Int16Array(N).fill(-32768), q = new Int32Array(N); let qh = 0, qt = 0;   // (lv: the height of the car on that column; tr: the height it was last tried from)
@@ -101,17 +105,39 @@ const Plan = {
   // the length of the way from every cell of the room to (gx, gz) for a point that keeps `clear` cells from everything (8 neighbours)
   hol(room, gx, gz, clear) {
     const k0 = Math.floor(gx) + ',' + Math.floor(gz) + ',' + clear, ch = room.hc || (room.hc = new Map()); if (ch.has(k0)) return ch.get(k0);
-    const nx = room.nx, nz = room.nz, D = room.D, out = new Float64Array(nx * nz).fill(1e6), gi = Math.floor(gx) - room.x0, gj = Math.floor(gz) - room.z0;
-    ch.set(k0, out); if (gi < 0 || gj < 0 || gi >= nx || gj >= nz) return out;
-    const q = [gi * nz + gj], dq = [0]; out[q[0]] = 0;
+    const nx = room.nx, nz = room.nz, gi = Math.floor(gx) - room.x0, gj = Math.floor(gz) - room.z0, out = this.flood(room, gi < 0 || gj < 0 || gi >= nx || gj >= nz ? [] : [gi * nz + gj], [0], clear);
+    ch.set(k0, out); return out;
+  },
+  // the same from many cells at once: Q the cells, V how far each of them is already
+  flood(room, Q, V, clear) {
+    const nx = room.nx, nz = room.nz, D = room.D, out = new Float64Array(nx * nz).fill(1e6), q = [], dq = [];
     const push = (k, d) => { q.push(k); dq.push(d); let i = q.length - 1; while (i) { const p = (i - 1) >> 1; if (dq[p] <= d) break; q[i] = q[p]; dq[i] = dq[p]; i = p; } q[i] = k; dq[i] = d; };
     const pop = () => { const k = q[0], lk = q.pop(), ld = dq.pop(); if (q.length) { let i = 0; for (;;) { let m = 2 * i + 1; if (m >= q.length) break; if (m + 1 < q.length && dq[m + 1] < dq[m]) m++; if (dq[m] >= ld) break; q[i] = q[m]; dq[i] = dq[m]; i = m; } q[i] = lk; dq[i] = ld; } return k; };
+    for (let i = 0; i < Q.length; i++) { out[Q[i]] = V[i]; push(Q[i], V[i]); }
     while (q.length) {
       const d0 = dq[0], k = pop(); if (d0 > out[k]) continue;
       const i = (k / nz) | 0, j = k - i * nz;
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b) continue; const I = i + a, J = j + b; if (I < 0 || J < 0 || I >= nx || J >= nz) continue; const K = I * nz + J; if (D[K] <= clear) continue; const d = d0 + (a && b ? 1.4142 : 1); if (d < out[K]) { out[K] = d; push(K, d); } }
     }
     return out;
+  },
+  // the way of a car that has to turn round to get to a goal: whatever it does, somewhere on it the car stands askew by `a` to the heading of
+  // the goal, so from every cell the way there leads by a place where the body fits so. (a: the angle at which a body is widest across a lane
+  // that goes the way of the goal, corner to corner: Plan.askew.) How long that is for a point (as hol, whose field for the goal is h), or
+  // null: there is no such place in this room, and no way. dk: the outline of the car
+  askew: c => Math.PI / 2 - Math.atan2(c.wid || 6, c.len),
+  turn(room, h, yaw, a, dk, clear) { const Q = this.wide(room, yaw, a, dk, clear, h); return Q.length ? this.flood(room, Q, Q.map(k => h[k]), clear) : null; },
+  // the cells of a room where the body stands free turned by `a` either way from yaw (h: only those a field of ways gets to)
+  wide(room, yaw, a, dk, clear, h) {
+    const N = room.nx * room.nz, nz = room.nz, D = room.D, Q = [];
+    for (let k = 0; k < N; k++) { if (D[k] <= clear || h && h[k] >= 1e6) continue; const x = room.x0 + ((k / nz) | 0) + .5, z = room.z0 + k % nz + .5; if (this.free(room, dk, x, z, yaw + a) || this.free(room, dk, x, z, yaw - a)) Q.push(k); }
+    return Q;
+  },
+  // how far from where the car stands is the nearest place wide enough to turn round to the heading gyaw with ease, a gap of m cells all round
+  // the body (cells of way; Infinity: none in the room)
+  toTurn(c, room, gyaw, m) {
+    const g = Kin.geo(c), clr = (c.wid || 6) * .45, Q = this.wide(room, gyaw, this.askew(c), this.discs(c, m, .6, 0), clr); if (!Q.length) return Infinity;
+    const d = this.flood(room, Q, Q.map(() => 0), clr), i = Math.floor(c.x + Math.sin(c.yaw) * g.ar) - room.x0, j = Math.floor(c.z + Math.cos(c.yaw) * g.ar) - room.z0, v = d[i * room.nz + j]; return v < 1e6 ? v : Infinity;
   },
   // the room for a search between two poses of the rear axle (R cells round both)
   box(c, r0x, r0z, rgx, rgz, o) {
@@ -123,7 +149,7 @@ const Plan = {
   // the search, a slice at a time: a generator that yields every few hundred poses (Pilot.job spreads it over frames, so a driver thinking
   // never stalls the game) and returns { P, n, g, room } or null. o: arc (cells a move), lock (share of full lock), cell / nh (the grid of
   // poses: cells, headings a turn), sp (outline points), margin, max (poses looked at), hw (weight of the heuristic), rs (false: the old
-  // heuristic, no Reeds–Shepp: as in build 347), room, R, cones, tol, yt, not (what Pilot.man was held on here, c.mno: the first move is none of those)
+  // heuristic, no Reeds–Shepp: as in build 347), room, R, cones, tol, yt, turn (see Plan.turn), not (what Pilot.man was held on here, c.mno: the first move is none of those)
   *gen(c, gx, gz, gyaw, o = {}) {
     const g = Kin.geo(c), wb = g.wb, sa = Vcls.get(c).sa * (o.lock || PLAN_LOCK), tm = Math.tan(sa), rmin = wb / tm, dk = this.discs(c, o.margin, Math.min(o.sp || 1.2, .6), PLAN_INF);   // (the outline never sparser than .6 and a little out: no corner of a wall slips in between)
     const ks = o.rs === false ? 1 : Math.max(1, wb / PLAN_WB), ARC = (o.arc || PLAN_ARC) * ks, CELL = (o.cell || 1) * ks, NH = o.nh || PLAN_H, NS = Math.max(2, Math.ceil(ARC / .8)), rs = o.rs !== false;   // (ks: a bus gets longer arcs on a coarser grid, as a car's to its size)
@@ -133,8 +159,10 @@ const Plan = {
     const key = (x, z, y) => (Math.floor((x - room.x0) / CELL) * nzc + Math.floor((z - room.z0) / CELL)) * NH + ((Math.round(y / (2 * Math.PI) * NH) % NH + NH) % NH);
     // the heuristic: the longer of the way round the obstacles for a point as wide as the car (Dijkstra over the room from the goal) and the
     // shortest manoeuvre with nothing in the way (Reeds–Shepp at the radius of the search: it knows that turning round costs a circle)
-    const hol = this.hol(room, rgx, rgz, (c.wid || 6) * .45);
-    const H = rs ? (x, z, y) => { const i = Math.floor(x) - room.x0, j = Math.floor(z) - room.z0, d = Math.max(RS_HYP(x - rgx, z - rgz), hol[i * nz + j]); return Math.max(d, RS.hq(x, z, y, rgx, rgz, gyaw, rmin) * rmin); }
+    // (turn: the car has to go somewhere else to turn round, to a place with that gap all round the body: Plan.turn)
+    const clr = (c.wid || 6) * .45, hol = this.hol(room, rgx, rgz, clr), ask = this.askew(c), off = y => Math.abs(_wrap(y - gyaw)) > ask;
+    const hot = o.turn && off(y0) && this.turn(room, hol, gyaw, ask, this.discs(c, o.turn, .6, 0), clr) || hol;
+    const H = rs ? (x, z, y) => { const i = Math.floor(x) - room.x0, j = Math.floor(z) - room.z0, d = Math.max(RS_HYP(x - rgx, z - rgz), (off(y) ? hot : hol)[i * nz + j]); return Math.max(d, RS.hq(x, z, y, rgx, rgz, gyaw, rmin) * rmin); }
       : (x, z, y) => { const i = Math.floor(x) - room.x0, j = Math.floor(z) - room.z0, d = Math.max(RS_HYP(x - rgx, z - rgz), hol[i * nz + j]), dy = Math.abs(_wrap(y - gyaw)); return Math.max(d, dy * Math.min(wb / tm, 24) * .8) + (d < 8 ? dy * 4 : 0); };
     const HW = o.hw || (rs ? PLAN_HWR : PLAN_HW);
     // the analytic expansion: the Reeds–Shepp words from a pose straight to the goal, the cheapest three by the costs of the search (backing

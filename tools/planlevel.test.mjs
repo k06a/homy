@@ -7,7 +7,9 @@
 //   2. the same bank without rails: its edge is no way either (a drop is not a step);
 //   3. from the ground: under the deck and out of it again is one floor, and room;
 //   4. a slope of a cell in a cell, a kerb and the ramp stay a way: nothing is lost that the wheels climb;
-//   5. a thing that stands about is its body, not a person about to walk the way it faces.
+//   5. a thing that stands about is its body, not a person about to walk the way it faces;
+//   6. the floor is the ground under the car, not the height the car is written down at: driven by its route a car is a cell or two over the
+//      road for a moment, and the ground all round it was a drop (a pickup at the end of a track found no way for two minutes).
 const { load } = await import('./city.mjs');
 const WALK = { w: null };
 const X = load(['10_shape', '71_ground', '73_plan'], { Walk: WALK, Town: { cars: [] }, Nav: { bodies: [] }, DRIVE_STEP: 2 }, 'X.Plan = Plan; X.Nav = Nav;');
@@ -38,4 +40,8 @@ const out = R => { let n = 0; for (const s of [-1, 1]) for (let x = -30; x <= 36
   ok(n > 4 && far < 4, `a post box takes ${n} cells, the farthest ${far.toFixed(1)} from its middle: no way ahead of it is kept free`);
   ok(c > 60 && cf > 5 && cf < 8, `a cart of 12 by 6 takes ${c} cells up to ${cf.toFixed(1)} from its middle: its whole body`);
   ok(p > n && pf > 6, `a person keeps the way ahead: ${p} cells, up to ${pf.toFixed(1)}`); }
+{ const count = y => { const S = Plan.room(-30, -30, 30, 30, y, null, { x: 0, y, z: 0, wid: 8, units: [] }); let n = 0; for (let x = -28; x < 28; x++) for (let z = -28; z < 28; z++) if (at(S, x, z)) n++; return n; };
+  WALK.w = { solid: (x, y, z) => y < 0, transp: new Uint8Array(4), get(x, y, z) { return y < 0 ? 1 : 0; }, cols: { get: () => ({ ready: true }) } }; const all = count(0);
+  for (const y of [-1, 1, 2, 3]) ok(count(y) === all && all === 56 * 56, `written down ${y} cells off the ground: ${count(y)} of ${all} columns are room`);
+  world(true); const R = room(0, H + 2); let deck = 0; for (let x = -30; x <= 30; x++) for (let z = -5; z <= 5; z++) if (at(R, x, z)) deck++; ok(deck === 61 * 11 && !out(R), `two cells over a deck: the deck is room (${deck} of ${61 * 11}), its rails are not`); }
 console.log(bad.length ? bad.length + ' FAILED' : 'ok'); process.exit(bad.length ? 1 : 0);

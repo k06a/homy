@@ -39,6 +39,9 @@ ok(T1 < T0 / 5, `the joints keep ${T1.toFixed(2)} of ${T0.toFixed(2)} rad`);
 // a step aside of a lane in the middle of a long street: a slant a car drives, the street before and after it as it was
 { const P = [[0, 0], [0, 100], [0, 200], [0, 300], [4, 301], [4, 400], [4, 500]], a = Kin.round(P, KIN_R), b = Kin.ease(a, KIN_TURN);
   ok(beyond(a, CAR) > .5, 'control: the step aside is no bend'); ok(beyond(b, CAR) < .05, `a step aside keeps ${beyond(b, CAR).toFixed(2)} rad too tight`); ok(b[1] === a[1] && b[2] === a[2] && b.includes(a[a.length - 2]), 'the street far from the step is drawn anew'); }
+// where the way may not run it does not: a wall by the step aside. No point goes into it, and the rest of the turn is still spread
+{ const P = [[0, 0], [0, 100], [0, 200], [0, 300], [4, 301], [4, 400], [4, 500]], a = Kin.round(P, KIN_R), ok1 = (x, z) => !(x > .5 && x < 3.5 && z < 300), b = Kin.ease(a, KIN_TURN, KIN_JOG, ok1), c = Kin.ease(a, KIN_TURN), into = Q => steps(Q, 1).filter(q => !ok1(q[0], q[1])).length;
+  ok(into(c) > into(a) + 3, 'control: the way keeps out of the wall by itself'); ok(into(b) <= into(a) + 1, `${into(b)} cells of the way are in a wall, ${into(a)} were`); ok(beyond(b, CAR) < beyond(a, CAR), 'a wall on one side, and nothing is spread'); }
 // what needs nothing is not touched
 for (const P of [[[0, 0], [0, 100], [100, 100]], [[0, 0], [10, 90], [40, 160], [90, 200]], [[0, 0], [0, 50]], [[0, 0], [1, 1], [2, 2]], [[5, 5], [5, 5], [5, 60], [5, 60]]]) { const a = Kin.round(P, KIN_R), b = Kin.ease(a, KIN_TURN); ok(same(a, b), 'a way without a tight bend is changed: ' + JSON.stringify(P)); }
 // the cost: twenty times the way with twenty times the joints takes no more than some forty times as long

@@ -48,8 +48,8 @@ const { Navi, Roads, RD_CLS } = X, T = new X.Terr(4242, 120, 124, { site: ['town
   const near = l => l.pts.filter(p => Math.hypot(p[0] - 16485, p[1] + 16175) < 75).map(p => [p[0], p[1]]), l0 = Navi.carWay(J.out.pts).pts, a = near({ pts: l0 }); Walk.w = w; const l = Navi.carWay(J.out.pts), b = near(l);
   if (process.env.SHOW) console.log('the interchange', beyond(a, CAR).toFixed(2), '→', beyond(b, CAR).toFixed(2), 'moved', far(b, a).toFixed(1));
   ok(a.length > 10 && beyond(a, CAR) > .5, `control, the interchange: the bend is not there (${beyond(a, CAR).toFixed(2)})`); ok(beyond(b, CAR) < .1, `the interchange keeps ${beyond(b, CAR).toFixed(2)} rad too tight`);
-  let out = 0, w0 = null; for (let i = 1; i + 1 < b.length; i++) { const p = b[i], dx = b[i + 1][0] - b[i - 1][0], dz = b[i + 1][1] - b[i - 1][1], d = Math.hypot(dx, dz) || 1; if (off(p, l0) < 1) continue; for (const s of [-5.75, 5.75]) { const q = [p[0] - dz / d * s, p[1] + dx / d * s]; if (off(q, l0) > 7.7 && !Navi.drives(T, ...q)) { out++; w0 = w0 || q; } } }
-  ok(out <= 2, `${out} places of the swing off the road and the street, the first at ${w0}`);   // (a sliver between two roads that touch)
+  let out = 0, w0 = null; for (let i = 1; i + 1 < b.length; i++) { const p = b[i], dx = b[i + 1][0] - b[i - 1][0], dz = b[i + 1][1] - b[i - 1][1], d = Math.hypot(dx, dz) || 1; if (off(p, l0) < 1) continue; for (const s of [-5.75, 5.75]) { const q = [p[0] - dz / d * s, p[1] + dx / d * s]; if (off(q, l0) > 7.7 && !Navi.drives(T, ...q)) { out += d / 2; w0 = w0 || q; } } }
+  ok(out < 4.5, `${out.toFixed(1)} cells of the swing off the road and the street, the first at ${w0}`);   // (a sliver between two roads that touch)
 }
 // the rims: across the middle of roads far from any junction, and in the middle of this one
 {

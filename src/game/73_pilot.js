@@ -51,6 +51,8 @@ const PILOT_TIERS = [
   { k: 'fine', arc: 2, lock: 1, margin: .85, sp: .6, cell: 1, max: 12000 },
   { k: 'inch', arc: .75, lock: 1, margin: .5, sp: .5, cell: .5, nh: 144, max: 12000 },
 ];
+const PILOT_WIDE = 90;   // cells round a car and its goal that are looked through for a place to turn round in
+const PILOT_EASE = 2.5;   // cells round the body that make a place wide enough for that
 const PILOT_LINK = { arc: 4.5, lock: .9, margin: 1, sp: .8, cell: 2, max: 3000 };
 // The street traffic of Town: as PILOT_TR, and it has judged the other vehicles itself (Town.round spaces its cars and sends them round each
 // other; two sets of rules holding one car do not agree on who waits, so until Town.round is folded into Pilot.cars the traffic keeps to its own)
@@ -248,6 +250,12 @@ const Pilot = {
         continue;
       }
       const S = yield* Plan.gen(c, gx, gz, gyaw, Object.assign({}, o, t, { room, not })); n += Plan.last.n; if (S) return this.mk(c, Plan.moves(c, S), n, o, t.k || 'plan', t0, room);
+      // it has to turn round and there is no room for that where it stands (a track on a bank, a lane between walls): the finer tiers would spend
+      // their budget on the spot. A driver goes on to the next wide place, a yard or a crossing, and turns there: the same search in a wider room
+      if (t.k === 'coarse' && !o.room && Math.abs(_wrap(c.yaw - gyaw)) > Plan.askew(c)) {
+        const far = Plan.box(c, r0x, r0z, rgx, rgz, Object.assign({}, o, { R: PILOT_WIDE })), d = Plan.toTurn(c, far, gyaw, PILOT_EASE); if (d < c.len / 2 || d === Infinity) continue;
+        const S = yield* Plan.gen(c, gx, gz, gyaw, Object.assign({}, o, t, { room: far, not, max: 3 * t.max, turn: PILOT_EASE })); n += Plan.last.n; if (S) return this.mk(c, Plan.moves(c, S), n, o, 'wide', t0, far);
+      }
     }
     if (o.shuffle !== false && !K && !not) K = Plan.shuffle(c, gyaw, { room, cones: o.cones });
     if (K) return this.mk(c, Plan.moves(c, K), n, o, 'shuffle', t0, room);
@@ -466,11 +474,22 @@ const Pilot = {
     return null;
   },
   // where to get back to on a way: the first pose along it from s0 on (every few cells, from a turn's length out) where the car stands free
-  // of blocks and of the others. W: a Pilot way; null: nothing free within reach
-  goal(c, W, s0) {
-    const r = Kin.rmin(c);
-    for (const d of [1.5, 2.2, 3, 1, 4, 5.5]) { const q = W.at(s0 + r * d + c.len / 2); if (!Drive.buried(c, q[0], q[1], q[2], 1) && Drive.free(c, q[0], q[1], q[2]) && !Drive.brink(c, q[0], q[1], q[2])) return q; }
-    return null;
+  // of blocks and of the others. W: a Pilot way; null: nothing free within reach. k: so many of them are passed over (a driver who found no
+  // way to the first one tries the next)
+  goal(c, W, s0, k = 0) {
+    const r = Kin.rmin(c), h = c.len / 2, Y = [c.y], H = e => { for (let i = Y.length; i <= Math.ceil(Math.max(e, 0) / 2); i++) { const q = W.at(s0 + i * 2); Y.push(this.under(q[0], q[1], Y[i - 1])); } return Y[Math.ceil(Math.max(e, 0) / 2)]; }, F = [];
+    for (const d of [1.5, 2.2, 3, 1, 4, 5.5]) { const e = r * d + h, y = H(e), q = W.at(s0 + e); if (!this.stands(c, q[0], q[1], q[2], y, Math.atan((H(e - h) - H(e + h)) / c.len))) continue; if (F.length === k) return q; F.push(e); }
+    return F.length ? W.at(s0 + F[k % F.length]) : null;
+  },
+  // would the car stand free at a pose, on the ground that is there: y the height near it, tilt the slope. (Looked at from the height the car
+  // has now, every place up a slope was under the ground and every place down it an edge, and a driver at the end of a track on a hill
+  // found no place to turn to)
+  stands(c, x, z, yaw, y, tilt) {
+    const y0 = c.y, t0 = c.tilt, b0 = c.bank, al = (x - c.x) * Math.sin(c.yaw) + (z - c.z) * Math.cos(c.yaw);
+    try {
+      c.tilt = tilt; c.bank = 0; c.y = y + Math.tan(tilt) * al; const p = Drive.poise(c, x, z, yaw), on = Math.abs(p[0] - y) < DRIVE_STEP + 2; c.y = on ? p[0] : y; if (on) { c.tilt = p[1]; c.bank = p[2]; }
+      return !Drive.buried(c, x, z, yaw, 1) && !Drive.brink(c, x, z, yaw) && !Occ.carAt(c, x, z, yaw) && !Occ.footAt(c, x, z, yaw, -.6);
+    } finally { c.y = y0; c.tilt = t0; c.bank = b0; }
   },
   // the wheel on a move of a plan (see man): the stick for the angle of the front wheels
   track(c, m, s) {

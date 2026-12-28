@@ -1801,6 +1801,18 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
   are about to walk there. A post box or a cart of a feast is among the bodies of the street as well, and faces somewhere: ten cells of
   open square before a post box were closed, across a taxi that stood beside it. What stands about (`e.th` of `Nav.bodies`) is a box, its
   own length and width, as a vehicle is. Test: `tools/planlevel.test.mjs` (5).
+- **Who has no room to turn round goes to where there is room.** A pickup stood for minutes at the end of a track: the track lies on a bank as
+  wide as the car is long, corner to corner, and the search tried every pose of that strip until its budget was gone, tier after tier, though
+  the ground opened twenty cells on. Whatever a car does to come out the other way round, somewhere it stands askew to that way with its
+  longest measure across (`Plan.askew`), so a place where the body fits so is a waypoint of every such way. When the first tier finds nothing
+  and that place is not here (`Plan.toTurn`, a gap of `PILOT_EASE` round the body), the driver looks `PILOT_WIDE` cells about and the search
+  is led by way of that place: the way of a point to the goal through it (`Plan.turn`) is the bound of a pose that faces away, as the
+  obstacle field is in hybrid A\* (Dolgov et al. 2008). From 5 of 24 poses at the end of that track there was a way, now from all. And the place
+  to get back to is looked at from the ground that is there (`Pilot.stands`), not from the height the car has: up a slope every goal was
+  under the ground, down it every one was an edge. The room of a search is grown from the ground under the car too (`Plan.level`), never from the
+  height it is written down at: driven by its route a car is a cell or two over the road for a moment, the ground all round it was a drop then,
+  and a pickup that had moved aside for another one on that bank found no way for two minutes, once in thirty times. Tests:
+  `tools/planturn.test.mjs`, `tools/planlevel.test.mjs` (6), `tools/rdend.test.mjs` (2).
 - **A driver's thinking is counted, not timed, and makes no litter.** A manoeuvre search (`Plan.gen`: hybrid A\* with the
   Reeds–Shepp words, 73_plan.js, 73_rs.js) took a third of the frame of a town with a taxi and made half of its garbage. Two causes,
   now rules. A search that runs in slices keeps its loop in a function of its own and the generator only hands out the slices: a
@@ -2014,6 +2026,14 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
   AASHTO). Of all the swings on the carriageway the one that stays nearest to the lane is taken, never further than `KIN_WIDE`; where the road has
   no room the way stays as it is. What is carriageway is asked of the roads and the plans (`Navi.drives`), never of the blocks, for a way is
   laid far beyond the land that is made. 25 bends too tight on 22 km became 5 (`tools/wayswing.test.mjs`).
+  The streets of a town are ways too. The lane of a leg had a corner of seven cells at every crossing; a driver walks round a bend tighter than
+  the lock of his wheels (`Pilot.lock`), the next one is let into the crossing only when he is out of it, and the road behind the gate stood:
+  480 car-seconds of halts in 140 s at one gate, about 100 now. `Town.legOf` ends a leg with the steps of `Navi.carWay`, on the asphalt of the plan: a
+  corner is taken in a swing over the crossing, no side of the body goes over the kerb, no step touches a house. Two things decide whether that
+  helps, and both were wrong at first. The circle is the vehicle's own (`Kin.rmin` and a margin): on a circle for a car a pickup still walks, and
+  everybody behind it. And the line is even, a point a cell: over chords of two cells the driver feels every other piece as a bend he has no
+  lock for. (To let drivers go faster round a bend they have no lock for was tried and is wrong: the queue went, and in the arena long ones met
+  others half as often again in the oncoming lane.) Test: `tools/legway.test.mjs`.
 - **Everybody who watches is in the same car, and no server says where it is.** The ride is a train and its place a timetable (`79_tour.js`): a new
   ride with another car in another country every `TOUR.len` seconds of the week, every piece of a way
   has its seconds (`Cruise.secs`: a street of a settlement twice those of a road), the hour

@@ -23,7 +23,7 @@ import { VM_FAST } from './vmfast.mjs';
 const src = fs.readFileSync(new URL('../src/game/73_pilot.js', import.meta.url), 'utf8');
 const ctx = vm.createContext({ console, performance });
 vm.runInContext(VM_FAST + `const TAU = Math.PI * 2, _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; }, clamp = (v, a, b) => v < a ? a : v > b ? b : v, now = () => 0, PLAN_INF = 1;
-const Town = { cars: [] }, Occ = { linked: (a, b) => a === b }, Vcls = { get: c => c.vc }, Kin = { geo: c => ({ wb: c.len * .6, ar: -c.len * .3, af: c.len * .3 }) }, Nav = { bodies: [] }, Walk = { w: null }, Drive = { phys() {} }, Fauna = {}, Plan = {}, Horn = { toot() {} }, Veh = { drawn: () => false };
+const Town = { cars: [] }, Occ = { linked: (a, b) => a === b }, Vcls = { get: c => c.vc }, Kin = { geo: c => ({ wb: c.len * .6, ar: -c.len * .3, af: c.len * .3 }) }, Nav = { bodies: [] }, Walk = { w: null }, Drive = { phys() {} }, Fauna = {}, Plan = { askew: () => 9 }, Horn = { toot() {} }, Veh = { drawn: () => false };
 ` + src + '\n;globalThis.T = { Pilot, Town, Occ, Drive, Fauna, Plan, Nav, TOWN_TR, PACE: PILOT_PACE };', ctx);
 const { Pilot, Town, PACE } = ctx.T, H = Math.PI / 2;
 let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) { bad++; if (bad < 30) console.log('FAIL', m); } };

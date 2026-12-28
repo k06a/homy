@@ -477,11 +477,13 @@ const Urban = {
   },
   // how many points of a path (arrays x, z of n points, as Town.pathOf makes) have a body hw wide on what a car cannot drive through
   blocked(P, X, Z, n, hw) {
-    const ob = this.obst(P), S = P.S; let k = 0;
-    for (let i = 1; i < n; i++) { const dx = X[i] - X[i - 1], dz = Z[i] - Z[i - 1], l = Math.hypot(dx, dz) || 1; for (let w = -hw; w <= hw; w += 1) {
-      const ci = Math.round(X[i] - dz / l * w - P.ox), cj = Math.round(Z[i] + dx / l * w - P.oz); if (ci < 0 || cj < 0 || ci >= S || cj >= S) continue;
-      if (ob[cj * S + ci]) { k++; break; } } }
-    return k;
+    let k = 0; for (let i = 1; i < n; i++) if (this.across(P, X[i], Z[i], X[i] - X[i - 1], Z[i] - Z[i - 1], hw)) k++; return k;
+  },
+  // does a body hw wide to either side stand on what a car cannot drive through at (x, z), on its way in the direction (dx, dz)
+  across(P, x, z, dx, dz, hw) {
+    const ob = this.obst(P), S = P.S, l = Math.hypot(dx, dz) || 1;
+    for (let w = -hw; w <= hw; w += 1) { const ci = Math.round(x - dz / l * w - P.ox), cj = Math.round(z + dx / l * w - P.oz); if (ci >= 0 && cj >= 0 && ci < S && cj < S && ob[cj * S + ci]) return true; }
+    return false;
   },
   // the same for a straight piece from point a to point b ([x, z])
   seg(P, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return this.hits(P, a, b, [dx / l, dz / l], 0); },

@@ -14,7 +14,7 @@
 // API for the drivers of the game (the taxi, the police…): Kin.follow(c, line, s, dt) puts the car with its middle at s along a Navi line;
 // Kin.rmin(c) is the smallest radius it can turn; Kin.round(points, R) rounds the corners of a way, Kin.ease takes the last tight bends out; Kin.drive(c, st, dt) is one step of the
 // steering of a driven car (st: -1 … 1, the joystick) and gives the yaw rate.
-const KIN_R = 26, KIN_JOG = 3.5, KIN_TURN = 21, KIN_STEP = 2, KIN_EASE = 400, KIN_WIDE = 16, KIN_FOLD = .2, KIN_CLIP = 2;   // KIN_TURN: no bend of a way tighter than this (a car turns in 18.6)
+const KIN_R = 26, KIN_JOG = 3.5, KIN_TURN = 21, KIN_STEP = 2, KIN_EASE = 400, KIN_WIDE = 16, KIN_FOLD = .1, KIN_CLIP = 2;   // KIN_TURN: no bend of a way tighter than this (a car turns in 18.6)
 const KIN_G = 49;   // gravity, cells/s² (9.8 m/s², 5 cells to the metre)   // the corners of a way along the roads: a fire engine (the widest turn of the services) still makes them
 const Kin = {
   // the axles of a model, in cells from its middle (+ ahead): wb — the wheelbase, af / ar — the front and the rear axle (rs: the other way
@@ -188,7 +188,9 @@ const Kin = {
   // (Quinlan and Khatib 1993; with the least turning circle as a bound on each point: DL-IAPS, Zhou et al. 2020): the way in even steps, and every
   // point where it turns more than a step of the circle does goes towards the middle of its two neighbours, which hands the turn on to
   // them, until the turn is spread or no point may go farther, KIN_JOG from where the way was. A stretch nobody had to move stays point for point.
-  ease(P, R, J = KIN_JOG) {
+  // ok(x, z, dx, dz): may the way run through (x, z) in the direction (dx, dz); a point that would move to where it may not stays where it is,
+  // and its neighbours take the turn on
+  ease(P, R, J = KIN_JOG, ok = null) {
     const H = KIN_STEP, n0 = P.length; if (n0 < 3) return P; const X = [], Z = [], S = [], cum = [0]; let c = 0, at = 0;
     for (let i = 1; i < n0; i++) { const a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); cum.push(at + l); while (c <= l) { const f = l ? c / l : 0; X.push(a[0] + (b[0] - a[0]) * f); Z.push(a[1] + (b[1] - a[1]) * f); S.push(at + c); c += H; } c -= l; at += l; }
     const n = X.length, m = Math.ceil((J * 3 + 6) / H), lim = H / R; if (n < 7) return P;
@@ -204,7 +206,7 @@ const Kin = {
         on[i] = 0; const w = over(i); if (!w) continue; let x = X[i] + ((X[i - 1] + X[i + 1]) / 2 - X[i]) * w, z = Z[i] + ((Z[i - 1] + Z[i + 1]) / 2 - Z[i]) * w, bd = 1e9, qx = 0, qz = 0;
         for (let j = Math.max(0, i - m), e = Math.min(n - 1, i + m); j < e; j++) { const ux = X0[j], uz = Z0[j], vx = X0[j + 1] - ux, vz = Z0[j + 1] - uz, L = vx * vx + vz * vz, f = L ? clamp(((x - ux) * vx + (z - uz) * vz) / L, 0, 1) : 0, dx = ux + vx * f - x, dz = uz + vz * f - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; qx = x + dx; qz = z + dz; } }
         if (bd > J * J) { const f = J / Math.sqrt(bd); x = qx + (x - qx) * f; z = qz + (z - qz) * f; }
-        if (Math.abs(x - X[i]) + Math.abs(z - Z[i]) < 1e-3) continue; X[i] = x; Z[i] = z; mv[i] = 1; for (let j = Math.max(2, i - 1); j <= i + 1 && j < n - 2; j++) if (!on[j]) { on[j] = 1; nx.push(j); }
+        if (Math.abs(x - X[i]) + Math.abs(z - Z[i]) < 1e-3 || ok && !ok(x, z, X[i + 1] - X[i - 1], Z[i + 1] - Z[i - 1])) continue; X[i] = x; Z[i] = z; mv[i] = 1; for (let j = Math.max(2, i - 1); j <= i + 1 && j < n - 2; j++) if (!on[j]) { on[j] = 1; nx.push(j); }
       }
       act = nx;
     }
@@ -218,14 +220,15 @@ const Kin = {
   // AASHTO, design vehicle turning paths), which is an arc, an arc and an arc of the same circle, the words L R L and R L R of Dubins (1957).
   // From d cells before the bend to e cells after it, for every d and e; of those within KIN_WIDE of the way the one that goes least far from it
   // and is all on the road is taken. ok(x, z, dx, dz, off): may a car be at (x, z) on its way in the direction (dx, dz); off([x, z])
-  // is how far a place is from the way as it was (where that itself hugs the point of the wedge, the swing may cover what the way covers)
+  // is how far a place is from the way as it was (where that itself hugs the point of the wedge, the swing may cover what the way covers).
+  // null from ok: a thing stands there, no step may touch it (a kerb may be clipped for a step or two)
   sweep(P, R, ok, W = KIN_WIDE) {
     const H = KIN_STEP, G = 3 * H, n = P.length, C = [0]; for (let i = 1; i < n; i++) C.push(C[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const L = C[n - 1]; if (n < 3 || L < 3 * R) return P;
     let c = 1; const at = s => { s = clamp(s, 0, L); while (c < n - 1 && C[c] < s) c++; while (c > 1 && C[c - 1] > s) c--; const a = P[c - 1], b = P[c], f = (s - C[c - 1]) / (C[c] - C[c - 1] || 1); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
     const dir = s => { const a = at(s - H), b = at(s + H); return Math.atan2(b[0] - a[0], b[1] - a[1]); };
     // the bends a good deal tighter than the circle: more than KIN_FOLD of turning that R cannot take in the length it has
     const B = []; let sa = -1, sb = 0, th = 0, y0 = dir(H);
-    for (let s = H; s < L - H; s += H) { const y1 = dir(s + H), t = _wrap(y1 - y0), more = Math.abs(t) > H / R * 1.25; y0 = y1;
+    for (let s = H; s < L - H; s += H) { const y1 = dir(s + H), t = _wrap(y1 - y0), more = Math.abs(t) > H / R * 1.15; y0 = y1;
       if (sa >= 0 && (s - sb > G || more && Math.sign(t) !== Math.sign(th))) { if (Math.abs(th) - (sb - sa) / R > KIN_FOLD) B.push([sa, sb, Math.sign(th)]); sa = -1; }
       if (more) { if (sa < 0) { sa = s; th = 0; } th += t; sb = s + H; } }
     if (!B.length) return P; const O = []; let a0 = 0;
@@ -239,22 +242,30 @@ const Kin = {
     const D = [4, 10, 16, 22, 28, 34, 40, 46, 52, 58], O = [], s0 = Math.max(0, sa - 67), Q = new Float64Array((Math.ceil((sb - sa + 134) / 3) + 1) * 2), nq = Q.length / 2;
     for (let i = 0; i < nq; i++) { const q = at(Math.min(s0 + i * 3, L)); Q[i * 2] = q[0]; Q[i * 2 + 1] = q[1]; }
     const off = (p, a, b) => { let m = 1e9; for (let i = Math.max(0, Math.floor((a - s0) / 3)), e = Math.min(nq - 1, Math.ceil((b - s0) / 3)); i <= e; i++) { const x = Q[i * 2] - p[0], z = Q[i * 2 + 1] - p[1], d = x * x + z * z; if (d < m) m = d; } return Math.sqrt(m); };
-    for (const d of D) for (const e of D) {
-      const a = sa - d, b = sb + e; if (a < L0 + 1 || b > L - 1) continue; const A = at(a), B = at(b), ya = dir(a), yb = dir(b);
-      // the circles on the outer side of the way at both ends, and the one that touches both from between them (two of them: the two sides)
-      const ox = y => sg * Math.cos(y) * -R, oz = y => sg * Math.sin(y) * R, c1 = [A[0] + ox(ya), A[1] + oz(ya)], c3 = [B[0] + ox(yb), B[1] + oz(yb)], dx = c3[0] - c1[0], dz = c3[1] - c1[1], q = Math.hypot(dx, dz); if (q >= 4 * R || q < 1e-3) continue;
+    // the ends: the place, and the middle of the circle on the outer side of the way there
+    const end = s => { const p = at(s), y = dir(s); return { s, p, c: [p[0] - sg * Math.cos(y) * R, p[1] + sg * Math.sin(y) * R] }; }, E0 = [], E1 = []; for (const d of D) { if (sa - d >= L0 + 1) E0.push(end(sa - d)); if (sb + d <= L - 1) E1.push(end(sb + d)); }
+    const arc = (c, u, v, s) => { let t = (Math.atan2(v[0] - c[0], v[1] - c[1]) - Math.atan2(u[0] - c[0], u[1] - c[1])) * s % TAU; if (t < 0) t += TAU; return t; };
+    for (const { s: a, p: A, c: c1 } of E0) for (const { s: b, p: B, c: c3 } of E1) {
+      // the circle that touches both of them from between (two of them: the two sides)
+      const dx = c3[0] - c1[0], dz = c3[1] - c1[1], q = Math.hypot(dx, dz); if (q >= 4 * R || q < 1e-3) continue;
       for (const f of [1, -1]) {
-        const h = Math.sqrt(4 * R * R - q * q / 4) * f, m = [(c1[0] + c3[0]) / 2 - dz / q * h, (c1[1] + c3[1]) / 2 + dx / q * h], arc = (c, u, v, s) => { let t = (Math.atan2(v[0] - c[0], v[1] - c[1]) - Math.atan2(u[0] - c[0], u[1] - c[1])) * s % TAU; if (t < 0) t += TAU; return t; };
-        const u = [(c1[0] + m[0]) / 2, (c1[1] + m[1]) / 2], v = [(c3[0] + m[0]) / 2, (c3[1] + m[1]) / 2], t1 = arc(c1, A, u, -sg), t2 = arc(m, u, v, sg), t3 = arc(c3, v, B, -sg); if (t1 > 1.4 || t3 > 1.4 || t2 > 5) continue;
-        const P = [], put = (c, p, t, s) => { const y0 = Math.atan2(p[0] - c[0], p[1] - c[1]), k = Math.max(1, Math.ceil(t * R / KIN_STEP)); for (let i = P.length ? 1 : 0; i <= k; i++) { const y = y0 + s * t * i / k; P.push([c[0] + Math.sin(y) * R, c[1] + Math.cos(y) * R]); } };
-        put(c1, A, t1, -sg); put(m, u, t2, sg); put(c3, v, t3, -sg); let far = off(P[P.length >> 1], a, b); for (let i = 0; i < P.length && far <= W; i += 2) far = Math.max(far, off(P[i], a, b)); if (far <= W) O.push({ a, b, P, far });
+        const h = Math.sqrt(4 * R * R - q * q / 4) * f, m = [(c1[0] + c3[0]) / 2 - dz / q * h, (c1[1] + c3[1]) / 2 + dx / q * h], u = [(c1[0] + m[0]) / 2, (c1[1] + m[1]) / 2], v = [(c3[0] + m[0]) / 2, (c3[1] + m[1]) / 2];
+        const t1 = arc(c1, A, u, -sg); if (t1 > 1.4) continue; const t3 = arc(c3, v, B, -sg); if (t3 > 1.4) continue; const t2 = arc(m, u, v, sg); if (t2 > 5) continue;
+        // (the middle of the bend is a point of it, so the whole is no nearer to the way than that: what is laid is the few that may be the best)
+        const y = Math.atan2(u[0] - m[0], u[1] - m[1]) + sg * t2 / 2, far = off([m[0] + Math.sin(y) * R, m[1] + Math.cos(y) * R], a, b); if (far <= W) O.push({ a, b, far, c: [[c1, A, t1, -sg], [m, u, t2, sg], [c3, v, t3, -sg]] });
       }
     }
-    // the least far from the way of those on the road; a corner over the edge for a step or two counts as so many cells farther
-    O.sort((p, q) => p.far - q.far || p.a - q.a); let best = null, bc = 1e9;
-    for (const o of O) { if (o.far >= bc) break; let k = 0; const P = o.P, m = P.length - 1;
-      for (let i = 0; i <= m && k <= KIN_CLIP; i++) { const r = P[Math.min(i + 1, m)], l = P[Math.max(i - 1, 0)]; if (!ok(P[i][0], P[i][1], r[0] - l[0], r[1] - l[1], q => off(q, o.a - 9, o.b + 9))) k++; }
+    // how far each goes from the way in all (a point a cell: over chords of two the driver, who feels for a bend three cells at a time
+    // (Pilot.lock), found every other piece of a circle he can turn too tight for him, and walked round it)
+    const put = (o, i) => { const [c, y0, dy, i0] = o.V[i <= o.V[0][4] ? 0 : i <= o.V[1][4] ? 1 : 2], y = y0 + dy * (i - i0), x = Math.sin(y), z = Math.cos(y); return [c[0] + x * R, c[1] + z * R, dy > 0 ? z : -z, dy > 0 ? -x : x]; };
+    for (const o of O) { let m = 0; o.V = o.c.map(([c, p, t, s]) => { const n = Math.max(1, Math.ceil(t * R)), i0 = m; m += n; return [c, Math.atan2(p[0] - c[0], p[1] - c[1]), s * t / n, i0, m]; }); o.m = m; for (let i = 0; i <= m && o.far <= W; i += 8) { const s = o.a + (o.b - o.a) * i / m; o.far = Math.max(o.far, off(put(o, i), s - 15, s + 15)); } }   // (from the part of the way beside it)
+    // the least far of those on the road; a corner over the edge for a step or two counts as so many cells farther. Each is asked from the
+    // place where the last one went off the road, to both sides of it: the next one mostly goes off there too
+    O.sort((p, q) => p.far - q.far || p.a - q.a); let best = null, bc = W + .01, bad = .5;
+    for (const o of O) { if (o.far >= bc) break; const m = o.m, i0 = Math.round(bad * m); let k = 0;
+      for (let g = 0; g <= m + 1 && k <= KIN_CLIP; g++) { const i = i0 + (g & 1 ? -(g + 1) : g); if (i < 0 || i > m) continue; const p = put(o, i), y = ok(p[0], p[1], p[2], p[3], q => off(q, o.a - 9, o.b + 9)); if (!y) { k += y === null ? 99 : 1; bad = i / m; } }
       if (k <= KIN_CLIP && o.far + 2 * k < bc) { best = o; bc = o.far + 2 * k; } }
+    if (best) { best.P = []; for (let i = 0; i <= best.m; i++) { const p = put(best, i); best.P.push([p[0], p[1]]); } }
     return best;
   },
 };

@@ -25,12 +25,16 @@ Object.assign(Town, {
     N.busStops = [st(this.pathAt(P, k.hs, 0, 0), 'home'), ...zs.map((z, i) => st(this.pathAt(P, z, 1, 0), nm(i))), ...zs.map((z, i) => st(this.pathAt(P, z, 1, 1), nm(i))).reverse(), st(this.pathAt(P, k.hs, 0, 1), 'home')];
     return this._net = N;
   },
-  pathOf(V, marks, raw, r0) {
+  // (ease: the line is given to it, points [x, z], and comes back as one a car can follow: legOf; keep: the last so many points stay, the way
+  // into a stall)
+  pathOf(V, marks, raw, r0, ease, keep = 0) {
     const X = [], Z = [], dv = [];
     for (let i = 0; i + 3 < V.length; i += 2) { dv[i >> 1] = X.length; const n = Math.max(1, Math.round(Math.hypot(V[i + 2] - V[i], V[i + 3] - V[i + 1]))); for (let j = 0; j < n; j++) { X.push(lerp(V[i], V[i + 2], j / n)); Z.push(lerp(V[i + 1], V[i + 3], j / n)); } }
     X.push(V[V.length - 2]); Z.push(V[V.length - 1]);
     const se = raw != null ? Math.min(X.length - 5, dv[raw] + 1) : X.length - 5, s0 = Math.max(5, r0 != null ? dv[r0] : 0);
     for (let it = 0; it < 3; it++) for (const A of [X, Z]) { const B = A.slice(); for (let i = s0; i < se; i++) { let q = 0; for (let j = -5; j <= 5; j++) q += B[i + j]; A[i] = q / 11; } }
+    if (ease && !marks) { const n = X.length, a = r0 != null ? s0 : 0, e = n - keep, Q = []; for (let i = a; i < e; i++) Q.push([X[i], Z[i]]);
+      const E = e - a > 12 ? ease(Q) : Q; if (E !== Q) { const tx = X.slice(Math.max(e, 0)), tz = Z.slice(Math.max(e, 0)); X.length = Z.length = a; for (const q of E) { X.push(q[0]); Z.push(q[1]); } for (let i = 0; i < tx.length; i++) { X.push(tx[i]); Z.push(tz[i]); } } }
     const px = [X[0]], pz = [Z[0]], ov = (marks || []).map(j => dv[j]), mo = []; let need = 1;
     for (let i = 1; i < X.length; i++) {
       for (let j = 0; j < ov.length; j++) if (ov[j] === i) mo[j] = px.length;
@@ -354,7 +358,7 @@ Object.assign(Town, {
       const V = this.rdJoin(F, r.p);
       const qx = q.x + .5, qz = q.z + .5, m = V.length, fx = V[m - 2] - V[m - 4], fz = V[m - 1] - V[m - 3], fl = Math.hypot(fx, fz) || 1;
       V.push(qx + fx / fl * (c.len * .5 + 2), qz + fz / fl * (c.len * .5 + 2));
-      const W = this.pathOf(V, null, F.raw, F.r0); W.rd = { town: 1 }; W.plan = F.P; W.via = F.via; W.vl = F.vl;
+      const W = this.legOf(V, F, c, 40);
       let sq = W.n - 2, bq = 1e9; for (let i = W.n - 1; i > W.n - 80 && i > 0; i--) { const d = Math.hypot(W.x[i] - qx, W.z[i] - qz); if (d < bq) { bq = d; sq = i; } }
       if (want == null && Urban.blocked(P, W.x, W.z, sq, c.wid / 2 - .5)) { this.roadNo = 'blocked'; continue; }
       const a = q.pl || { x: qx, z: qz }; let sh = null, bd = 160;
@@ -373,6 +377,20 @@ Object.assign(Town, {
       if (Math.hypot(p[i] - V[V.length - 2], p[i + 1] - V[V.length - 1]) > .5) V.push(p[i], p[i + 1]);
     }
     return V;
+  },
+  // the way of a leg through a town, from the points of its lane. No bend of it is tighter than a car turns where the street has room for
+  // that: the lane has a corner of seven cells at every crossing, every car went round it at a walk, and the road behind it waited for the
+  // crossing. The last two steps of every way of the navigator (Navi.carWay), the other way about: a corner of a street is taken in a swing
+  // over the asphalt of the crossing (Kin.sweep), and what bend is left is spread as far as there is room beside it for the body (Kin.ease). A
+  // corner square is more than ease can spread: first, it tried 400 rounds at each and gave every one of them up to the swing (.9 ms of a leg).
+  // The circle is this vehicle's own (R: a pickup turns in 26, a small car in 14; the rest is what Pilot.lock keeps for corrections)
+  legOf(V, F, c, keep) {
+    const P = F.P, h = c.wid / 2 - .5, R = Math.max(KIN_TURN, Kin.rmin(c) * 1.12), T = Walk.w.T, vil = !!P.s && P.s.kind === 0, M = new Map();
+    const on = (x, z) => { x = Math.round(x); z = Math.round(z); const k = (x - P.ox) * 16384 + z - P.oz; let v = M.get(k); if (v === undefined) M.set(k, v = !!(Settle.way(P, vil, x, z) || Navi.drives(T, x, z))); return v; };   // (the same places over and over while a bend is eased)
+    // may the way run through (x, z): nothing there the body would touch (null: never), and both its sides on the asphalt or (the swing) where the lane had them
+    const ok = (x, z, dx, dz, off) => { if (Urban.across(P, x, z, dx, dz, h + 1)) return null; const l = Math.hypot(dx, dz) || 1, nx = -dz / l * h, nz = dx / l * h, free = (x, z) => on(x, z) || off && off([x, z]) <= h + .5; return free(x + nx, z + nz) && free(x - nx, z - nz); };
+    const W = this.pathOf(V, null, F.raw, F.r0, Q => Kin.ease(Kin.sweep(R > KIN_TURN ? Kin.sweep(Q, R, ok) : Q, KIN_TURN, ok), KIN_TURN, KIN_JOG, ok), keep);
+    W.rd = { town: 1 }; W.plan = P; W.via = F.via; W.vl = F.vl; return W;
   },
   rdS0(W, F) { if (!F.tl) return 0; let b = 0, bd = 1e9; for (let i = 0, n = Math.min(W.n - 1, Math.ceil(F.tl * 3)); i <= n; i++) { const d = Math.hypot(W.x[i] - F.V[2], W.z[i] - F.V[3]); if (d < bd) { bd = d; b = i; } } return b; },
   rdFrom(c, at) {
@@ -419,7 +437,7 @@ Object.assign(Town, {
       for (let any = 0; any < 2; any++) {
         const pts = this.rmTo(f[any] || (f[any] = this.rmField(P, net, g, any)), t), r = pts && Urban.lane(pts, null, null, P); if (!r) continue;
         const V = this.rdJoin(F, r.p); V.push(L.x[0], L.z[0], L.x[18], L.z[18], L.x[RM_ON], L.z[RM_ON]);
-        const W = this.pathOf(V, null, F.raw, F.r0); W.rd = { town: 1 }; W.plan = F.P; W.via = F.via; W.vl = F.vl;
+        const W = this.legOf(V, F, c, 0);
         if (Urban.blocked(P, W.x, W.z, W.n, c.wid / 2 - .5)) continue; const sharp = this.rmSharp(W, c); if (sharp && (code == null || own)) continue;
         const leg = { path: W, s: this.rdS0(W, F), stops: [], i: 0, wait: 0, at: 0, rm: k, out: L }; if (!sharp) return leg; own = leg;
       }
@@ -440,7 +458,7 @@ Object.assign(Town, {
       const pts = this.rmTo(f0, t) || (it || k >= n + 12) && this.rmTo(f1 || (f1 = this.rmField(P, net, g, 1)), t); if (!pts) continue;
       dear++; const r = Urban.lane(pts, null, null, P); if (!r) continue;
       const V = this.rdJoin(F, r.p); if (V.length < 6) continue;
-      const W = this.pathOf(V, null, F.raw, F.r0); W.rd = { town: 1 }; W.plan = F.P; W.via = F.via; W.vl = F.vl;
+      const W = this.legOf(V, F, c, 0);
       if (Urban.blocked(P, W.x, W.z, W.n, c.wid / 2 - .5) || !it && k < n + 12 && this.rmSharp(W, c)) continue;
       return { path: W, s: this.rdS0(W, F), stops: [], i: 0, wait: 0, at: 0, rm: k };
     }
@@ -523,7 +541,7 @@ Object.assign(Town, {
     if (B.j) { const M = B.j.step(PILOT_MS); if (M === undefined) return; B.j = null; if (M) B.m = M; else { B.f = (B.f | 0) + 1; B.t = Math.min(30, 3 * B.f); } return; }
     if (B.t > 0) { B.t -= dt; return; }
     if (this.cars.some(busy)) return;
-    const W = Pilot.arr(P2), s0 = B.s = clamp(P2.n - 1 - R.s, 0, P2.n - 2), q = Pilot.goal(c, W, s0);
+    const W = Pilot.arr(P2), s0 = B.s = clamp(P2.n - 1 - R.s, 0, P2.n - 2), q = Pilot.goal(c, W, s0, B.f | 0);
     if (!q) { B.f = (B.f | 0) + 1; B.t = Math.min(30, 3 * B.f); B.why = 'g'; return; }
     B.j = Pilot.job(c, q[0], q[1], q[2], { R: 30 });
   },

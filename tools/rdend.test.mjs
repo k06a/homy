@@ -137,8 +137,10 @@ if (!ONLY || ONLY.includes('1')) {
   console.log(`   the longest jump of a car in a frame, over what it drives: ${r.jump.toFixed(2)} cells ${JSON.stringify(r.jumpAt || null)}`);
   console.log(`4. ${r.legs} legs worked out (${r.noleg | 0} with no way on, ${r.sharp} with a turn on the spot), the usual one ${r.med} ms, nine in ten within ${r.p90} ms, the dearest ${r.ms} ms (of the reference machine: this one is ${r.slow} times slower now); at most ${r.work[0]} searches over the net and ${r.work[1]} lanes for one; nowhere to go on: ${JSON.stringify(r.dead)}`);
   // (the limits: 1 and 2 ms of the reference machine. They were 3 and 6 on the wall clock of the page, which a loaded runner and the towns
-  // grown since passed with the same work: 1.9 and 9.9 ms on main at build 523 for 0.15 and 0.26 ms of work)
-  if (r.med > 1 || r.p90 > 2) fails.push(`4: a leg along the streets took ${r.med} ms to work out, nine in ten within ${r.p90} ms`);
+  // grown since passed with the same work: 1.9 and 9.9 ms on main at build 523 for 0.15 and 0.26 ms of work. 2 and 4 since build 783: a leg
+  // is laid with the bends its car can turn now (Town.legOf), .3 to .8 ms more for a car once in its trip; the work of that has a ceiling of
+  // its own, counted, in tools/legway.test.mjs)
+  if (r.med > 2 || r.p90 > 4) fails.push(`4: a leg along the streets took ${r.med} ms to work out, nine in ten within ${r.p90} ms`);
   if (r.work[0] > 2 || r.work[1] > 4) fails.push(`4: a leg took ${r.work[0]} searches over the net and ${r.work[1]} lanes (the ceiling is 2 and 4)`);
   if (r.sharp * 5 > r.legs) fails.push(`4: ${r.sharp} of ${r.legs} legs turn round on the spot`);
   // …and with the stalls as they are a car still parks
@@ -164,6 +166,25 @@ if (!ONLY || ONLY.includes('2')) for (const [what, make, sec, cat] of [['one alo
   const lim = make.length > 1 ? 45 : 25; if (r.stand > lim) fails.push(`2 (${what}): a vehicle stood in the track for ${r.stand} s (${lim} s at most)`);
   if (cat && r.cat < 0) fails.push(`2 (${what}): the car never stood at the end, and the cat was not put there`);
   if (r.gone) fails.push(`2 (${what}): ${r.gone} were taken away within sight: ${JSON.stringify(r.why.slice(0, 4))}`);
+}
+
+// a car that stopped anywhere on the last cells of the track finds its way back from there: the track lies on a bank as wide as a pickup is long,
+// and only where it comes out on the ground of the village is there room to turn (Pilot.goal on a slope, Plan.toTurn; 5 of 24 poses before)
+if (!ONLY || ONLY.includes('2')) {
+  const r = await page.evaluate(async () => {
+    const W = G.Walk, T = G.Town, p = W.p, E = EB[0], P = T.rdPath(E.r, E.dir, 0), Q = T.rdQ(P, E.r, E.dir, 0), P2 = T.rdBack(P), A1 = G.Pilot.arr(P), A2 = G.Pilot.arr(P2), e = P.n - 60, x = P.x[e] + 14, z = P.z[e] + 14, y = T.hAt(P.x[e], P.z[e], P) + 22;
+    const here = () => { p.fly = true; p.x = x; p.z = z; p.y = y; p.vy = 0; }; here(); for (let i = 0; i < 60; i++) { W.update(1 / 30); here(); if (i % 10 === 9) await new Promise(r => setTimeout(r, 30)); }
+    const away = []; for (let i = T.cars.length - 1; i >= 0; i--) if (T.cars[i].rj != null) away.push(...T.cars.splice(i, 1));   // (put back at the end: part 3 sends one that has turned back)
+    const M = P.made || (P.made = new Set()); let c = null, j = Math.floor(G.Wx.clock() / Q.D) - 1;
+    for (let k = 0; k < 900 && !c; k++, j--) { if (M.has(j)) continue; c = T.rdMake(P, Q, j, P.n - 300); if (c && (c.units.length > 1 || c.kind !== 'car_pickup')) { T.cars.splice(T.cars.indexOf(c), 1); c = null; } } if (!c) return { err: 'no pickup' };
+    const out = [], v0 = W.w.veh; W.w.veh = 1;
+    for (const [ds, lat, dy] of [[0, 0, 0], [-4, 1, .05], [-8, -1, -.05], [-12, 0, .1], [-16, .5, 0], [-20, -.5, -.1], [-24, 0, 0], [-28, 1, .05]]) {
+      const s = P.n - 32 + ds, q = A1.at(s); c.x = q[0] + Math.cos(q[2]) * lat; c.z = q[1] - Math.sin(q[2]) * lat; c.yaw = q[2] + dy; c.v = 0; c.mno = null; c.tilt = c.bank = 0; c.y = T.hAt(c.x, c.z, P); G.Kin.sync(c, false); T.place(c, 0);
+      const g = G.Pilot.goal(c, A2, Math.max(0, P2.n - 1 - s)), t = performance.now(), m = g && G.Pilot.plan(c, g[0], g[1], g[2], { R: 30 }); out.push([ds, g ? m ? m.how : 'no way' : 'no goal', Math.round(performance.now() - t)]); await new Promise(r => setTimeout(r, 0));
+    }
+    W.w.veh = v0; T.cars.splice(T.cars.indexOf(c), 1); T.cars.push(...away); return { out, name: E.name };
+  });
+  if (r.err) fails.push('2 (poses): ' + r.err); else { console.log(`2. ${r.name}, a pickup stopped on the last cells of the track: ` + r.out.map(q => q.join(' ')).join(', ')); const n = r.out.filter(q => /^no/.test(q[1])).length; if (n) fails.push(`2: from ${n} of ${r.out.length} places on the last cells of the track a pickup finds no way to turn back`); }
 }
 
 // 3. over the net: the row of a car that drives on along the streets, and of one that has turned back, makes the same one on a device that has none
