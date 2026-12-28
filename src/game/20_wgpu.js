@@ -1052,7 +1052,7 @@ const Wgpu = {
       this.drawSky(cam);
       scene(cam);
       vr.drawHands(cam, e);
-      this.drawBox(cam, e[0] + f[0] * d - ds, e[1] + f[1] * d - ds, e[2] + f[2] * d - ds, ds * 2, ds * 2, ds * 2, [1, 1, 1, .9], false);
+      if (!Cine.on) this.drawBox(cam, e[0] + f[0] * d - ds, e[1] + f[1] * d - ds, e[2] + f[2] * d - ds, ds * 2, ds * 2, ds * 2, [1, 1, 1, .9], false);
       eyeCmds.push({ sub, tw, th, cmds: this.cmds.slice() });
       if (D && D.frames <= 3) D.size = tw + '×' + th;
     }

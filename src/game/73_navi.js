@@ -588,7 +588,7 @@ const Navi = {
   },
   town0(w, s, a, b, J, ms = 1e9, t0 = 0) {
     const end = a === J.a || b === J.b;
-    if (!s.plan && !this.full && (ms < 1e6 || !end && Math.hypot(s.x - J.a[0], s.z - J.a[1]) > s.R + 1500)) { const gs = J.gs || (J.gs = []); if (!gs.includes(s)) gs.push(s); return end ? [a, b] : [a, [s.x, s.z], b]; }   // (a guess, told to who asked: Navi.sure)
+    if (!s.plan && !this.full && !J.full && (ms < 1e6 || !end && Math.hypot(s.x - J.a[0], s.z - J.a[1]) > s.R + 1500)) { const gs = J.gs || (J.gs = []); if (!gs.includes(s)) gs.push(s); return end ? [a, b] : [a, [s.x, s.z], b]; }   // (a guess, told to who asked: Navi.sure)
     if (!s.plan && ms < 1e6) {
       Settle.step(w, s, Math.max(0.2, ms - (now() - t0)));
       if (!s.plan || now() - t0 > ms) return undefined;
@@ -668,7 +668,8 @@ const Navi = {
   },
   // ban: places the way must keep away from ([x, z, r] circles: a street blocked for good, Taxi.reroute): the roads and the street pieces
   // that pass through them are left out of both searches, and the ends off the roads go round them
-  way(w, a, b, cb, ban, lim) { const J = this.start(w, { x: a[0], z: a[1] }, { x: b[0], z: b[1] }, true); J.cb = cb; J.w = w; J.ban = ban && ban.length ? ban : null; J.lim = lim || null; this.jobs.push(J); return J; },
+  // full: nothing is guessed: the plan of every settlement on the way is made first (in slices), so the way is the same for whoever asks, wherever they stand
+  way(w, a, b, cb, ban, lim, full) { const J = this.start(w, { x: a[0], z: a[1] }, { x: b[0], z: b[1] }, true); J.cb = cb; J.w = w; J.ban = ban && ban.length ? ban : null; J.lim = lim || null; J.full = full ? 1 : 0; this.jobs.push(J); return J; },
   // does a road (an arc of the graph) or a street piece (from node p to node q) pass through one of the circles
   banned(T, a, ban) { const r = Roads.line(T, a); if (!r) return false; for (let i = 0; i < r.n; i++) for (const [x, z, R] of ban) if (Math.hypot(r.px[i] - x, r.pz[i] - z) < R) return true; return false; },
   near2(p, q, ban) { const dx = q.x - p.x, dz = q.z - p.z, L2 = dx * dx + dz * dz || 1; for (const [x, z, R] of ban) { const f = clamp(((x - p.x) * dx + (z - p.z) * dz) / L2, 0, 1); if (Math.hypot(p.x + dx * f - x, p.z + dz * f - z) < R) return true; } return false; },

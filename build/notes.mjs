@@ -3,16 +3,40 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  771: {
+  773: {
     ru: [
       "🚢 В новых мирах корабли соседних портов обходят друг друга, а у загруженных аэропортов больше рейсов",
+      "🌋 У самых больших вулканов тоже течёт лава: раньше она у них не появлялась",
       "🚇 Тоннель шоссе уходит под дорогу над ним целиком: край верхней дороги больше не висит над выемкой",
       "🚪 Дверь, упёртая в стену или забор, теперь выходит на другую сторону дома",
     ],
     en: [
       "🚢 In new worlds ships of neighbouring ports keep clear of one another, and busy airports have more flights",
+      "🌋 The largest volcanoes have flowing lava too: it never came out of them before",
       "🚇 A highway tunnel goes all the way under the road above it: the edge of the upper road no longer hangs over the cutting",
       "🚪 A door that faced a wall or a fence now opens on another side of the house",
+    ],
+  },
+  772: {
+    ru: [
+      "🌐 ?drive&pano рисует поездку сразу во все стороны, как сферу для видео 360°: до 4K при 60 кадрах в секунду на быстром компьютере",
+      "🥽 В VR люди, машины и животные снова отбрасывают тени и появляются вдали плавно",
+    ],
+    en: [
+      "🌐 ?drive&pano draws the ride all around at once, a sphere for 360° video: up to 4K at 60 frames a second on a fast computer",
+      "🥽 In VR people, cars and animals cast shadows again and come into sight softly",
+    ],
+  },
+  771: {
+    ru: [
+      "👆 В режиме ?drive можно осмотреться: крутите камеру вокруг машины пальцем или мышкой, приближайте двумя пальцами или колесом. Тап или клик включает следующий вид",
+      "🥽 Поездку ?drive можно смотреть в VR-шлеме: вы летите над крышей машины и смотрите куда хотите",
+      "🚗 Поездка ?drive теперь одна на всех: кто бы и когда её ни открыл, он сидит в той же машине, на той же дороге, под тем же дождём. Каждые 20 минут новая машина и новые места",
+    ],
+    en: [
+      "👆 Look around in the ?drive mode: turn the camera round the car with a finger or the mouse, bring it nearer with two fingers or the wheel. A tap or a click is the next view",
+      "🥽 Watch the ?drive ride in a VR headset: you fly over the roof of the car and look wherever you like",
+      "🚗 The ?drive ride is now one for all: whoever opens it, whenever, sits in the same car on the same road in the same rain. Every 20 minutes there is another car and another country",
     ],
   },
   770: {
