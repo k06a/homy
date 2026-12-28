@@ -1712,10 +1712,10 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
 - **A driver keeps its body off a wall, not only its middle on the line.** In a tight bend the outer corner of the nose sweeps half the
   length of a car wide of the line its middle keeps to a tenth of a cell. So the look ahead of `Pilot.wall` goes a body's length further
   than the stop, with a cell of room (`PILOT_PACE.kl`, `km`), and where the body would touch a wall the wheel aims elsewhere
-  (`PILOT_CUT`: further along the way and up to 3 cells to a side of it, the least change that rolls free, held as long as it takes).
+  (`PILOT_CUT`: further along the way and up to 3 cells to a side of it, the least change that rolls free, held as long as it takes; a line that is free by half a cell is kept).
   This is for every driver, in the one place all of them go through. A taxi caught the lamp post at the corner of a street at every ride
   there, its middle dead on its line, and pressed on against it for a minute. Test: `tools/pilotcut.test.mjs` (that bend, and a post at
-  168 places beside it: 66 of them stopped the driver before, 7 now, all within a cell and a half of its side).
+  168 places beside it: 65 of them stop a driver who holds the line, none stops this one).
 - **A nudge ends when the one ahead drives on.** A taxi nudges a vehicle that does not give way (`Taxi.patience`); as soon as there is
   room between them (`TAXI.gap`) it follows it like any other. Test: `tools/taxinudge.test.mjs`.
 - **Drivers are raced before they are trusted.** A driving algorithm is a driver of the arena (`tools/arena.lib.mjs`:

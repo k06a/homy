@@ -22,7 +22,7 @@ Object.assign(Pilot, { near: () => true, life: () => 1e9, cars: () => 1e9, edge:
 const line = P => { const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
   return { L: S[S.length - 1], at(s) { let i = 1; while (i < P.length - 1 && S[i] < s) i++; const a = P[i - 1], b = P[i], t = (s - S[i - 1]) / (S[i] - S[i - 1]); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[0] - a[0], b[1] - a[1])]; } }; };
 const post = (x, z) => (X, Y, Z) => Y >= 70 && Math.abs(X + .5 - x) < 1.5 && Math.abs(Z + .5 - z) < 1.5;
-let looks = 0; const roll = Pilot.roll; Pilot.roll = function (...a) { looks++; return roll.apply(this, a); };
+let looks = 0; const reach = Pilot.reach; Pilot.reach = function (...a) { looks++; return reach.apply(this, a); };
 // a ride along W from s0 on at the pace v: how far it gets, whether the body came to stand in a wall, how far the middle was off the line
 const ride = (W, solid, v, s0 = 0, cut = true) => {
   Walk.w.solid = solid; const a = W.at(s0), c = { x: a[0], z: a[1], y: 70, yaw: a[2], v, len: 22, wid: 11.5, wa: 0, vc: { sa: .6, acc: 14, brk: 30, top: 135 }, it: { model: { kin: { wb: 12.75, af: 6.25, ar: -6.5, st: true } } } }, r = { hit: false, off: 0, cut: 0, t: 0 };
