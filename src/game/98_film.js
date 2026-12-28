@@ -28,6 +28,7 @@ const Film = {
   sky(dt, set) {
     const t = Tour.now(), q = this.clock(t), n = Math.floor(t / FILM.wx); if (set) { Walk.dayT = q.d; Life.T = q.T; Walk.tk = q.k; }
     let e = q.d - (Walk.dayT || 0); if (e > CYC_S / 2) e -= CYC_S; else if (e < -CYC_S / 2) e += CYC_S; Walk.tk = Math.max(0, q.k + clamp(e * .2, -2, 4));
+    Life.T = q.T - e * (q.d > DAY_S ? 10 / NIGHT_S : 14 / DAY_S);   // (the hours since the first morning go with the time of day, whatever frames a held up page missed)
     if (n !== this.wn) { this.wn = n; Wx.setMode(this.part(Walk.w.seed | 0, n, Life.hourOf(this.clock(n * FILM.wx).d))); }
   },
   // the curtain falls, the viewer is seated in the ride as it is now, the curtain rises

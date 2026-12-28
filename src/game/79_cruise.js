@@ -6,12 +6,12 @@
 //   Where next (Cruise.pick, a pure function): the settlements round the end of the way, each with a score of its own: a middling distance,
 //   on ahead and not back, not visited lately, chance from the seed of the world. The same world gives the same journey.
 //   The joint (Cruise.join, pure): the new way must leave the old one going the same way (a road that turns back is refused and the next best
-//   place is tried: Cruise.follow); what lies far behind the car is cut off the line, so a line is never longer than a few kilometres however long the ride.
+//   place is tried: Cruise.follow; a way that turns back further on, at a sharp fork, is taken up to there: Cruise.fold, Cruise.whole); what lies far behind the car is cut off the line, so a line is never longer than a few kilometres however long the ride.
 // The lane before the car is kept free by a rule of the traffic (Town.keep, 74_town_kept.js).
-const CRUISE = { V: 46, top: 74, ahead: 8000, back: [900, 2300, 4000, 6500, 0], turn: 300, work: 3, cell: 20, sec: [34, 17], near: 900, far: 9000, mid: 3200, keep: 220, first: 40, bend: 1.1, last: 7, tries: 3, kinds: ['car_mini', 'car', 'car_van', 'car_tri'] };
+const CRUISE = { V: 46, top: 74, ahead: 8000, back: [900, 2300, 4000, 6500, 0], turn: 300, work: 3, lead: 220, cell: 20, fold: 2.3, sec: [34, 17], near: 900, far: 9000, mid: 3200, keep: 220, first: 40, bend: 1.9, last: 7, tries: 6, dead: 12, kinds: ['car_mini', 'car', 'car_van', 'car_tri'] };
 const Cruise = {
   // far: how many seconds from the start of the ride the end of the car's line is; k: of the usual pace; bad: no way on from the end of this line; lost: not on the way worked out from the start any more
-  on: 0, c: null, been: [], job: 0, bad: 0, lost: 0, sd: 1, legs: 0, stops: 0, far: 0, m: 0, k: 1,
+  on: 0, c: null, been: [], job: 0, bad: 0, lost: 0, sd: 1, legs: 0, stops: 0, far: 0, m: 0, w: 0, dead: 0, k: 1,
   // the places to go on to from (x, z) heading yaw, best first. S: [{ x, z, k }], been: the keys of the last ones, sd: the seed of the choice
   pick(S, x, z, yaw, been, sd) {
     const out = [], C = CRUISE;
@@ -24,12 +24,19 @@ const Cruise = {
     return out.sort((a, b) => b[0] - a[0] || a[1].x - b[1].x || a[1].z - b[1].z).map(q => q[1]);
   },
   key(s) { return Math.round(s.x) + ',' + Math.round(s.z); },
+  // does way l turn back on the spot: heading round by more than CRUISE.fold within 30 cells, tighter than any road bends and any car can drive.
+  // The place on it, or -1. (A car sent along one swings out over the edge of the road)
+  fold(l) { for (let s = 15; s < l.L - 15; s += 4) if (Math.abs(_wrap(Navi.at(l, s + 15).yaw - Navi.at(l, s - 15).yaw)) > CRUISE.fold) return s; return -1; },
+  // way l as far as the ride can take it: up to a little before the place it turns back at (from there it goes on elsewhere), or null when that is near its start
+  whole(l) { const f = this.fold(l); if (f < 0) return l; if (f < CRUISE.near) return null; const a = Navi.at(l, f - 60); return Navi.line([...l.pts.slice(0, a.i + 1), [a.x, a.z]]); },
   // the points of way m joined on to those of way l: { pts, cut } (cut: how much of the start of l is left out, a car at s keeps `keep`
   // cells behind it), or null when m does not go on the way l ends
   join(l, m, s, keep = CRUISE.keep) {
     if (!m || m.L < 40) return null;
     const h = (w, a, b) => { const p = Navi.at(w, a), q = Navi.at(w, b); return Math.atan2(q.x - p.x, q.z - p.z); }, e = l.pts[l.pts.length - 1];
     if (Math.abs(_wrap(h(m, 0, 24) - h(l, Math.max(0, l.L - 24), l.L))) > CRUISE.bend || Math.hypot(m.pts[0][0] - e[0], m.pts[0][1] - e[1]) > 6) return null;
+    if (this.fold(m) >= 0) return null;
+    const end = Math.max(0, l.L - 60), A = Navi.at(l, end), B = Navi.at(m, Math.min(60, m.L)); if (this.fold(this.line([[A.x, A.z], ...l.pts.slice(A.i + 1), ...m.pts.slice(1, B.i + 1), [B.x, B.z]])) >= 0) return null;   // (and not at the joint, as it is driven)
     let i = 0; while (i < l.pts.length - 2 && l.cum[i + 1] < s - keep) i++;
     const out = l.pts.slice(i); for (const p of m.pts) { const q = out[out.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > .2) out.push(p); }
     return { pts: out, cut: l.cum[i] };
@@ -61,8 +68,8 @@ const Cruise = {
         const f = l && raw ? raw.findIndex(q => q[2] != null) : -1; if (f < 0) return go(i + 1);
         // (from the first point on a road: what lies before it is a walk over the grass)
         const m = Taxi.stop(l, raw, s.x, s.z); let k = 0, d = 1e9; for (let j = 0; j < m.pts.length; j++) { const e = Math.hypot(m.pts[j][0] - raw[f][0], m.pts[j][1] - raw[f][1]); if (e < d - .01) { d = e; k = j; } }
-        const q = m.pts.length - k > 1 ? this.line(m.pts.slice(k)) : null; if (!q || q.L < CRUISE.near / 2) return go(i + 1);
-        cb({ l: q, t0: 0, m: q.L - CRUISE.turn, been: [this.key(s)], legs: 1, sd });
+        let q = m.pts.length - k > 1 ? this.line(m.pts.slice(k)) : null; q = q && this.whole(q); if (!q || q.L < CRUISE.near / 2) return go(i + 1);
+        cb({ l: q, t0: 0, m: q.L - CRUISE.turn, w: q.L, dead: 0, been: [this.key(s)], legs: 1, sd });
       }, null, Vcls.lim('car'), 1);
     };
     go(0);
@@ -73,17 +80,25 @@ const Cruise = {
   // place at the end of a road has no way through: then from further back, so that the ride turns off at a junction before it and never goes there;
   // not from before the last way joined on (r.m: its length), which the car may have passed
   follow(r, cb) {
-    const T = []; for (const b of CRUISE.back) if (b < r.m) { const a = Navi.at(r.l, r.l.L - b); for (const s of this.pick(this.places(a.x, a.z), a.x, a.z, a.yaw, r.been, r.sd + r.legs).slice(0, b ? CRUISE.tries : 1)) T.push([b, a, s]); }
+    const T = [], ask = (b, n) => { const a = Navi.at(r.l, r.l.L - b); for (const s of this.pick(this.places(a.x, a.z), a.x, a.z, a.yaw, r.been, r.sd + r.legs).slice(0, n)) T.push([b, a, s]); };
+    for (const b of CRUISE.back) if (b < r.m) ask(b, b ? CRUISE.tries : 1);
+    // (a dead end: from further back, before the last piece. Not for ever: a way that comes to the same dead ends again is given up)
+    let old = r.dead < CRUISE.dead ? CRUISE.back.filter(b => b >= r.m && b < r.w - CRUISE.turn) : [];
     const go = i => {
-      if (i >= T.length) return cb(null); const [b, a, s] = T[i], l = b ? Navi.line([...r.l.pts.slice(0, a.i + 1), [a.x, a.z]]) : r.l;
-      Navi.way(Walk.w, [a.x, a.z], [s.x, s.z], (m, raw) => { const n = m && raw && raw.some(q => q[2] != null) && Taxi.stop(m, raw, s.x, s.z); if (n && this.join(l, n, l.L)) cb({ l, m: n, s }); else go(i + 1); }, null, Vcls.lim('car'), 1);
+      if (i >= T.length && old.length) { r.dead++; for (const b of old) ask(b, CRUISE.tries); old = []; } if (i >= T.length) return cb(null); const [b, a, s] = T[i], l = b ? Navi.line([...r.l.pts.slice(0, a.i + 1), [a.x, a.z]]) : r.l;
+      Navi.way(Walk.w, [a.x, a.z], [s.x, s.z], (m, raw) => { let n = m && raw && raw.some(q => q[2] != null) && Taxi.stop(m, raw, s.x, s.z); n = n && this.whole(n); if (n && this.join(l, n, l.L)) cb({ l, m: n, s }); else go(i + 1); }, null, Vcls.lim('car'), 1);
     };
     go(0);
   },
   // the way on (q, of follow) joined on to ride r, whose car is at s1 of its line
-  add(r, q, s1) { const J = this.join(q.l, q.m, s1); r.t0 += this.secs(q.l, J.cut); r.l = this.line(J.pts); r.m = q.m.L - CRUISE.turn; r.been.push(this.key(q.s)); if (r.been.length > CRUISE.last) r.been.shift(); r.legs++; return J; },
-  // ride r worked out as far as t seconds from its start: cb(ride, 1 when its way ends before that)
-  wind(r, t, cb) { if (r.t0 + this.secs(r.l, r.l.L) >= t) return cb(r, 0); this.follow(r, q => { if (!q) return cb(r, 1); this.add(r, q, Math.min(this.reach(r.l, t - r.t0), q.l.L)); this.wind(r, t, cb); }); },
+  add(r, q, s1) { const J = this.join(q.l, q.m, s1), w0 = r.l.L; r.t0 += this.secs(q.l, J.cut); r.l = this.line(J.pts); r.m = q.m.L - CRUISE.turn; r.w += q.l.L - w0 + q.m.L; r.been.push(this.key(q.s)); if (r.been.length > CRUISE.last) r.been.shift(); r.legs++; return J; },
+  // ride r worked out as far as t seconds from its start, for one who is `at` seconds from it (the way before that is cut off): cb(ride, 1 when its way
+  // ends before t). And CRUISE.lead seconds further, as far as a car on its way has it: a dead end is met from before the car, never when the place
+  // to turn off is behind it
+  wind(r, t, cb, at = t) {
+    const T = r.t0 + this.secs(r.l, r.l.L); if (T >= t + CRUISE.lead) return cb(r, 0);
+    this.follow(r, q => { if (!q) return cb(r, T < t ? 1 : 0); this.add(r, q, clamp(this.reach(r.l, at - r.t0), 0, Math.max(0, q.l.L + Math.min(0, q.m.L - CRUISE.ahead)))); this.wind(r, t, cb, at); });
+  },
   // from where the player is
   start(o = {}) {
     const w = Walk.w, p = Walk.p; if (!w || !w.inf || !p || !Town.ready()) return false;
@@ -94,7 +109,7 @@ const Cruise = {
   // a car on the line of ride r with the player in it (o: { s: where on it, v: how fast, kind })
   board(r, o) {
     const l = r.l, s = o.s == null ? CRUISE.first : o.s, p = Walk.p, a = Navi.at(l, s); let c = null, n = -1;
-    this.off(); this.on = 1; Object.assign(this, { sd: r.sd, been: r.been, legs: r.legs, far: r.t0 + this.secs(l, l.L), m: r.m }); if (p.fly) p.fly = false;
+    this.off(); this.on = 1; Object.assign(this, { sd: r.sd, been: r.been, legs: r.legs, far: r.t0 + this.secs(l, l.L), m: r.m, w: r.w, dead: r.dead }); if (p.fly) p.fly = false;
     // (a car of the town may have people in all its seats: then the next one)
     for (let i = 0; i < 24 && n < 0; i++) {
       const seed = (this.sd + i * 7919) >>> 0; c = Town.build(o.kind || CRUISE.kinds[seed % CRUISE.kinds.length], a.x, a.z, a.yaw, { R: RNG(seed), seed, solo: true }); n = c ? Taxi.seat(c.units[0], p) : -1;
@@ -122,10 +137,10 @@ const Cruise = {
   },
   // the way on from the end of this one, found while the car is still far from it
   extend(c, L) {
-    const l = L.l, r = { l, t0: this.far - this.secs(l, l.L), m: this.m, been: this.been, legs: this.legs, sd: this.sd }; this.job = 1;
+    const l = L.l, r = { l, t0: this.far - this.secs(l, l.L), m: this.m, w: this.w, dead: this.dead, been: this.been, legs: this.legs, sd: this.sd }; this.job = 1;
     this.follow(r, q => {
       if (!this.on || Taxi.car !== c) return; this.job = 0; if (c.lg !== L || L.l !== l) return; if (!q || L.s > q.l.L - CRUISE.first) { this.bad = 1; return; }
-      const s = q.s, J = this.add(r, q, L.s); L.l = r.l; L.s -= J.cut; this.far = r.t0 + this.secs(r.l, r.l.L); this.legs = r.legs; this.m = r.m; L.o = [r.l.pts[0][0], r.l.pts[0][1]]; L.to = [s.x, s.z]; Taxi.x = s.x; Taxi.z = s.z;
+      const s = q.s, J = this.add(r, q, L.s); L.l = r.l; L.s -= J.cut; this.far = r.t0 + this.secs(r.l, r.l.L); this.legs = r.legs; this.m = r.m; this.w = r.w; this.dead = r.dead; L.o = [r.l.pts[0][0], r.l.pts[0][1]]; L.to = [s.x, s.z]; Taxi.x = s.x; Taxi.z = s.z;
       L.gs = null; c.ps = L.s; c.pl = null; c.rnd = null; Taxi.share(c, L);
     });
   },
