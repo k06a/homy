@@ -1855,6 +1855,10 @@ one geometry of lanes, junctions, stops, doors and wheels to keep right; a secon
   where that turn is no more than a right angle: the end of a side street shorter than the car is no place to stand. One way in three to
   a person by a kerb ended so, across the lanes, the nose between the trees of a square, and the ride on from there never began. The
   person walks `TAXI.tail` cells more at most. Test: `tools/ways.test.mjs`, part `stop`.
+- **Every driver slows down before a bend.** Whoever gives a car its speed on a way asks `Pilot.bend` how fast its wheels keep to the bends
+  ahead: the traffic, the police, the taxi and the ride of `?drive`. The taxi looked only at how much the way turns off its heading 14
+  cells on; it came to a right angle of a street at 54 cells/s, went 16 cells wide of its line and scraped along the houses until it was
+  let out by a manoeuvre. Test: `tools/taxi.pose.test.mjs`, part 3 (a taxi at full pace and a right angle, to either side).
 - **A point of a lane is its lane's width from the whole way.** Moving every point of a way to its right gives the lane only where
   the way turns wider than the lane is far from its middle. On the inside of a tighter corner (a street corner 3 cells in radius, the
   lane 7 cells out) the moved points pass each other and stand nearer to the other arm of the corner than the lane is wide: they are
