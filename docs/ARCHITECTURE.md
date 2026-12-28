@@ -1719,12 +1719,21 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
 - **A driver keeps its body off a wall, not only its middle on the line.** In a tight bend the outer corner of the nose sweeps half the
   length of a car wide of the line its middle keeps to a tenth of a cell. So the look ahead of `Pilot.wall` goes a body's length further
   than the stop, with a cell of room (`PILOT_PACE.kl`, `km`), and where the body would touch a wall the wheel aims elsewhere
-  (`PILOT_CUT`: further along the way and up to 3 cells to a side of it, the least change that rolls free, held as long as it takes; a line that is free by half a cell is kept).
+  (`PILOT_CUT`: further along the way and up to 4 cells to a side of it, the least change that rolls free, held as long as it takes; a line that is free by half a cell is kept).
   This is for every driver, in the one place all of them go through. A taxi caught the lamp post at the corner of a street at every ride
   there, its middle dead on its line, and pressed on against it for a minute. Test: `tools/pilotcut.test.mjs` (that bend, and a post at
   168 places beside it: 66 of them stop a driver who holds the line, none stops this one);
   `tools/arena.test.mjs`: with walls close by on both sides (`street`, `esses`, `house`) the driver of the wheel alone touches a kerb a sixth
   as often as before and gets round the corner of the house, where it used to stand for good.
+- **A driver sees the thinnest thing there is, and only what stops its body is a wall.** A trunk of one block beside the way held cars at
+  the edge of a square for ten seconds, for four reasons, and each is a law of its own. The body rolled ahead is looked at so closely
+  that no block fits between the points (`Pilot.into` with `sg`): a trunk slipped between two steps of the roll, was there at one look
+  and gone at the next, and the wheel changed its mind each time. An aim is free only when the whole body has got past the thing, not the
+  nose alone (`PILOT_PACE.kb`): else the wrong side of a trunk looks as good as the right one. The look along the way knows the line, not
+  the body, so before it calls a thing beside the line a wall it asks the driver (`Town.ahead`, `Pilot.past`): it braked cars before a
+  trunk they had the room to pass. And an aim far aside is taken only when it gets past, never as the best of bad ones. Test:
+  `tools/pilottrunk.test.mjs` (that square at five paces; a trunk at 132 places beside its way: 85 stop a driver who holds the line, 17
+  this one).
 - **A nudge ends when the one ahead drives on.** A taxi nudges a vehicle that does not give way (`Taxi.patience`); as soon as there is
   room between them (`TAXI.gap`) it follows it like any other. Test: `tools/taxinudge.test.mjs`.
 - **Drivers are raced before they are trusted.** A driving algorithm is a driver of the arena (`tools/arena.lib.mjs`:
