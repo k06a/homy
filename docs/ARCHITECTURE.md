@@ -1855,10 +1855,6 @@ one geometry of lanes, junctions, stops, doors and wheels to keep right; a secon
   where that turn is no more than a right angle: the end of a side street shorter than the car is no place to stand. One way in three to
   a person by a kerb ended so, across the lanes, the nose between the trees of a square, and the ride on from there never began. The
   person walks `TAXI.tail` cells more at most. Test: `tools/ways.test.mjs`, part `stop`.
-- **One that turns round is waited for, not pushed.** A driver nudges aside a vehicle that stands in its way and does not give way, after a
-  few seconds. One at a manoeuvre of its own (`Pilot.turning`: working it out, driving it, or at the dead end of its road about to turn
-  back) is about to be gone, and a push throws it off its route: a tractor pushed so tumbled about across the road for 43 s before a
-  taxi. `Pilot.nudge` lets it finish for `PILOT_TURN` seconds and counts the patience only after that. Test: `tools/pilotcars.test.mjs`.
 - **A point of a lane is its lane's width from the whole way.** Moving every point of a way to its right gives the lane only where
   the way turns wider than the lane is far from its middle. On the inside of a tighter corner (a street corner 3 cells in radius, the
   lane 7 cells out) the moved points pass each other and stand nearer to the other arm of the corner than the lane is wide: they are

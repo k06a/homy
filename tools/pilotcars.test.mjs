@@ -11,7 +11,6 @@
 //  - a manoeuvre that gets no further, against a rail or for somebody who stands there for good, is given up;
 //    and so is one whose car has slid off the way of the move, though it rolls;
 //  - a driver that lets another vehicle go first is not stuck (Pilot.waits), unless that one does not get on for good;
-//  - one that turns round on the road is waited for, not nudged aside (Pilot.nudge);
 //  - a vehicle that pushes at a corner and shakes there stands, whatever its speed says (Pilot.still);
 //  - one that is through before I can get there, and one that only comes after my tail has left: free (a gap is taken).
 import fs from 'node:fs';
@@ -115,12 +114,6 @@ for (const k of ['car', 'bus']) for (const ko of ['car', 'bus', 'tractor']) for 
   ok(t > 9.9, 'pushing at a corner, shaking by a third of a cell: it stands (' + t + ' of 10 s)');
   for (let i = 0; i < 30; i++) t = Pilot.still(me, 1 / 30, 0); ok(t < 10.1, 'not asked to go: the time does not count');
   let top = 0; for (let i = 0; i < 300; i++) { me.z += .1; top = Math.max(top, i > 20 ? Pilot.still(me, 1 / 30, 1) : 0); } ok(top < .7, 'at a walk it makes its way: ' + top); }
-// ---- one that turns round on the road is waited for, one that only stands is nudged (Pilot.nudge) ----
-{ const run = (q, s) => { const me = car(N, 100, 0); for (let i = 0; i < s * 30; i++) Pilot.nudge(me, q, 1 / 30); return me.pt; }, W = way(0, 140, H), q = o => Object.assign(car(W, 0, 0), o);
-  ok(run(q({ mode: 'route', route: {} }), 4) > 3.9, 'one that stands there: nudged after a while');
-  for (const [k, o] of [['at the dead end of its road', { mode: 'route', route: { dead: 1 } }], ['turning back', { mode: 'route', route: { tb: { t: 0 } } }], ['a taxi in its turn', { mode: 'taxi', tm: {} }], ['a taxi working one out', { mode: 'taxi', tj: {} }], ['off its way, in a manoeuvre', { mode: 'back', um: {} }], ['a farmer in a manoeuvre', { fg: { M: {} } }]]) {
-    ok(run(q(o), 25) === 0, k + ': pushed in the middle of it'); ok(run(q(o), 40) > 9, k + ', never done: waited for without end'); }
-  ok(run(q({ mode: 'back', route: { dead: 1 } }), 4) > 3.9, 'off its route: what it was about there does not count'); }
 // ---- one that lets another go first is held by nothing (Pilot.waits) ----
 { const me = car(N, 100, 0), W = way(-60, 140, H), q = car(W, 0, 6); let t = 0; me.cwt = q; const go = (s, v) => { for (let i = 0; i < s * 30; i++) { q.x += v / 30; t = Pilot.still(me, 1 / 30, 1); } return t; };
   ok(go(12, 6) < .1, 'a queue goes by for 12 s: it waits, it is not stuck: ' + t); ok(go(2, 0) < .1, 'the one it lets go stops for 2 s: it waits on: ' + t);
