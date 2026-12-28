@@ -23,29 +23,35 @@ try {
   await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
   await ev(`localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(20261129); G.Game.play(); 1`); await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await sleep(6000);
   await ev(`(() => { const W = G.Walk, w = W.w, p = W.p, pr = Object.getPrototypeOf(w), m0 = pr.meshChunk;
-    window.mt = 0; pr.meshChunk = function (c, cy) { const t = performance.now(); m0.call(this, c, cy); mt += performance.now() - t; };
+    window.mt = 0; window.mc = 0; pr.meshChunk = function (c, cy) { mc++; const t = performance.now(); m0.call(this, c, cy); mt += performance.now() - t; };
     if (!p.fly) W.act('fly'); window.requestAnimationFrame = () => 0; return 1 })()`);   // no more drawn frames (a software renderer takes seconds for one): the test runs the land itself
   // a flight: n steps of 24 cells along x, each step the land loads with the time it gets in a frame, then the worker answers
   const fly = async (on, x0) => {
-    await ev(`(() => { G.MeshW.on = ${on}; mt = 0; G.MeshW.cnt = 0; return 1 })()`);
+    await ev(`(() => { G.MeshW.on = ${on}; mt = 0; mc = 0; G.MeshW.cnt = 0; return 1 })()`);
     for (let i = 0; i < 24; i++) {
       await ev(`(async () => { const W = G.Walk, w = W.w, p = W.p; Object.assign(p, { x: ${x0} + ${i} * 24, y: 140, z: 30, vy: 0 }); for (let k = 0; k < 8; k++) { w.update(p.x, p.y, p.z, 6, 1, 0); await new Promise(r => setTimeout(r, 16)); } return 1 })()`);   // one update a frame, the worker answers between them
     }
     await until(`(() => { const w = G.Walk.w; w.update(G.Walk.p.x, 140, 30, 6, 1, 0); return !w.queue.length && !w.dirty.size && !G.MeshW.n })()`, 'the land loaded');
-    return ev('[Math.round(mt), G.MeshW.cnt]');
+    return ev('[Math.round(mt), G.MeshW.cnt, mc]');
   };
-  // (on a machine of two cores the worker and the main thread share them, and one flight read 498 ms against 509: what else runs only adds to a
-  // time, so the least of the flights is the time of the work: a second and a third pair over new land, only while the first does not tell)
-  let a = [1e9, 0], b = [1e9, 0]; const less = (p, q) => q[0] < p[0] ? q : p;
-  for (let k = 0; k < 3 && !(b[0] < a[0] * .8); k++) { a = less(a, await fly(false, 2000 + k * 1200)); b = less(b, await fly(true, -2000 - k * 1200)); }
+  // Both ways over the same two pieces of land, for one piece may hold twice the work of another (a flight without the worker cost 1716 ms
+  // over the one and 944 over the other), and by the chunk, for a flight loads more or less of what lies beside it. (On a machine of two
+  // cores the worker and the main thread share them: what else runs only adds to a time, so the least of the rounds is the time of the
+  // work: a second and a third round over new land, only while the first does not tell.)
+  let a = 1e9, b = 1e9, n = 0, last = 0;
+  for (let k = 0; k < 3 && !(b < a * .8); k++) {
+    const at = [2000 + k * 1200, -2000 - k * 1200], r = []; for (const on of [false, true]) for (const x of at) r.push(await fly(on, x));
+    const per = (p, q) => (p[0] + q[0]) / (p[2] + q[2]); a = Math.min(a, per(r[0], r[1])); b = Math.min(b, per(r[2], r[3])); n = r[2][1] + r[3][1]; last = at[1];
+    console.log('ms and chunks: without the worker', r[0][0], r[0][2], 'and', r[1][0], r[1][2], '; with it', r[2][0], r[2][2], 'and', r[3][0], r[3][2]);
+  }
   const c = await ev('[G.MeshW.over || 0, G.MeshW.sent || 0]');
   console.log('sent to the worker', c[1], 'meshed here because the worker had enough in hand', c[0]);
-  console.log('main thread meshing over the flight: without the worker', a[0], 'ms; with it', b[0], 'ms, the worker meshed', b[1], 'chunks');
-  assert(b[1] > 200, 'the worker meshed the loading land'); assert(b[0] < a[0] * .8, 'the main thread meshes less')   // 0.5 to 0.65 of the time without the worker: the copy of the blocks stays here;
+  console.log('main thread meshing: without the worker', a.toFixed(3), 'ms a chunk; with it', b.toFixed(3), 'ms, the worker meshed', n, 'chunks');
+  assert(n > 200, 'the worker meshed the loading land'); assert(b < a * .8, 'the main thread meshes less')   // 0.5 to 0.65 of the time without the worker: the copy of the blocks stays here;
   // 2. the same meshes
   const same = await ev(`(() => { const w = G.Walk.w, h = a => { let s = 0; for (let i = 0; i < a.length; i++) s = (s * 31 + a[i]) | 0; return s; }; let n = 0, bad = 0;
     G.MeshW.on = false;
-    for (const c of w.cols.values()) { if (!c.mesh || !c.ready || c.cx * 16 > -2000 + 24 * 24 || c.cx * 16 < -2100) continue;
+    for (const c of w.cols.values()) { if (!c.mesh || !c.ready || c.cx * 16 > ${last} + 24 * 24 || c.cx * 16 < ${last} - 100) continue;
       for (let cy = 0; cy < 24; cy++) { const m = w.quads(c, cy), A = m ? h(m.vo) + ':' + h(m.vt) : ''; w.meshChunk(c, cy); const q = c.mesh[cy], B = q ? h(q.vo) + ':' + h(q.vt) : ''; n++; if (A !== B) bad++; } }
     G.MeshW.on = true; return [n, bad] })()`);
   console.log('chunks meshed again on the main thread', same[0], 'different', same[1]);
