@@ -13,7 +13,7 @@
   "20261129": {
    "unreached": 0,
    "faults": 1,
-   "air": 19,
+   "air": 16,
    "kinds": [
     "air.land",
     "air.thing",
