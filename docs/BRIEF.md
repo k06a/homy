@@ -55,6 +55,7 @@ Published from `main` by GitHub Pages.
 
 - One test: `node tools/test.mjs <name>` (`<name>:<part>` for a part; `--list` for all). Node tests load the game in a `vm`
   and start with `VM_FAST` (`tools/vmfast.mjs`). One browser test at a time; never two headless sessions at once.
+- The whole set runs locally before a landing: no push starts the tests on GitHub (`noclock.test`).
 - After a failure re-run only what failed. A test that passes a share of the runs is red.
 - Critics of the worlds: `node tools/critics.test.mjs` (`RUN=p0|p1|p2|rand`, `SEED=<n>` for the world of a report). They list
   what must never be in a made world; a new kind of defect gets a critic (`tools/critics/`).

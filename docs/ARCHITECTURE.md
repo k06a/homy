@@ -219,6 +219,9 @@ name, each on a runner of its own:
 The perf comparison against main (`perf.yml`) still runs on every PR that changes the game. Nothing runs by the clock: the whole run of main, the perf history of main and the critics over random worlds start by hand
 (Actions → Run workflow), when somebody will read the result. A nightly run of a red main spent nine machine-hours a night to repeat
 a known answer and sent a mail for each; `tools/noclock.test.mjs` holds the rule (no `schedule` in `tests.yml`, `perf.yml`, `critics.yml`).
+**No push starts the tests either**, not even one to main: `tests.yml` and `critics.yml` have `workflow_dispatch` alone (same test). The
+whole set runs locally before a landing (`node tools/test.mjs`, in parts side by side): a run after the landing comes too late to stop
+anything, and each red one is a mail. Pages and the release start by a push as before.
 
 GitHub's own merge queue is not offered for a repository of a personal account, which is why this one is ours. The hard lock, if
 wanted, is a ruleset on `main` that lets only the workflow push.
