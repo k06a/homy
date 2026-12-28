@@ -3536,7 +3536,9 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   builds on the main thread, 6 s of them inside frames: where the settlements stand 3.3 s, the railways 3.9 s, the far tiles made on
   the page 1.1 s, the plans of towns in steps 0.6 s, the airports 0.4 s. That is a debt with names:
   `tools/pagebuild.known.json` lists the modules whose makers the page still runs, `tools/pagebuild.test.mjs` fails when a module outside the
-  list builds on the page, and the list only shrinks (a module is cut from it when its work has gone to a worker). The way of
+  list builds on the page, and the list only shrinks (a module is cut from it when its work has gone to a worker). A pause of the machine
+  inside a short call is charged like a build; a build comes again and a pause does not, so a module outside the list fails only when
+  a second run on a new page sees it too. The way of
   a new builder is the one that exists: a fact of the seed (`Facts`), a model (`Bake`), a plan or a column of the pool
   (`LodPool`), and a reader that waits (`…Told`, `Bake.soft`, `Folk.whole`). The pattern is the one of a platform that
   forbids slow work on its interface thread by detecting it per thread with a penalty that begins as a log and ends as a
