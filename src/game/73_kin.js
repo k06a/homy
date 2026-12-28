@@ -14,7 +14,7 @@
 // API for the drivers of the game (the taxi, the police…): Kin.follow(c, line, s, dt) puts the car with its middle at s along a Navi line;
 // Kin.rmin(c) is the smallest radius it can turn; Kin.round(points, R) rounds the corners of a way, Kin.ease takes the last tight bends out; Kin.drive(c, st, dt) is one step of the
 // steering of a driven car (st: -1 … 1, the joystick) and gives the yaw rate.
-const KIN_R = 26, KIN_JOG = 3.5, KIN_TURN = 21, KIN_STEP = 2, KIN_EASE = 400;   // KIN_TURN: no bend of a way tighter than this (a car turns in 18.6)
+const KIN_R = 26, KIN_JOG = 3.5, KIN_TURN = 21, KIN_STEP = 2, KIN_EASE = 400, KIN_WIDE = 16, KIN_FOLD = .2, KIN_CLIP = 2;   // KIN_TURN: no bend of a way tighter than this (a car turns in 18.6)
 const KIN_G = 49;   // gravity, cells/s² (9.8 m/s², 5 cells to the metre)   // the corners of a way along the roads: a fire engine (the widest turn of the services) still makes them
 const Kin = {
   // the axles of a model, in cells from its middle (+ ahead): wb — the wheelbase, af / ar — the front and the rear axle (rs: the other way
@@ -211,5 +211,50 @@ const Kin = {
     const out = []; let p = 0;
     for (let i = 0; i < n; i++) { if (!mv[i]) continue; while (p < n0 && cum[p] < S[i - 1]) out.push(P[p++]); if (!mv[i - 1]) out.push([X[i - 1], Z[i - 1]]); out.push([X[i], Z[i]]); if (!mv[i + 1]) out.push([X[i + 1], Z[i + 1]]); while (p < n0 && cum[p] <= S[i + 1]) p++; }
     while (p < n0) out.push(P[p++]); return out;
+  },
+  // A bend that no room of KIN_JOG makes drivable, on a road with room to spare: round the point of a wedge between two roads the lane turns back
+  // in a circle of ten cells, a car with the wheel hard over needs twice that, and it came out on the far side of the road, against its edge.
+  // A driver swings out first: away from the bend at full lock, round it, and back into the lane (the swept turn of the road design guides:
+  // AASHTO, design vehicle turning paths), which is an arc, an arc and an arc of the same circle, the words L R L and R L R of Dubins (1957).
+  // From d cells before the bend to e cells after it, for every d and e; of those within KIN_WIDE of the way the one that goes least far from it
+  // and is all on the road is taken. ok(x, z, dx, dz, off): may a car be at (x, z) on its way in the direction (dx, dz); off([x, z])
+  // is how far a place is from the way as it was (where that itself hugs the point of the wedge, the swing may cover what the way covers)
+  sweep(P, R, ok, W = KIN_WIDE) {
+    const H = KIN_STEP, G = 3 * H, n = P.length, C = [0]; for (let i = 1; i < n; i++) C.push(C[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const L = C[n - 1]; if (n < 3 || L < 3 * R) return P;
+    let c = 1; const at = s => { s = clamp(s, 0, L); while (c < n - 1 && C[c] < s) c++; while (c > 1 && C[c - 1] > s) c--; const a = P[c - 1], b = P[c], f = (s - C[c - 1]) / (C[c] - C[c - 1] || 1); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+    const dir = s => { const a = at(s - H), b = at(s + H); return Math.atan2(b[0] - a[0], b[1] - a[1]); };
+    // the bends a good deal tighter than the circle: more than KIN_FOLD of turning that R cannot take in the length it has
+    const B = []; let sa = -1, sb = 0, th = 0, y0 = dir(H);
+    for (let s = H; s < L - H; s += H) { const y1 = dir(s + H), t = _wrap(y1 - y0), more = Math.abs(t) > H / R * 1.25; y0 = y1;
+      if (sa >= 0 && (s - sb > G || more && Math.sign(t) !== Math.sign(th))) { if (Math.abs(th) - (sb - sa) / R > KIN_FOLD) B.push([sa, sb, Math.sign(th)]); sa = -1; }
+      if (more) { if (sa < 0) { sa = s; th = 0; } th += t; sb = s + H; } }
+    if (!B.length) return P; const O = []; let a0 = 0;
+    for (const [a, b, sg] of B) { const o = this.swing(at, dir, a, b, a0, L, R, sg, ok, W); if (o) { O.push(o); a0 = o.b; } }
+    if (!O.length) return P; const out = []; let i = 0;
+    for (const o of O) { while (i < n && C[i] < o.a - .1) out.push(P[i++]); out.push(...o.P); while (i < n && C[i] <= o.b + .1) i++; }
+    while (i < n) out.push(P[i++]); return out;
+  },
+  // the swing for a bend from sa to sb of a way (at(s): its point, dir(s): its heading, from L0 to L) to the side sg: { a, b, P } or null
+  swing(at, dir, sa, sb, L0, L, R, sg, ok, W) {
+    const D = [4, 10, 16, 22, 28, 34, 40, 46, 52, 58], O = [], s0 = Math.max(0, sa - 67), Q = new Float64Array((Math.ceil((sb - sa + 134) / 3) + 1) * 2), nq = Q.length / 2;
+    for (let i = 0; i < nq; i++) { const q = at(Math.min(s0 + i * 3, L)); Q[i * 2] = q[0]; Q[i * 2 + 1] = q[1]; }
+    const off = (p, a, b) => { let m = 1e9; for (let i = Math.max(0, Math.floor((a - s0) / 3)), e = Math.min(nq - 1, Math.ceil((b - s0) / 3)); i <= e; i++) { const x = Q[i * 2] - p[0], z = Q[i * 2 + 1] - p[1], d = x * x + z * z; if (d < m) m = d; } return Math.sqrt(m); };
+    for (const d of D) for (const e of D) {
+      const a = sa - d, b = sb + e; if (a < L0 + 1 || b > L - 1) continue; const A = at(a), B = at(b), ya = dir(a), yb = dir(b);
+      // the circles on the outer side of the way at both ends, and the one that touches both from between them (two of them: the two sides)
+      const ox = y => sg * Math.cos(y) * -R, oz = y => sg * Math.sin(y) * R, c1 = [A[0] + ox(ya), A[1] + oz(ya)], c3 = [B[0] + ox(yb), B[1] + oz(yb)], dx = c3[0] - c1[0], dz = c3[1] - c1[1], q = Math.hypot(dx, dz); if (q >= 4 * R || q < 1e-3) continue;
+      for (const f of [1, -1]) {
+        const h = Math.sqrt(4 * R * R - q * q / 4) * f, m = [(c1[0] + c3[0]) / 2 - dz / q * h, (c1[1] + c3[1]) / 2 + dx / q * h], arc = (c, u, v, s) => { let t = (Math.atan2(v[0] - c[0], v[1] - c[1]) - Math.atan2(u[0] - c[0], u[1] - c[1])) * s % TAU; if (t < 0) t += TAU; return t; };
+        const u = [(c1[0] + m[0]) / 2, (c1[1] + m[1]) / 2], v = [(c3[0] + m[0]) / 2, (c3[1] + m[1]) / 2], t1 = arc(c1, A, u, -sg), t2 = arc(m, u, v, sg), t3 = arc(c3, v, B, -sg); if (t1 > 1.4 || t3 > 1.4 || t2 > 5) continue;
+        const P = [], put = (c, p, t, s) => { const y0 = Math.atan2(p[0] - c[0], p[1] - c[1]), k = Math.max(1, Math.ceil(t * R / KIN_STEP)); for (let i = P.length ? 1 : 0; i <= k; i++) { const y = y0 + s * t * i / k; P.push([c[0] + Math.sin(y) * R, c[1] + Math.cos(y) * R]); } };
+        put(c1, A, t1, -sg); put(m, u, t2, sg); put(c3, v, t3, -sg); let far = off(P[P.length >> 1], a, b); for (let i = 0; i < P.length && far <= W; i += 2) far = Math.max(far, off(P[i], a, b)); if (far <= W) O.push({ a, b, P, far });
+      }
+    }
+    // the least far from the way of those on the road; a corner over the edge for a step or two counts as so many cells farther
+    O.sort((p, q) => p.far - q.far || p.a - q.a); let best = null, bc = 1e9;
+    for (const o of O) { if (o.far >= bc) break; let k = 0; const P = o.P, m = P.length - 1;
+      for (let i = 0; i <= m && k <= KIN_CLIP; i++) { const r = P[Math.min(i + 1, m)], l = P[Math.max(i - 1, 0)]; if (!ok(P[i][0], P[i][1], r[0] - l[0], r[1] - l[1], q => off(q, o.a - 9, o.b + 9))) k++; }
+      if (k <= KIN_CLIP && o.far + 2 * k < bc) { best = o; bc = o.far + 2 * k; } }
+    return best;
   },
 };

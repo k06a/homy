@@ -2008,6 +2008,12 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
   Khatib 1993) with the turning circle as its bound (DL-IAPS, 2020) hands a bend tighter than `KIN_TURN` on to the points beside it, no point
   further than `KIN_JOG` from where it was; 100 are left, corners with no room for more, which a driver takes in a manoeuvre. Whoever draws a
   way for a vehicle ends with it, and a stretch without a tight bend stays point for point (`tools/wayease.test.mjs`).
+  Where the lane turns back round the point of a wedge between two roads no 3.5 cells help: the arc was ten cells, a car with the wheel hard over
+  came out fourteen cells wide, against the far edge, and stood. A driver swings out first, and so does the way (`Kin.sweep`, the last step of
+  `Navi.carWay`): away from the bend, round it and back into the lane, three arcs of `KIN_TURN` (the CCC words of Dubins 1957; the swept path of
+  AASHTO). Of all the swings on the carriageway the one that stays nearest to the lane is taken, never further than `KIN_WIDE`; where the road has
+  no room the way stays as it is. What is carriageway is asked of the roads and the plans (`Navi.drives`), never of the blocks, for a way is
+  laid far beyond the land that is made. 25 bends too tight on 22 km became 5 (`tools/wayswing.test.mjs`).
 - **Everybody who watches is in the same car, and no server says where it is.** The ride is a train and its place a timetable (`79_tour.js`): a new
   ride with another car in another country every `TOUR.len` seconds of the week, every piece of a way
   has its seconds (`Cruise.secs`: a street of a settlement twice those of a road), the hour

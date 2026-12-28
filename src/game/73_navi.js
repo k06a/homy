@@ -18,6 +18,7 @@
 // a class, as mobility models rate vehicles (NATO Reference Mobility Model).
 const NAVI_MAX = 10, NAVI_IC = ['📍', '🚩', '⭐', '❤️', '🏕️', '⛏️', '🎣', '🌳', '⛰️', '🏖️', '🛒', '💎', '⚠️', '🔺', '🔵', '❓'];
 const NAVI_SURE = 30;   // cells: a way made sure of (Navi.sure) is the old one for at least this far ahead of the car
+const NAVI_BODY = 5.75, NAVI_SLIT = 7;   // cells from the middle of a car to its side: how much road a way needs on both sides (Navi.carWay; a road is taken 1.2 narrower than it is) · the widest gap between two roads that is no gap
 const Navi = {
   rt: null, job: null, sig: '', t: 0, ic: 0,
   marks(w) { if (!w.marks) { w.marks = w.way ? [{ x: w.way.x, z: w.way.z, ic: 0 }] : []; w.mark = w.way ? 0 : -1; } return w.marks; },
@@ -714,7 +715,23 @@ const Navi = {
     while (this.jobs.length && now() - t < 1.4) { const J = this.jobs[0]; if (J.w !== w) { this.jobs.shift(); continue; } if (!this.step(w, J, Math.max(0.2, 1.4 - (now() - t)))) break; this.jobs.shift(); const raw = J.out.pts; J.cb(this.carWay(raw), raw, J.out); }
   },
   // a way for a car: to the right lane, the corners rounded to a turn a car can drive (Kin.round, 73_kin.js)
-  carWay(raw, R) { const r = R || KIN_R; return this.line(Kin.ease(Kin.round(Kin.unjog(this.lane(raw), r), r), Math.min(r, KIN_TURN))); },
+  // (what is still too tight for a car is taken in a swing where the road is wide enough for one: Kin.sweep)
+  carWay(raw, R) {
+    const r = R || KIN_R, t = Math.min(r, KIN_TURN), P = Kin.ease(Kin.round(Kin.unjog(this.lane(raw), r), r), t), T = typeof Walk !== 'undefined' && Walk.w ? Walk.w.T : null; if (!T) return this.line(P);
+    const h = NAVI_BODY; return this.line(Kin.sweep(P, t, (x, z, dx, dz, off) => { const l = Math.hypot(dx, dz) || 1, nx = -dz / l * h, nz = dx / l * h, free = (x, z) => off([x, z]) <= h + 2 || this.drives(T, x, z); return free(x + nx, z + nz) && free(x - nx, z - nz); }));
+  },
+  // may a car be at (x, z): a carriageway, or a street of a settlement whose plan is made (a way through one that is not is only a guess, Navi.sure)
+  drives(T, x, z) {
+    const k = this.onTar(T, x, z); if (k === 1) return true; const s = k < 0 ? Settle.at(T, x, z) : null, P = s && Settle.ready(s); if (P && P.m && Settle.way(P, s.kind === 0, Math.round(x), Math.round(z))) return true;
+    // (a sliver between two roads that meet, narrower than NAVI_SLIT, with asphalt on both sides of it, is no edge; a median is one)
+    if (k === 0 && RD_CLS[T.rd].md && Math.abs(T.rdl) < RD_CLS[T.rd].md + .7) return false; const h = NAVI_SLIT / 2, on = (a, b) => this.onTar(T, x + a, z + b) === 1;
+    return on(h, 0) && on(-h, 0) || on(0, h) && on(0, -h);
+  },
+  // is (x, z) on the carriageway of a road of the network: 1 yes, 0 beside one (a verge, a median, a sidewalk), -1 no road there. By the road
+  // itself, not by the blocks: a way is laid far beyond the land that is made
+  onTar(T, x, z) {
+    const q0 = T.q, w0 = WL; T.q = 0; T.at(x, z); const C = T.rd ? RD_CLS[T.rd] : null, d = Math.abs(T.rdl || 0); T.q = q0; WL = w0; return C ? (d <= C.w - 1.2 && !(C.md && d < C.md + .7) ? 1 : 0) : -1;
+  },
   line(pts) { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { pts, cum, L: cum[cum.length - 1] }; },
   // the point at s along a line: { x, z, yaw (the direction of the line there), i (its piece) }
   at(l, s) {

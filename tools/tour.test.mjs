@@ -81,7 +81,7 @@ async function open(at) {
   await p.goto(url); p.up = () => p.waitForFunction(() => window.G && G.Film.up && G.Cine.shot && G.Taxi.car, { timeout: 900000, polling: 200 }); await p.up(); p.t1 = (Date.now() - real) / 1000; return p;
 }
 const look = p => p.evaluate(() => { const c = G.Taxi.car, T = G.Tour; return { t: T.now(), x: c.x, z: c.z, kind: c.units[0].type || c.kind || '', sd: G.Cruise.sd, legs: G.Cruise.legs, n: T.n, late: T.late, s: T.gone + G.Cruise.gone(c.lg), h: G.Life.h, T: G.Life.T, wx: G.Wx.mode, v: c.v }; });
-const N0 = 95, T0 = TOUR.len * N0 + +(process.env.AT || 500), A = await open(T0);   // (500: in the streets of a town. Not 700 yet: there the way goes round a corner near (16485, -16162) that holds every car up for some 15 s, so who has passed it is not where the others are)
+const N0 = 95, T0 = TOUR.len * N0 + +(process.env.AT || 700), A = await open(T0);   // (at 700 the way turns back at a sharp junction, near (16485, -16162): a corner that holds a car up tells who has passed it from who has not)
 // ---- 3 ----
 {
   const r = await A.evaluate(async () => { const C = G.Cruise, S = 700, sd = 77, w = G.Walk.w, end = r => { const e = r.l.pts[r.l.pts.length - 1]; return [e[0], e[1], r.legs, r.sd]; }, at = await new Promise(f => { const P = C.places(3000, -9000); C.begin([P[3].x, P[3].z], sd, r => f(r && P[3])); }); if (!at) return null;

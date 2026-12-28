@@ -47,9 +47,8 @@ Town.stood = function (k) {
 // is (x, z) on a carriageway: 1 yes, 0 beside one (a verge, a median, a sidewalk), -1 where no carriageway is laid out (a street of a town,
 // open land: the walls decide there). The lanes of a road of the network, the asphalt of the home street (T.road 1, its markings 4, a track 5)
 Town.onRoad = function (x, z) {
-  const T = Walk.w.T, q0 = T.q, w0 = WL; T.q = 0; T.at(x, z); const k = T.rd, d = Math.abs(T.rdl || 0); T.q = q0; WL = w0;
-  if (!k) { const r = T.road(Math.floor(x), Math.floor(z)); return r ? (r === 1 || r === 4 || r === 5 ? 1 : 0) : -1; }
-  const C = RD_CLS[k]; return d <= C.w - 1.2 && !(C.md && d < C.md + .7) ? 1 : 0;
+  const T = Walk.w.T, k = Navi.onTar(T, x, z); if (k >= 0) return k;
+  const r = T.road(Math.floor(x), Math.floor(z)); return r ? (r === 1 || r === 4 || r === 5 ? 1 : 0) : -1;
 };
 // the way of a car that is over to the side of its base way B (a path, the ray of a lane): B moved by the S-curve of c.lo (see Town.loWay)
 Town.avWay = function (c, B) {
