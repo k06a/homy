@@ -4,6 +4,6 @@ import { READY, ride } from './lib.mjs';
 export default {
   start: ['wait:3000', `setTimeout(() => { location.search = '?drive&t=114530'; }, 50); 1`, 'wait:4000', READY, 'until:!!(G.Cruise.on && G.Cine.shot)', 'wait:4000'],
   shots: [
-    { name: 'town-seat', note: 1, title: '⏱️ The ride joined in the streets of a town', steps: ride('chase', 12, 600) },
+    { name: 'town-seat', note: 1, title: 'The ride joined in the streets of a town', steps: ride('chase', 12, 600) },
   ],
 };
