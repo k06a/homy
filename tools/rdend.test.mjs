@@ -8,7 +8,7 @@
 // nobody's parking place:
 //   1. a town with streets and no stall for the car: it drives on along the streets, as one looking for a place does, leg after leg, and
 //      takes a stall when one is free; nobody stands in the lane, nobody vanishes before the eyes;
-//   2. no streets a car can take (a village): the driver turns round, forward and back as it takes, and drives back the other way;
+//   2. nothing leads on (the ways on are shut in this part: a village has streets like a town): the driver turns round, forward and back as it takes, and drives back the other way;
 //   3. a car a player rides or has touched travels over the net as what it is (on along the streets, leg k; turned back): another device
 //      makes the same one of it;
 //   4. what a leg costs.
@@ -154,7 +154,10 @@ if (!ONLY || ONLY.includes('1')) {
   if (q.stand > 25) fails.push(`1: with the stalls as they are a car stood in the lane for ${q.stand} s (${q.no}) ${JSON.stringify(q.who)}`);
 }
 
-// 2. a village: whoever comes down the track turns round and drives back: one alone, two in a row
+// 2. a dead end: whoever comes down the track turns round and drives back: one alone, two in a row. A village is one no longer, the roads go on
+// through it (villthru.test.mjs), so the ways on are shut here; dead ends are left, where nothing leads on or every road is full
+const shut = on => page.evaluate(on => { const T = G.Town; window.WAYS ||= Object.fromEntries(['roadIn', 'leave', 'roam', 'tee'].map(k => [k, T[k]])); for (const k in WAYS) T[k] = on ? () => null : WAYS[k]; }, on);
+await shut(true);
 if (!ONLY || ONLY.includes('2')) for (const [what, make, sec, cat] of [['one alone', [{ at: 300 }], 120], ['another alone', [{ at: 300 }], 120], ['two in a row', [{ at: 300 }, { at: 420 }], 200], ['a small one and a large one behind it', [{ at: 300, kind: 'quad' }, { at: 420, kind: 'car_pickup' }], 200],
   // (a cat behind it on the place where it turns: 135 s in one run of many, for the plan found no way past it and nobody sent it off)
   ['a pickup with a cat behind it', [{ at: 300, kind: 'car_pickup' }], 150, [15, 3]], ['a pickup with a cat behind it, to the other side', [{ at: 300, kind: 'car_pickup' }], 150, [16, -4]]]) {
@@ -187,6 +190,7 @@ if (!ONLY || ONLY.includes('2')) {
   if (r.err) fails.push('2 (poses): ' + r.err); else { console.log(`2. ${r.name}, a pickup stopped on the last cells of the track: ` + r.out.map(q => q.join(' ')).join(', ')); const n = r.out.filter(q => /^no/.test(q[1])).length; if (n) fails.push(`2: from ${n} of ${r.out.length} places on the last cells of the track a pickup finds no way to turn back`); }
 }
 
+await shut(false);
 // 3. over the net: the row of a car that drives on along the streets, and of one that has turned back, makes the same one on a device that has none
 if (!ONLY || ONLY.includes('3')) {
   const r = await page.evaluate(async () => {

@@ -44,7 +44,7 @@ Object.assign(Town, {
         // (a lane lies to one side of the middle of its road, Town.rdPath: it is the near one when that side looks back at the car that comes)
         const L0 = this.rdPath(r, dir, 0), A0 = this.teeArc(P, L0, TEE.r, C.w + TEE.side); if (!A0) continue; const a = Math.max(0, A0.from - 4), j = A0.to;
         const far = (L0.x[j] - L0.x[j - 4]) * (P.z[a + 4] - P.z[a]) - (L0.z[j] - L0.z[j - 4]) * (P.x[a + 4] - P.x[a]) > 0; if (far && C.md) continue;
-        const l = far ? 0 : C.ln - 1, L = l ? this.rdPath(r, dir, l) : L0, A = l ? this.teeArc(P, L, TEE.r, C.w + TEE.side) : A0; if (A) out.push({ k: this.rdCode(r, dir), L, A, x: far ? 1 : 0 });
+        const l = far ? 0 : C.ln - 1, L = l ? this.rdPath(r, dir, l) : L0, A = l ? this.teeArc(P, L, TEE.r, C.w + TEE.side) : A0; if (A) out.push({ k: this.rdCode(r, dir), r, L, A, x: far ? 1 : 0 });
       }
     }
     if (out.length) P.tee = out; return out;   // (a road may still be on its way: nothing found is asked again)
@@ -52,7 +52,7 @@ Object.assign(Town, {
   tee(c, code, at) {
     const P = c.route && c.route.path; if (!P || !P.rd || P.rd.town || c.units.length > 1) return null;
     const X = this.teeAt(P).filter(q => code == null || q.k === code); if (!X.length) return null;
-    const w = k => hash2(c.seed, k, 3313), full = new Map(X.map(q => [q, X.length > 1 && this.rdFull(q.L) ? 1 : 0])), q = X.sort((a, b) => full.get(a) - full.get(b) || w(a.k) - w(b.k))[0], A = q.A;
+    const full = new Map(X.map(q => [q, X.length > 1 && this.rdFull(q.L) ? 1 : 0])), q = this.rdBy(c.seed, 3313, X).sort((a, b) => full.get(a) - full.get(b))[0], A = q.A;
     const W = this.pathOf(A.V); W.rd = { town: 1 }; W.via = P.rd; W.vl = Math.min(P.vl || TOWN_VL, 40);
     return { path: W, s: at ? clamp(Pilot.proj(Pilot.arr(W), at.x, at.z, W.n / 2, W.n / 2, W.n / 2), 0, W.n - 2) : 0, stops: [], i: 0, wait: 0, at: 0, rm: q.k, out: q.L, os: A.to, lead: P.n - A.from };
   },

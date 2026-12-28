@@ -242,20 +242,40 @@ Object.assign(Town, {
     }
     return d > 0 && n >= RD_FULL || n >= RD_ROW || near >= G.n || one >= RD_FULL;   // (on a track of one lane two cars are a crowd: each that comes the other way has to back up to a place to pass)
   },
+  // may one who is on the road already drive on into lane P: 0: yes; 1: it is full, but its beginning is free and the row in it is no more
+  // than RD_STORE.n cars (he waits there, on the road, and not in the streets he came through); 2: no
+  rdTakes(P) {
+    if (!this.rdFull(P)) return 0; if (P.one) return 2; let n = 0;
+    for (const k of this.cars) { const R = k.route; if (R && R.path === P && Math.abs(k.v) < 2) { if (R.s < RD_STORE.s) return 2; n++; } } return n < RD_STORE.n ? 1 : 2;
+  },
   rdWait(P, j, t) { const D = P.due || (P.due = new Map()); if (!D.has(j)) D.set(j, t); },
+  // which of the roads that go on from a place a driver takes: each as often as it is driven (rdPeak), the least of -ln(u) / w first
+  // (weighted sampling without replacement: Efraimidis and Spirakis, 2006), u of the driver's seed, the same on every device. Traffic divides
+  // at a node by what its arms carry (turns estimated from the volumes of the arms: NCHRP Report 255, 1982). While all roads were alike, one
+  // in two of a highway turned into a track of one lane, a hundred times what it carries, and the row before it stood through the village.
+  // X: [{ k: the number of the road, r: the road }]; returns the order they are tried in
+  rdBy(seed, salt, X) { const u = new Map(X.map(e => [e, -Math.log(1 - hash2(seed, e.k, salt)) / this.rdPeak(e.r.cls, 0)])); return X.sort((a, b) => u.get(a) - u.get(b) || a.k - b.k); },
   rdKinds(r, lane) { return r.cls === 1 ? ['tractor', 'car_pickup', 'quad', 'moto'] : lane ? ['car', 'car', 'car_mini', 'moto', 'car_tri'] : ['car', 'car', 'car_mini', 'car_van', 'car_pickup', 'car_van', 'car_xl', 'moto']; },
   rdPeak(cls, lane) { return cls === 1 ? 12 : cls === 2 ? 380 : cls === 3 ? (lane ? 600 : 900) : cls === 4 ? (lane ? 750 : 1000) : 500; },
   rdOn(Q, j, t) { return !Q.stub && hash2(Q.sd, j, 311) <= this.rdShare(this.rdHour(t - j * Q.D)) * (this.kept() ? KEPT.share : 1); },
   rdHour(tau) { return Life.hourOf((((Walk.dayT || 0) - tau) % CYC_S + CYC_S) % CYC_S); },
   rdShare(h) { const H = RD_HOURS, a = ((h % 24) + 24) % 24, i = a | 0, f = a - i; return H[i] + (H[(i + 1) % 24] - H[i]) * f; },
+  // what lane P of road r carries at the busiest hour: what a road of its class does, and no more than the place where it ends lets through. The road goes on there as
+  // one street with crossings and houses along it, and a flow is the flow of its narrowest place (Daganzo, "The cell transmission model", 1994)
+  rdFlow(P, r, lane) {
+    const q = this.rdPeak(r.cls, lane), ln = RD_CLS[r.cls].ln; if (ln < 2) return q; const e = P.n - 1, s = Settle.at(this.w.T, P.x[e], P.z[e]); if (!s || s.kind) return q; P.vil = 1;
+    let all = 0; for (let i = 0; i < ln; i++) all += this.rdPeak(r.cls, i); return q * Math.min(1, RD_VILLAGE / all);
+  },
   rdQ(P, r, dir, lane) {
-    if (P.q) return P.q; const v = Math.min(P.vl || TOWN_VL, 60), G = Math.max(60, v * 3600 / this.rdPeak(r.cls, lane));
-    return P.q = { v, G, D: G / v, sd: Math.floor(r.px[0] * 7 + r.pz[0] * 13) * 8 + dir * 4 + lane, ks: this.rdKinds(r, lane), tmax: P.n / 4, stub: P.n < RD_STUB };
+    if (P.q) return P.q; const v = Math.min(P.vl || TOWN_VL, 60), G = Math.max(60, v * 3600 / this.rdFlow(P, r, lane));
+    return P.q = { v, G, D: G / v, sd: Math.floor(r.px[0] * 7 + r.pz[0] * 13) * 8 + dir * 4 + lane, ks: this.rdKinds(r, lane), vil: P.vil, tmax: P.n / 4, stub: P.n < RD_STUB };
   },
   rdSeed(Q, j) { return (hash2(Q.sd, j, 313) * 4294967296) >>> 0 || 1; },
+  // (no vehicle of the widest circle, RD_WIDE, takes a road that goes on as the street of a village, as the sign before such a street says: a
+  // limousine needs 108 cells to turn and stood across the only crossing there for half a minute; an ordinary car comes in its place)
   rdCar(Q, j) {
-    const kind = this.force || Q.ks[Math.floor(hash2(Q.sd, j, 312) * Q.ks.length)], seed = this.rdSeed(Q, j), dv = hash2(Q.sd, j, 314), vn = CARS_N[kind];
-    const A = VCLS[Vcls.name({ id: kind, it: vn ? { vn: (Math.imul(seed, 2654435761) >>> 9) % vn } : null })] || VCLS.sedan;
+    const seed = this.rdSeed(Q, j), dv = hash2(Q.sd, j, 314), cls = k => { const vn = CARS_N[k]; return VCLS[Vcls.name({ id: k, it: vn ? { vn: (Math.imul(seed, 2654435761) >>> 9) % vn } : null })] || VCLS.sedan; };
+    let kind = this.force || Q.ks[Math.floor(hash2(Q.sd, j, 312) * Q.ks.length)], A = cls(kind); if (Q.vil && !this.force && A.sa <= RD_WIDE) A = cls(kind = 'car');
     return { kind, seed, dv, top: A.top * (A.p || .85) * (.88 + dv * .24) };
   },
   rdAt(P, J, tau) {
@@ -366,14 +386,14 @@ Object.assign(Town, {
       const gp = [[qx, qz], [a.x, a.z]]; if (sh) gp.push([sh.x, sh.z]); const GL = [0]; let gl = 0;
       for (let i = 1; i < gp.length; i++) GL.push(gl += Math.hypot(gp[i][0] - gp[i - 1][0], gp[i][1] - gp[i - 1][1]));
       c.goal = { pts: gp, L: GL, len: gl, sh, bag: 0 }; q.vc = c;
-      return { path: W, s: this.rdS0(W, F), stops: [{ s: sq, t: 1e9, park: { car: c }, visit: 1 }], i: 0, wait: 0, at: 0, visit: q, vi: qi };
+      return { path: W, s: this.rdS0(W, F), lead: F.lead, stops: [{ s: sq, t: 1e9, park: { car: c }, visit: 1 }], i: 0, wait: 0, at: 0, visit: q, vi: qi };
     }
     return this.roadNo = cand.length ? 'no way to ' + cand.length + ' stalls' : 'no free stall', false;
   },
   rdJoin(F, p) {
-    const V = F.V.slice(), x0 = V[2], z0 = V[3], m = V.length; let lead = !!F.tl;
+    const V = F.V.slice(), x0 = V[2], z0 = V[3], m = V.length, l = Math.hypot(V[m - 2] - x0, V[m - 1] - z0) || 1; let lead = !!(F.tl || F.lead);
     for (let i = 0; i < p.length; i += 2) {
-      if (lead) { const dx = p[i] - x0, dz = p[i + 1] - z0; if (Math.hypot(dx, dz) < F.hn + 4 && dx * (V[m - 2] - x0) + dz * (V[m - 1] - z0) < F.hn * F.hn) continue; lead = false; }
+      if (lead) { const dx = p[i] - x0, dz = p[i + 1] - z0; if (Math.hypot(dx, dz) < F.hn + 4 && (dx * (V[m - 2] - x0) + dz * (V[m - 1] - z0)) / l < F.hn) continue; lead = false; }
       if (Math.hypot(p[i] - V[V.length - 2], p[i + 1] - V[V.length - 1]) > .5) V.push(p[i], p[i + 1]);
     }
     return V;
@@ -395,16 +415,19 @@ Object.assign(Town, {
   rdS0(W, F) { if (!F.tl) return 0; let b = 0, bd = 1e9; for (let i = 0, n = Math.min(W.n - 1, Math.ceil(F.tl * 3)); i <= n; i++) { const d = Math.hypot(W.x[i] - F.V[2], W.z[i] - F.V[3]); if (d < bd) { bd = d; b = i; } } return b; },
   rdFrom(c, at) {
     const w = this.w, P0 = c.route.path, in0 = !!at || !P0.rd || !!P0.rd.town, n0 = P0.n, q = at || c, ex = in0 ? q.x : P0.x[n0 - 1], ez = in0 ? q.z : P0.z[n0 - 1];
-    const s = Settle.at(w.T, ex, ez), P = s && Settle.soon(w, s); if (!P || !P.zones) return this.roadNo = s && !s.plan ? 'the plan of the town is under way' : 'no planned town', null;
+    const s = Settle.at(w.T, ex, ez), P = s && Settle.soon(w, s); if (!P) return this.roadNo = s ? 'the plan of the town is under way' : 'no town', null;
     const net = Urban.net(P); if (!net || !net.E.length) return this.roadNo = 'no streets', null;
     let g; if (in0) g = this.onNet(net, q.x, q.z, q.yaw); else { const hx = ex - P0.x[n0 - 8], hz = ez - P0.z[n0 - 8], hl = Math.hypot(hx, hz) || 1; g = Urban.gate(P, net, ex, ez, hx / hl, hz / hl); }
     if (!g) return this.roadNo = 'no gate', null;
     const i0 = n0 - 34, kg = at && at.own ? Kin.geo(c) : null, ax = kg ? Math.max(Math.abs(kg.af), Math.abs(kg.ar)) + 2 : 0;
     const tl = kg ? Math.max(1, c.len * .4, ax) : 0, hn = Math.max(1, c.len * .32, ax) + 1, sx = tl ? Math.sin(q.yaw) : 0, cz = tl ? Math.cos(q.yaw) : 0;
+    // (a leg after a leg begins as one after a road does, with the last cells of the way before it: a way that began where the other one ended began
+    // with a corner there, for the lanes of the two are not one line, up to a radian on the spot, and a van left its way at it for good)
+    const leg = !!at && !kg && in0 && n0 > 60;
     return {
-      s, P, net, g, ex, ez, via: P0.via || (P0.rd && !P0.rd.town ? P0.rd : null), tl, hn,
-      V: tl ? [q.x - sx * tl, q.z - cz * tl, q.x, q.z, q.x + sx * hn, q.z + cz * hn] : in0 ? [q.x, q.z] : [P0.x[i0], P0.z[i0], P0.x[n0 - 18], P0.z[n0 - 18], ex, ez],
-      raw: tl || !in0 ? 3 : 1, r0: tl ? 2 : null, vl: Math.min(in0 ? TOWN_VL : P0.vl || TOWN_VL, 40),
+      s, P, net, g, ex, ez, via: P0.via || (P0.rd && !P0.rd.town ? P0.rd : null), tl, hn: leg ? 28 : hn,   // (the lane of the next leg is joined ten cells on from the last one)
+      V: tl ? [q.x - sx * tl, q.z - cz * tl, q.x, q.z, q.x + sx * hn, q.z + cz * hn] : in0 && !leg ? [q.x, q.z] : [P0.x[i0], P0.z[i0], P0.x[n0 - 18], P0.z[n0 - 18], ex, ez],
+      raw: tl || !in0 || leg ? 3 : 1, lead: leg ? 34 : undefined, r0: tl ? 2 : null, vl: Math.min(in0 ? TOWN_VL : P0.vl || TOWN_VL, 40),
     };
   },
   onNet(net, x, z, yaw) {
@@ -427,25 +450,47 @@ Object.assign(Town, {
   },
   // a car that has come to a town and finds no stall drives on: through the streets to another road of the town (of the seed, the same on
   // every device), by the road it came only where there is no other. So what the roads bring in they carry out, and the streets hold the
-  // cars of a few minutes; roaming (Town.roam) until out of sight they filled up. code: that road alone
+  // cars of a few minutes; roaming (Town.roam) until out of sight they filled up. code: that road alone.
+  // Where there is no way this car drives in one go the least sharp one is kept for Town.roam (lvS: it shunts at the corner, Drive.pilotRoute)
   leave(c, at, code) {
-    const F = this.rdFrom(c, at); if (!F || c.units.length > 1) return null; const { P, net, g } = F, w = k => hash2(c.seed, k, 3311);
-    const X = this.rdExits(F.s).filter(e => code == null ? !this.rdFull(e.L) : e.k === code); if (!X.length) return this.roadNo = 'no road out', null;
-    if (code == null) X.sort((a, b) => (a.r === F.via) - (b.r === F.via) || w(a.k) - w(b.k)); const f = []; let own = null;   // (own: a way the row of another device names, sharp as it is)
+    const F = this.rdFrom(c, at); if (!F || c.units.length > 1) return null; const { P, net, g } = F;
+    const X = this.rdExits(F.s).filter(e => code == null ? (e.f = this.rdTakes(e.L)) < 2 : e.k === code); if (!X.length) return this.roadNo = 'no road out', null;
+    if (code == null) this.rdBy(c.seed, 3311, X).sort((a, b) => (a.r === F.via) - (b.r === F.via) || a.f - b.f); const f = []; let own = null, os = 0;   // (own: a way the row of another device names, sharp as it is)
     for (const { k, L } of X.slice(0, 4)) {
       const l = Math.hypot(L.x[8] - L.x[0], L.z[8] - L.z[0]) || 1, t = Urban.gate(P, net, L.x[0], L.z[0], (L.x[0] - L.x[8]) / l, (L.z[0] - L.z[8]) / l); if (!t) continue;
-      for (let any = 0; any < 2; any++) {
-        const pts = this.rmTo(f[any] || (f[any] = this.rmField(P, net, g, any)), t), r = pts && Urban.lane(pts, null, null, P); if (!r) continue;
+      for (let any = 0, was = null; any < 2; any++) {
+        const pts = this.rmTo(f[any] || (f[any] = this.rmField(P, net, g, any)), t), nm = pts && pts.map(q => q[0] + ' ' + q[1]).join(); if (!pts || nm === was) continue; was = nm;   // (the same streets once more)
+        const r = Urban.lane(pts, null, null, P); if (!r) continue;
         const V = this.rdJoin(F, r.p); V.push(L.x[0], L.z[0], L.x[18], L.z[18], L.x[RM_ON], L.z[RM_ON]);
         const W = this.legOf(V, F, c, 0);
-        if (Urban.blocked(P, W.x, W.z, W.n, c.wid / 2 - .5)) continue; const sharp = this.rmSharp(W, c); if (sharp && (code == null || own)) continue;
-        const leg = { path: W, s: this.rdS0(W, F), stops: [], i: 0, wait: 0, at: 0, rm: k, out: L }; if (!sharp) return leg; own = leg;
+        if (Urban.blocked(P, W.x, W.z, W.n, c.wid / 2 - .5)) continue; const sharp = this.rmSharp(W, c); if (sharp && own && sharp >= os) continue;
+        const leg = { path: W, s: this.rdS0(W, F), lead: F.lead, stops: [], i: 0, wait: 0, at: 0, rm: k, out: L }; if (!sharp) return leg; own = leg; os = sharp;
       }
     }
-    if (own) return own; return this.roadNo = 'no way out along the streets', null;
+    if (own && code != null) return own; this.lvS = own && { c, path: c.route.path, leg: own }; return this.roadNo = 'no way out along the streets', null;
   },
   // on the road out: a car of the road from here on, as one that leaves the home street (Town.rdOut); the stream of the lane sends one less
   rdGoOn(c, L, s = RM_ON) { L.got = Math.min(3, (L.got || 0) + 1); c.rj = null; c.rk = null; c.rdn = 1; c.route = { path: L, s, stops: [], i: 0, wait: 0, at: 0 }; c.ps = s; return true; },
+  // the way of car c ends and the next one begins (the streets behind a road, the next leg of them, the road out): at place s along the way it is on.
+  // near: so many cells sooner, for one that comes back to its way after a push (Drive.pilotRoute): it drives beside the way and is never on
+  // the last cell of it. Asked only of cars on their way, it left such a one at the end of its leg for good, with the whole street behind it
+  handOver(c, s, near = 0) {
+    const R = c.route, n = R.next, e = this.legEnd(R); if (s < e - near) return false; if (!n) return R.out ? this.rdGoOn(c, R.out, R.os) : false;
+    c.route = n; if (!n.s) n.s = clamp(s - e, 0, 33);   // (it begins there; one that waited for it stands further on)
+    if (n.visit) n.visit.vc = c; c.ps = 0; return true;
+  },
+  // has car c lost its way: further beside its place on it (less what it means to go beside it round something, and not what it is beside it: that is the distance asked about) than a driver on it ever is, for STRAY.t
+  // seconds. Its place on the way stands still then, for there is nothing of the way near it, and it crawled on by its last bend, into a yard
+  // or across the street, for good. It is one that comes back to its way from there (Drive.pilotRoute: it looks for the way anew and manoeuvres)
+  // So is one whose wheels turn and who does not move: a long car that took a corner wide pushed at a fence there with its nose, 10 cells beside
+  // its way, and the village stood behind it
+  astray(c, dt) {
+    const R = c.route, P = R.path, i = clamp(R.s | 0, 0, P.n - 1), d = Math.hypot(c.x - P.x[i], c.z - P.z[i]) - Math.abs(c.lo || 0);
+    const m = c.asP ? Math.hypot(c.x - c.asP[0], c.z - c.asP[1]) : 1e9; c.asP = [c.x, c.z];
+    c.asT = d > STRAY.d || Math.abs(c.v) > .3 && m < Math.abs(c.v) * dt * .2 ? (c.asT || 0) + dt : 0; if (c.asT <= STRAY.t) return false; c.asT = 0; c.mode = 'back'; c.stuck = 0; c.rev = 0; c.lost = 0; return true;
+  },
+  // where along the way of route R the next one begins: so many cells before its end as that one has in common with it (lead), the last ones of a road
+  legEnd(R) { const n = R.next; return R.path.n - (n ? n.lead || (R.rm == null ? 34 : 1.5) : 1.5); },
   roam(c, n, at, same) {
     if (n >= RM_OUT) return this.leave(c, at, n) || this.tee(c, n, at);
     const F = this.rdFrom(c, at); if (!F) return null; const { P, net, g } = F, N = net.N, E = net.E;
@@ -453,25 +498,29 @@ Object.assign(Town, {
     const f0 = this.rmField(P, net, g); let f1 = null;
     for (let k = n, dear = 0; k < n + 24 && dear < 4; k++) {
       const ei = C[Math.floor(hash2(c.seed, k, 3307) * C.length) % C.length], e = E[ei], A = N[e.a], B = N[e.b], t = { e: ei, t: .5, x: (A.x + B.x) / 2, z: (A.z + B.z) / 2 };
-      const it = same && k === n;
+      const it = same && k === n; if (k === n + 12 && !same) { const o = this.lvS; if (o && o.c === c && o.path === c.route.path) return this.lvS = null, o.leg; }   // (a long car: out of the place by a sharp corner sooner than round in it by one)
       if (!it && Math.hypot(t.x - g.x, t.z - g.z) < 160) continue;
       const pts = this.rmTo(f0, t) || (it || k >= n + 12) && this.rmTo(f1 || (f1 = this.rmField(P, net, g, 1)), t); if (!pts) continue;
       dear++; const r = Urban.lane(pts, null, null, P); if (!r) continue;
       const V = this.rdJoin(F, r.p); if (V.length < 6) continue;
       const W = this.legOf(V, F, c, 0);
       if (Urban.blocked(P, W.x, W.z, W.n, c.wid / 2 - .5) || !it && k < n + 12 && this.rmSharp(W, c)) continue;
-      return { path: W, s: this.rdS0(W, F), stops: [], i: 0, wait: 0, at: 0, rm: k };
+      return { path: W, s: this.rdS0(W, F), lead: F.lead, stops: [], i: 0, wait: 0, at: 0, rm: k };
     }
     return this.roadNo = 'no way on along the streets', null;
   },
   // a way car c cannot drive in one go: a turn on the spot, or a turn back within less than its own turning circle (two places of the way
-  // that head against one another, nearer than two smallest radii, with no more than that circle between them). At the gate of a town whose
-  // other roads were full a way led in by one lane and out by the next, 24 cells beside it: the cars swung out of it into one another
+  // that head against one another, nearer than two smallest radii, with less way between them than the shortest one there is: out by the
+  // angle a, back by pi + 2a and in by a again, cos a = (1 + d / 2R) / 2; Dubins, 1957). One length for all, 6.3 radii, took a round of a whole
+  // block for a turn on the spot: a long car found no way out of a village, went round in it and at last turned back across both lanes.
+  // The lane is a line and the street is wider: the driver swings out by RM_SWING on either side.
+  // Returns 0, or how sharp: the way that is missing, in circles.
+  // (Found at the gate of a town whose other roads were full: in by one lane and out by the next, 24 cells beside it, into one another)
   rmSharp(W, c) {
-    for (let i = 8; i + 8 < W.n; i += 2) { const ax = W.x[i] - W.x[i - 8], az = W.z[i] - W.z[i - 8], bx = W.x[i + 8] - W.x[i], bz = W.z[i + 8] - W.z[i]; if (ax * bx + az * bz < -.5 * Math.hypot(ax, az) * Math.hypot(bx, bz)) return true; }
-    const D = Kin.rmin(c) * 1.8, far = Math.ceil(D * 3.5), H = []; for (let i = 4; i + 4 < W.n; i += 4) { const x = W.x[i + 4] - W.x[i - 4], z = W.z[i + 4] - W.z[i - 4], l = Math.hypot(x, z) || 1; H.push([W.x[i], W.z[i], x / l, z / l]); }
-    for (let i = 0; i < H.length; i++) for (let j = i + 2; j < H.length && (j - i) * 4 <= far; j++) { const a = H[i], b = H[j]; if (a[2] * b[2] + a[3] * b[3] < -.8 && Math.hypot(a[0] - b[0], a[1] - b[1]) < D) return true; }
-    return false;
+    for (let i = 8; i + 8 < W.n; i += 2) { const ax = W.x[i] - W.x[i - 8], az = W.z[i] - W.z[i - 8], bx = W.x[i + 8] - W.x[i], bz = W.z[i + 8] - W.z[i]; if (ax * bx + az * bz < -.5 * Math.hypot(ax, az) * Math.hypot(bx, bz)) return 9; }
+    const D = Kin.rmin(c) * 1.8, far = d => D / 2 * (Math.PI + 4 * Math.acos((1 + d / D) / 2)), H = []; let sh = 0; for (let i = 4; i + 4 < W.n; i += 4) { const x = W.x[i + 4] - W.x[i - 4], z = W.z[i + 4] - W.z[i - 4], l = Math.hypot(x, z) || 1; H.push([W.x[i], W.z[i], x / l, z / l]); }
+    for (let i = 0; i < H.length; i++) for (let j = i + 2, m = far(0); j < H.length && (j - i) * 4 <= m; j++) { const a = H[i], b = H[j]; if (a[2] * b[2] + a[3] * b[3] > -.8) continue; const d = Math.hypot(a[0] - b[0], a[1] - b[1]) + RM_SWING * 2; if (d < D) sh = Math.max(sh, (far(d) - (j - i) * 4) / D); }
+    return sh;
   },
   rmField(P, net, g, any) {
     const N = net.N, E = net.E, bad = this.rmBad(P, net), n2 = E.length * 2;

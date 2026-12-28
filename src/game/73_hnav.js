@@ -513,14 +513,14 @@ const HNav = {
     const m = P.m, S = P.S, vil = kind === 0, sb = Urban.stands ? Urban.stands(P) : null;
     const at = (x, z) => { const i = Math.round(x - P.ox), j = Math.round(z - P.oz); return i < 0 || j < 0 || i >= S || j >= S ? 0 : m[j * S + i]; };
     const ok = v => v === SM.ROAD || v === SM.LINE || v === SM.PATH || v === SM.PLAZA;
-    // 1. Car net (P.rd) for Urban.net
+    // 1. Car net (Urban.rd) for Urban.net
     let car = null;
-    if (P.rd && P.rd.length) {
+    if (Urban.rd(P).length) {
       const lostC = [], okC = (x, z) => {
         const i = Math.round(x - P.ox), j = Math.round(z - P.oz);
-        return i >= 0 && j >= 0 && i < S && j < S && Urban.drv(m[j * S + i], P.sqp) && Settle.offSq(P, x, z) ? 1 + (sb ? sb[j * S + i] : 0) : 0;
+        return i >= 0 && j >= 0 && i < S && j < S && Urban.drv(m[j * S + i], P.sqp, vil) && Settle.offSq(P, x, z) ? 1 + (sb ? sb[j * S + i] : 0) : 0;
       };
-      const GC = Urban.keep(P, P.rd, v => Urban.drv(v, P.sqp)); yield 'hnav';
+      const GC = Urban.keep(P, Urban.rd(P), v => Urban.drv(v, P.sqp, vil)); yield 'hnav';
       const gg = Urban.graphG(GC, (ax, az, bx, bz) => {
         const n = Math.ceil(Math.hypot(bx - ax, bz - az)); let st = 0;
         for (let k = 0; k <= n; k++) { const r = okC(ax + (bx - ax) * k / (n || 1), az + (bz - az) * k / (n || 1)); if (!r) return false; if (r === 2) st = 1; }

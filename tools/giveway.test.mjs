@@ -2,10 +2,12 @@
 // Cars on ways of plain geometry, the ground given out by the game (Town.giveWay) and the pedals of a plain driver (it stops before the limit).
 //  1. bend    a narrow street with a sharp bend, a car from each end, each in its own lane: the bodies would touch in the bend. One
 //             waits before it, both get through, and nothing ever overlaps;
-//  2. cross   a crossroads of four streets, streams from all sides, straight on, left and right: no overlap, everybody leaves;
+//  2. cross   a crossroads of four streets, streams from all sides, straight on, left and right: no overlap, everybody leaves,
+//             and nobody waits beside a row that crosses his way for as long as the row lasts (72 s, 26 s now);
 //  3. ring    four cars that come to the crossroads at one moment, each with another on its right: nobody waits for ever;
 //  4. stuck   two that stand head to head in one another's way: one backs up and both leave;
 //  4b. merge  two abreast in lanes that close up (beside an island), a queue behind each: neither can back up, and the one in front goes first;
+//  4z. zip    two lanes that become one, a stream in each: they go in by turns, nobody stands while a row of the other lane passes;
 //  4c. bay    a car that turns into a bay, somebody parked in the next one: it does not stand in the street until that one leaves;
 //  5. twins   two cars put on one spot: one goes, the other follows;
 //  6. order   the same pair asked in the other order gives the same car the way;
@@ -91,7 +93,7 @@ const lane = (pts, r, o = 7) => way(pts.map((p, i) => { const a = pts[Math.max(0
 const arms = [[-130, 0], [0, -130], [130, 0], [0, 130]], turn = (i, j) => { const P = lane([arms[i], [0, 0], arms[j]], 10), inn = []; for (let k = 0; k < P.n; k++) if (Math.hypot(P.x[k], P.z[k]) < 24) inn.push(k); P.jx = [[inn[0] - 14, inn[inn.length - 1] + 14]]; return P; };   // (the crossing: Urban.lane gives it, P.jx)
 { let k = 11; const rnd = () => (k = k * 16807 % 2147483647) / 2147483647; let n = 0, next = [0, 0, 0, 0];
   const feed = t => { for (let i = 0; i < 4; i++) if (t >= next[i] && t < 120) { const c = car(turn(i, (i + 1 + Math.floor(rnd() * 3)) % 4), 12, 14, rnd() < .15 ? 44 : 23); if (Town.cars.some(o => over(c, o, 30))) { next[i] = t + 1; continue; } Town.cars.push(c); n++; next[i] = t + 5 + rnd() * 9; } return t < 120; };
-  const q = run([], 260, feed); ok(!q.left && q.hit === 0 && n > 24, `cross: ${n} cars from four sides, all through, no touch ` + JSON.stringify(q)); }
+  const q = run([], 260, feed); ok(!q.left && q.hit === 0 && n > 24 && q.stand < 45, `cross: ${n} cars from four sides, all through, no touch ` + JSON.stringify(q)); }
 { const q = run([0, 1, 2, 3].map(i => car(turn(i, (i + 2) % 4), 70)), 90); ok(!q.left && !q.hit, 'ring: four at one moment ' + JSON.stringify(q)); }
 { const A = way([[-60, 0], [60, 0]]), B = way([[60, 14], [20, 14], [0, 0], [-20, -14], [-60, -14]]), a = car(A, 45, 0), b = car(B, 50, 0); const q = run([a, b], 90); ok(!q.left, 'stuck: head to head, one backs up ' + JSON.stringify(q)); }
 { // two lanes that close up beside an island (their middles 14 cells apart, then 8 to 0), a car abreast in each, a tight queue behind both
@@ -99,6 +101,21 @@ const arms = [[-130, 0], [0, -130], [130, 0], [0, 130]], turn = (i, j) => { cons
     const A = way([[-150, -7], [0, -7], [40, -gap / 2], [90, -gap / 2], [130, -7], [240, -7]], 20), B = way([[-150, 7], [0, 7], [40, gap / 2], [90, gap / 2], [130, 7], [240, 7]], 20), L = [];
     for (let i = 0; i < 3; i++) L.push(car(A, 178 - i * 26, 0, 23), car(B, 178 - off - i * 26, 0, len)); const q = run(L, 150); w.hit += q.hit; w.left += q.left; w.stand = Math.max(w.stand, q.stand); w.n++; }
   ok(!w.left && w.stand < 40, 'merge: abreast in two lanes that close up, queues behind: one goes first ' + JSON.stringify(w)); }
+{ // two that stand abreast where the lanes close up, wherever in the wedge they came to rest: one of them goes, soon (a pickup and a small car at the
+  // gate of a town: the nose of the small one was ahead, the pickup stood on the ground it wanted and was held for it)
+  const w = { n: 0, left: 0, stand: 0, long: 0, at: '' }; for (const lens of [[13, 24], [24, 13], [17, 24], [17, 17]]) for (const at of [150, 162, 174, 186, 198]) for (const off of [-8, -4, 0, 4, 8]) {
+    const A = way([[-150, -7], [0, -7], [50, 0], [240, 0]], 30), B = way([[-150, 7], [0, 7], [50, 0], [240, 0]], 30), a = car(A, at, 0, lens[0]), b = car(B, at + off, 0, lens[1]);
+    if (Math.hypot(a.x - b.x, a.z - b.z) < 10.5 && Math.abs(a.x - b.x) < (lens[0] + lens[1]) / 2 + 1) continue;
+    const q = run([a, b, car(A, at - 34, 0, 17), car(B, at - 34, 0, 17)], 60); w.n++; w.left += q.left ? 1 : 0; if (q.stand > 8) w.long++; if (q.stand > w.stand) { w.stand = q.stand; w.at = [lens, at, off].join(' '); } }
+  ok(!w.left && w.long <= w.n * .1, 'wedge: abreast at rest anywhere in it, one goes ' + JSON.stringify(w)); }
+{ // two lanes that become one for good, a steady stream in each: they go in by turns whatever numbers the drivers have (as a zip; who waits
+  // longest is asked first). The ground was asked for in the order of the numbers alone, and a car stood 70 s at the way in while five of the other lane passed
+  const w = { left: 0, hit: 0, stand: 0, row: 0 }; for (const lo of [0, 1]) for (const gap of [40, 56, 72]) {
+    const A = way([[-260, -7], [0, -7], [50, 0], [220, 0]], 30), B = way([[-260, 7], [0, 7], [50, 0], [220, 0]], 30), n = [0, 0], next = [0, 1.5], out = [], L = new Map();
+    const feed = t => { for (const i of [0, 1]) if (n[i] < 9 && t >= next[i]) { const c = car(i ? B : A, 10, 14); c.seed = (i === lo ? 1000 : 5000) + n[i]; if (Town.cars.some(o => L.get(o) === i && o.route.s < 60)) continue; Town.cars.push(c); L.set(c, i); n[i]++; next[i] = t + gap / 16; }
+      for (const c of Town.cars) if (!out.includes(c) && c.route.s > 330) out.push(c); return n[0] + n[1] < 18 || out.length < 18; };
+    const q = run([], 240, feed); let row = 0, k = 0; out.slice(0, 14).forEach((c, i) => { k = i && L.get(c) === L.get(out[i - 1]) ? k + 1 : 1; row = Math.max(row, k); }); w.left += q.left; w.hit += q.hit; w.stand = Math.max(w.stand, q.stand); w.row = Math.max(w.row, row); if (process.env.WHY) console.log(lo, gap, JSON.stringify(q), out.map(c => L.get(c)).join('')); }
+  ok(!w.left && !w.hit && w.row <= 2 && w.stand < 6, 'zip: two lanes that become one go in by turns ' + JSON.stringify(w)); }
 { // a bay beside the street (the bays 14 cells apart), somebody parked for good in the next one: the nose of the car that turns in brushes it
   const w = { left: 0, stand: 0 }; for (const [r, at] of [[6, 12], [10, 12], [14, 12], [10, 10]]) {
     const P = way([[-140, 0], [0, 0], [0, 48]], r), N = car(way([[-at, 0], [-at, 60]]), 34, 0), L = [car(P, 96, 0), car(way([[-140, 0], [200, 0]]), 66, 0), car(way([[-140, 0], [200, 0]]), 38, 0)];

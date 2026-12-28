@@ -320,12 +320,12 @@ const FolkWork = {
 if (typeof Folk !== 'undefined') Object.assign(Folk, {
   spot(P, ag, at, R, wd, D) {
     if (typeof FEST_AT !== 'undefined' && FEST_AT[at]) return Fest.spot(P, ag, at, R, wd, D);
-    const h = ag.hh.home, s = P.s, pt = (x, z, nm) => ({ x, z, snap: 1, nm });
+    const h = ag.hh.home, s = P.s, pt = (x, z, nm) => { const q = this.kerb(P, x, z); return { x: q[0], z: q[1], snap: 1, nm }; };
     if (at === 'yard') return Object.assign(pt(h.x + R.range(-5, 5), h.z + R.range(-5, 5), '🌷 ' + tr('сад у дома', 'the garden')), { yard: 1 });
     if (at === 'centre') {
       const lp = P.loops && P.loops.find(l => l.sq);
       if (lp) return Math.hypot(h.x - s.x, h.z - s.z) > 260 ? null : this.onLoop(lp, R() * lp.len, '⛲ ' + tr('площадь', 'the square'));
-      return Math.hypot(h.x - s.x, h.z - s.z) > 170 ? null : pt(s.x + R.range(-22, 22), s.z + R.range(-22, 22), '⛲ ' + tr('центр', 'the centre'));
+      const c = this.heart(P); return Math.hypot(h.x - s.x, h.z - s.z) > 170 ? null : pt(c[0] + R.range(-22, 22), c[1] + R.range(-22, 22), '⛲ ' + tr('центр', 'the centre'));
     }
     if (at === 'sqseat' || at === 'sqrest') {
       let L = ag.sqs; if (!L) { L = ag.sqs = []; P.seats.forEach((q, j) => { if (!q.sq) return; const d = Math.hypot(q.x - h.x, q.z - h.z); if (d < 280) L.push([d + 50 * hash2(j, ag.i, 5), j]); }); L.sort((a, b) => a[0] - b[0]); L.length = Math.min(L.length, 4); }
@@ -355,6 +355,22 @@ if (typeof Folk !== 'undefined') Object.assign(Folk, {
     }
     const sh = b2 && R.chance(.25) ? b2 : best; return sh ? this.shopPl(sh) : null;
   },
+  // Where people meet in a place with no square: by what stands in the middle of a village (P.mid: its well, its oak), else in the middle.
+  heart(P) { return P.mid || [P.s.x, P.s.z]; },
+  // A place to stay is never on a way of vehicles (Settle.way) nor at its very edge (FOLK_KERB cells): people cross a carriageway, they do not
+  // live on it, the law the animals keep (Fauna.kerb). (x, z), or the nearest ground beside the way. The middle of a village is the crossing of
+  // its streets: who came to chat stood there, and every car through the village waited for them.
+  kerb(P, x, z) {
+    const vil = P.s.kind === 0, S = P.S, m = P.m, on = (x, z) => Settle.way(P, vil, Math.floor(x), Math.floor(z)), k = FOLK_KERB;
+    const bad = (x, z) => { for (let d = 1; d <= k; d++) if (on(x - d, z) || on(x + d, z) || on(x, z - d) || on(x, z + d)) return true; return on(x, z); }; if (!bad(x, z)) return [x, z];
+    const a0 = hash2(Math.round(x * 4), Math.round(z * 4), 6151) * TAU; let own = null;
+    for (let r = 2; r <= 48; r += 2) for (let i = 0, n = 8 + r; i < n; i++) {
+      const X = x + Math.cos(a0 + i / n * TAU) * r, Z = z + Math.sin(a0 + i / n * TAU) * r, a = Math.floor(X - P.ox), b = Math.floor(Z - P.oz); if (a < 0 || b < 0 || a >= S || b >= S) continue;
+      const v = m[b * S + a]; if (v === SM.BLD || v === SM.WATER || v === SM.KEEP || own && (v === SM.YARD || v === SM.FIELD || v === SM.FIELD2) || bad(X, Z)) continue;
+      if (v !== SM.YARD && v !== SM.FIELD && v !== SM.FIELD2) return [X, Z]; own = [X, Z];
+    }
+    return own || [x, z];   // (a village of one row: the gardens begin where the way ends, and its people chat by a fence)
+  },
   onLoop(lp, u, nm) { const o = {}; Plaza.lpt(lp, u, o); return { x: o.x, z: o.z, lp, u, nm }; },
   seatPl(P, j) { const q = P.seats[j]; return q.pl || (q.pl = { x: q.x, z: q.z, seat: q, nm: '🪑 ' + tr('лавочка', 'a bench') }); },
   near(P, pt, kinds, R0, wd, not) { let b = null, bd = R0; for (const sh of P.shops) if (sh !== not && kinds.includes(sh.kind) && this.openOn(sh, wd)) { const d = Math.hypot(sh.x - pt.x, sh.z - pt.z); if (d < bd) { bd = d; b = sh; } } return b ? this.shopPl(b) : null; },
@@ -378,10 +394,10 @@ if (typeof Folk !== 'undefined') Object.assign(Folk, {
     if (J.gs == null) return null; const R = this.R(J.gs, 61, D); if (R() >= J.gc) return null;
     const s = R.range(9.6, 10.6), d = R.range(.6, 1), u = R(), sq = P.loops && P.loops.find(l => l.sq), st = P.s; let b = null, bd = 220;
     for (const q of P.parks) { const dd = Math.hypot(q.x - pl.x, q.z - pl.z); if (dd < bd) { bd = dd; b = q; } }
-    const k = J.rk, ox = (k % 5 - 2) * 1.6, oz = ((k / 5 | 0) % 5 - 2) * 1.6, nm = '🌳 ' + tr('парк', 'the park');
+    const k = J.rk, ox = (k % 5 - 2) * 1.6, oz = ((k / 5 | 0) % 5 - 2) * 1.6, nm = '🌳 ' + tr('парк', 'the park'), mid = () => { const c = this.heart(P), q = this.kerb(P, c[0] + ox, c[1] + oz); return { x: q[0], z: q[1], snap: 1, nm: '⛲ ' + tr('центр', 'the centre') }; };
     const p = b ? b.lp ? this.onLoop(b.lp, u * b.lp.len - k * 1.5, nm) : { x: b.x + ox, z: b.z + oz, snap: 1, nm }
       : sq && Math.hypot(sq.p[0] - pl.x, sq.p[1] - pl.z) < 220 ? this.onLoop(sq, u * sq.len - k * 1.5, '⛲ ' + tr('площадь', 'the square'))
-      : Math.hypot(st.x - pl.x, st.z - pl.z) < 220 ? { x: st.x + ox, z: st.z + oz, snap: 1, nm: '⛲ ' + tr('центр', 'the centre') } : null;
+      : Math.hypot(st.x - pl.x, st.z - pl.z) < 220 ? mid() : null;
     if (!p) return null; const sp = FOLK_SP * .8;
     return { p, s, e: s + d, gap: Math.hypot(p.x - pl.x, p.z - pl.z) * 1.4 / sp + .06, w: { sp, lag: k * 2.2 } };
   },

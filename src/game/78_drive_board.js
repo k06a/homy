@@ -318,14 +318,16 @@ Object.assign(Drive, {
     if (c.um) { const u = Pilot.unbox(c, dt, null, false); if (u) return u; }
     const scan = (i0, i1, st) => { for (let i = Math.max(0, i0); i < Math.min(P.n - 1, i1); i += st) { const d = Math.hypot(P.x[i] - c.x, P.z[i] - c.z) + (Math.abs(_wrap(Math.atan2(P.x[i + 1] - P.x[i], P.z[i + 1] - P.z[i]) - c.yaw)) > 1.6 ? 30 : 0); if (d < bd) { bd = d; bi = i; } } };
     scan((R.s | 0) - 60, (R.s | 0) + 300, 2); if (bd > 40) { scan(0, P.n, 8); scan(bi - 8, bi + 8, 1); }
+    if (Town.handOver(c, bi, 14)) return this.pilotRoute(c, dt);
+    // (past the last cell of its way: the way is taken as going straight on there, and how far off it is is measured across it)
+    const j = Math.min(P.n - 2, bi + 12), py = Math.atan2(P.x[bi + 1] - P.x[bi], P.z[bi + 1] - P.z[bi]), on = bi + 12 - j; if (bi >= P.n - 3 && bd < 40) bd = Math.abs((c.x - P.x[bi]) * Math.cos(py) - (c.z - P.z[bi]) * Math.sin(py));
     R.s = bi;
     if (bd < 40 && this.farOn(c, 'route')) { R.i = 0; R.at = 0; return [0, 0]; }
-    const j = Math.min(P.n - 2, bi + 12), py = Math.atan2(P.x[bi + 1] - P.x[bi], P.z[bi + 1] - P.z[bi]);
     if (bd < 1.2 && Math.abs(_wrap(py - c.yaw)) < .22 && !c.eg) { c.mode = 'route'; c.ghost = false; c.lost = 0; c.uf = 0; c.v = Math.max(0, c.v); R.i = 0; R.at = 0; return [0, 0]; }
     const u = Pilot.unbox(c, dt, () => Pilot.goal(c, Pilot.arr(P), bi), c.eg || c.stuck > 1 || c.rev > 0 || Math.abs(_wrap(py - c.yaw)) > 1.75 && !(c.uf > 0));
     if (u) { c.lost = 0; c.stuck = 0; c.rev = 0; if (c.um) c.eg = 0; return u; }
     if (c.stuck > 0 || c.rev > 0) { c.lost = (c.lost || 0) + dt; if (c.lost > 9 && !Pilot.near(c)) c.ghost = true; }
-    const d = _wrap(Math.atan2(P.x[j] - c.x, P.z[j] - c.z) - c.yaw), st = clamp(-d * 2.5, -1, 1);
+    const past = Math.max(0, (c.x - P.x[bi]) * Math.sin(py) + (c.z - P.z[bi]) * Math.cos(py)), d = _wrap(Math.atan2(P.x[j] + Math.sin(py) * (on ? on + past : 0) - c.x, P.z[j] + Math.cos(py) * (on ? on + past : 0) - c.z) - c.yaw), st = clamp(-d * 2.5, -1, 1);
     if (c.rev > 0) { c.rev -= dt; return Pilot.safe(c, -.8, -st); }
     c.stuck = Math.abs(c.v) < .4 || Pilot.still(c, dt, 1) > 1.5 ? (c.stuck || 0) + dt : 0; if (c.stuck > 2) { c.stuck = 0; c.rev = 1.3; }
     return Pilot.safe(c, c.v < (Math.abs(d) > .6 ? 7 : 14) ? .7 : 0, st);

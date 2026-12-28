@@ -38,6 +38,7 @@ const URB_SHOP_GW = 134, URB_SHOP1_GW = 135, URB_SHOP_H = [10, 8];
 const URB_SOON = 2;   // ms of the build of a car net a call of one who can come again gives (Urban.soon)
 const URB_LOCAL = ['pharmacy', 'barber', 'laundry'];
 const URB_CLIMB = 2;   // cells: the step wheels climb (DRIVE_STEP of 78_drive.js, which is loaded after the towns and not at all where only plans are made)
+const URB_ROOF = 8;   // cells over the street: what hangs higher (the arm of a lamp, an awning, an arch) a car drives under
 const URB_ROOM = 7;   // cells from the middle of a car to what stands on a square: half the width of a car and the room it is passed with
 const URB_V = [28, 21, 11, 5];
 const URB_HW = 5;   // half the width of a car (1.8 m) with a hand's breadth to spare, in cells of 20 cm: Urban.hits
@@ -228,7 +229,17 @@ const Urban = {
     return out;
   },
   // what a car of the town drives on: the rule of the plan (Settle.drv); the paving of a square only where no street goes round it (ped: P.sqp)
-  drv(v, ped) { return Settle.drv(v, false, ped); },
+  drv(v, ped, vil) { return Settle.drv(v, vil, ped); },
+  // The street pieces of a plan that a car drives on [x0, z0, x1, z1, half width, profile]: one answer for a settlement of any kind. A
+  // planned town has its own list (P.rd, finish); a grown village has the streets it was drawn with (P.sg), of dirt (vil) or not. While only
+  // the towns had one, a village was the end of the world for whoever came along a road: he turned round before the first house, one car
+  // after another on the lane itself, and the row behind him waited, though the road goes on behind the last house.
+  rd(P) {
+    if (P.rd) return P.rd; if (P._rd) return P._rd; const rd = [];
+    for (const g of P.sg || []) if (g[4] >= 4) rd.push([g[0] + P.ox, g[1] + P.oz, g[2] + P.ox, g[3] + P.oz, g[4], g[7]]);
+    return P._rd = this.ave(P, rd);
+  },
+  vil(P) { return !!P.s && P.s.kind === 0; },
   stands(P) {
     if (P._sb) return P._sb;
     const S = P.S, m = P.m, ox = P.ox, oz = P.oz, r = URB_ROOM, b = P._sb = new Uint8Array(S * S);
@@ -342,7 +353,7 @@ const Urban = {
   },
   net(P) { if (!P.net) { const g = P.netg || (P.netg = this.netG(P)); while (!g.next().done); P.netg = null; } return P.net; },
   soon(P) { if (P.net) return P.net; const g = P.netg || (P.netg = this.netG(P)), t0 = now(); do { if (g.next().done) { P.netg = null; return P.net; } } while (now() - t0 < URB_SOON); return null; },
-  wait(P) { return !P.net && !!(P.rd && P.rd.length) && !this.soon(P); },
+  wait(P) { return !P.net && !!this.rd(P).length && !this.soon(P); },
   *netG(P) {
     let N, E, main;
     if (typeof HNav !== 'undefined' && HNav.blockDataG) {
@@ -352,12 +363,12 @@ const Urban = {
       const car = hd && hd.car;
       N = car ? car.N : []; E = car ? car.E : []; main = car ? car.main : 0;
     } else {
-      const m = P.m, S = P.S, sb = this.stands(P), lost = [];
+      const m = P.m, S = P.S, sb = this.stands(P), lost = [], vil = this.vil(P);
       const ok = (x, z) => {
         const i = Math.round(x - P.ox), j = Math.round(z - P.oz);
-        return i >= 0 && j >= 0 && i < S && j < S && this.drv(m[j * S + i], P.sqp) && Settle.offSq(P, x, z) ? 1 + sb[j * S + i] : 0;
+        return i >= 0 && j >= 0 && i < S && j < S && this.drv(m[j * S + i], P.sqp, vil) && Settle.offSq(P, x, z) ? 1 + sb[j * S + i] : 0;
       };
-      const G = this.keep(P, P.rd, v => this.drv(v, P.sqp)); yield 'car net';
+      const G = this.keep(P, this.rd(P), v => this.drv(v, P.sqp, vil)); yield 'car net';
       const gg = this.graphG(G, (ax, az, bx, bz) => {
         const n = Math.ceil(Math.hypot(bx - ax, bz - az)); let st = 0;
         for (let k = 0; k <= n; k++) { const r = ok(ax + (bx - ax) * k / (n || 1), az + (bz - az) * k / (n || 1)); if (!r) return false; if (r === 2) st = 1; }
@@ -473,6 +484,11 @@ const Urban = {
     for (const q of P.seats || []) disc(q.x, q.z, 2);
     for (const q of P.stops || []) disc(q.x, q.z, 3);
     for (const t of P.trees || []) disc(t.x, t.z, 1);
+    // (and whatever else the plan put up higher than wheels climb and lower than a roof. What stands on a street has a cell of room round it, as a
+    // lamp has: the flower bed at the edge of the main street of a village stood a cell inside the lane, and the first car through the village stood
+    // before it for good. What stands beside one has none: a wall at the edge of a street would close it)
+    const vil = this.vil(P), fill = (q, r, f) => { for (let z = Math.max(0, q[2] - r - P.oz); z <= Math.min(S - 1, q[5] + r - P.oz); z++) for (let x = Math.max(0, q[0] - r - P.ox); x <= Math.min(S - 1, q[3] + r - P.ox); x++) if (f(z * S + x)) return true; return false; };
+    for (const q of P.boxes || []) if (q[4] >= URB_CLIMB && q[1] <= URB_ROOF) fill(q, fill(q, 0, i => this.drv(m[i], P.sqp, vil)) ? 1 : 0, i => { ob[i] = 1; return false; });
     return ob;
   },
   // how many points of a path (arrays x, z of n points, as Town.pathOf makes) have a body hw wide on what a car cannot drive through

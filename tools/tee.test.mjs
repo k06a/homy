@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 import { VM_FAST } from './vmfast.mjs';
 const src = f => fs.readFileSync(new URL('../src/game/' + f, import.meta.url), 'utf8'), fails = [], ok = (c, t) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if (!c) fails.push(t); };
-const spawn = src('74_town_spawn.js'), po = spawn.slice(spawn.indexOf('  pathOf('), spawn.indexOf('  pathAt('));
+const spawn = src('74_town_spawn.js'), po = spawn.slice(spawn.indexOf('  pathOf('), spawn.indexOf('  pathAt(')) + ['  rdBy(', '  rdPeak('].map(a => { const i = spawn.indexOf(a); return spawn.slice(i, spawn.indexOf('\n', i)); }).join('\n');
 const ctx = vm.createContext({ console, Math }); vm.runInContext(VM_FAST + `const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, _wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), RD_STUB = 160, RM_OUT = 1e5, TOWN_VL = 30;
   const hash2 = (a, b, c) => { const x = Math.sin(a * 12.9898 + b * 78.233 + c) * 43758.5453; return x - Math.floor(x); }, RD_CLS = [null, { w: 15, ln: 0, md: 0 }, { w: 24, ln: 1, md: 0 }, { w: 48, ln: 2, md: 4 }];
   let RS = []; const Roads = { listAvail: () => RS }, Pilot = { arr: P => P, proj: () => 7 };

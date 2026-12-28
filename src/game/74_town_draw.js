@@ -252,20 +252,19 @@ Object.assign(Town, {
     if (c.ywB && !stand && Math.abs(c.v) < 5) vt = -Math.min(4, Math.sqrt(24 * Math.max(0, R.s - 4)), Math.max(0, this.roomBack(c) - 1.5) * 2);
     const ns = inLot ? (Pilot.off(c), null) : Pilot.drive(c, W, R.s, vt, dt, sh && Town.loCtl ? { thr: PILOT_TR.thr, ctl: Town.loCtl, shoo: false } : TOWN_TR);
     if (ns == null) { if (!stand) Pilot.speed(c, vt, dt, PILOT_TR); R.s += c.v * dt; c.dist += c.v * dt; } else R.s = ns;
+    if (ns != null && !stand && !R.visit && this.astray(c, dt)) return true;
     if (c.edgeT > 1.5) { c.edgeT = 0; c.eg = 1; c.mode = 'back'; c.stuck = 0; c.rev = 0; c.lost = 0; return true; }
     if (P.loop && R.s >= P.loop + 2) { R.s -= P.loop; R.i = 0; c.ps = R.s; }
     const hs = this.rdHs(c);   // the road ends in the home street: on along it, as from any road into the next
     if (c.rdn && !hs && !R.visit && R.rm == null && !R.tried && !R.teed && R.s > P.n - TEE.told && this.seen(c, p)) { R.teed = 1; if (R.next = this.tee(c)) R.tried = 1; }   // (the road ends at another one: on along that)
     if (c.rdn && !hs && !R.visit && R.rm == null && !R.tried && R.s > P.n - 100 - c.v * c.v / 16 && this.seen(c, p)) { R.tried = 1; if (!(R.next = this.roadIn(c) || this.leave(c) || this.roam(c, 0))) { R.dead = 1; R.stops.push({ s: P.n - 32, t: 1e9, pause: 1, end: 1 }); } }
-    if (R.next && R.rm == null && R.s >= P.n - (R.next.lead || 34)) { c.route = R.next; if (!c.route.s) c.route.s = Math.min(R.s - (P.n - (R.next.lead || 34)), 33);   // (the way of the town begins there; one that waited for it stands further on)
-      if (c.route.visit) c.route.visit.vc = c; c.ps = 0; return true; }
+    if (this.handOver(c, R.s)) return true;
     if (R.dead) { R.qs = Math.abs(c.v) < .3 && !c.enc ? (R.qs || 0) + dt : 0; if (!R.tb && (stand && st.end || R.qs > 3)) R.tb = { t: 0 }; if (R.tb) this.rdTurn(c, dt); }
-    if (R.out && R.s >= P.n - 1.5) return this.rdGoOn(c, R.out, R.os);
     if (R.rm != null && !R.out) {
       const e = P.n - 1, at = () => ({ x: P.x[e], z: P.z[e], yaw: Math.atan2(P.x[e] - P.x[e - 4], P.z[e] - P.z[e - 4]) }), far = !this.seen(c, p);
       if (!R.tried && R.s > P.n - 70) { R.tried = 1; if (far) R.lost = 1; else if (!(R.next = this.roadIn(c, null, at()) || this.leave(c, at()) || this.roam(c, R.rm + 1, at()))) R.stops.push({ s: P.n - 3, t: 1e9, pause: 1, rme: 1 }); }
       if (R.lost && R.s >= P.n - 14) { if (far) return false; R.lost = 0; R.tried = 0; }
-      if (R.next && R.s >= P.n - 1.5) { c.route = R.next; if (c.route.visit) c.route.visit.vc = c; c.ps = 0; return true; }
+      if (R.next && this.handOver(c, R.s)) return true;
       if (stand && st.rme) { if (far) return false; if ((R.rw = (R.rw || 4) - dt) <= 0) { R.rw = 4; R.rm += 24; if ((R.next = this.roadIn(c, null, at()) || this.leave(c, at()) || this.roam(c, R.rm + 1, at()))) { c.route = R.next; if (c.route.visit) c.route.visit.vc = c; c.ps = 0; return true; } } }
       if (R.s > P.n - 1.01) { R.s = P.n - 1.01; c.v = 0; }
     }

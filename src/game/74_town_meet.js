@@ -21,11 +21,11 @@ Object.assign(Town, {
   // one that has come to its stall and stays there: a car at the kerb was waited for like one that drives on, and a queue stood behind it for
   // good. Whoever comes sees it as a thing by the road and drives round it, Town.round)
   yields(c) { const R = c.route, P = R && R.path; return !!P && !P.one && !(R.at && R.visit) && c.loS == null && !c.edge && !c.ram && !(R.tb && R.tb.m) && !(P.rv && R.s > P.rv[0] - 20 && R.s < P.rv[1] + 4); },
-  // the crossings of the streets of a town plan (P.rd: pieces of streets [x0, z0, x1, z1, half width]): the places where three arms or more
+  // the crossings of the streets of a plan (Urban.rd: pieces of streets [x0, z0, x1, z1, half width]): the places where three arms or more
   // meet, [x, z, radius]. The arms are counted where the pieces leave a circle round the place, for the pieces are short (a winding
   // street is made of dozens, and has two arms everywhere)
   crosses(P) {
-    if (P.crs) return P.crs; const L = P.rd || [], C = [], R = 22, H = new Map(), key = (x, z) => Math.floor(x / 32) * 65536 + Math.floor(z / 32);
+    if (P.crs) return P.crs; const L = Urban.rd(P), C = [], R = 22, H = new Map(), key = (x, z) => Math.floor(x / 32) * 65536 + Math.floor(z / 32);
     for (const g of L) for (let x = Math.floor(Math.min(g[0], g[2]) / 32) - 1; x <= Math.floor(Math.max(g[0], g[2]) / 32) + 1; x++) for (let z = Math.floor(Math.min(g[1], g[3]) / 32) - 1; z <= Math.floor(Math.max(g[1], g[3]) / 32) + 1; z++) { const k = x * 65536 + z; if (!H.has(k)) H.set(k, []); H.get(k).push(g); }
     const arms = (x, z) => {
       const D = []; let w = 0;
@@ -62,7 +62,7 @@ Object.assign(Town, {
   // the end of its way, and came upon it with the speed of the road
   onward(c) {
     const R = c.route, n = R.next, P = n ? n.path : R.out; if (!P) return c.ywF = null;
-    const e = n && R.rm == null ? R.path.n - (n.lead || 34) : R.path.n - 1.5; return c.ywF = { P, e, d: e - (n ? n.s || 0 : R.os || RM_ON) };
+    const e = Town.legEnd(R); return c.ywF = { P, e, d: e - (n ? n.s || 0 : R.os || RM_ON) };
   },
   // the poses of the body along its way from where it is, one every YIELD.step cells, as far as it may want to go now: x, z, sin and cos of
   // the heading. The front axle keeps to the way and drags the rear one after it, as in Kin.track: a long body cuts its bends
@@ -130,21 +130,27 @@ Object.assign(Town, {
     }
     // …and the crossings of the net of streets, whoever is there now: a car that stops in one is in the way of the next that comes
     for (const c of A) if (c.ywH) { for (const q of c.ywH) for (let i = 0; i < c.ywN; i++) { const e = c.route.s + i * YIELD.step, h = c.len / 2 + 1; if (e + h > q[0] && e - h < q[1]) c.ywJ |= 1 << i; } c.ywX |= c.ywJ; }
-    for (const c of A) { let i = 1; while (i < c.ywN && !(c.ywX >> i & 1)) i++; c.ywO = i >= c.ywN ? 1e3 : c.ywI ? -1e6 + i : i * YIELD.step / Math.max(5, c.v) - c.ywW * .5; }
+    for (const c of A) { let i = 1; while (i < c.ywN && !(c.ywX >> i & 1)) i++; c.ywO = i >= c.ywN ? 1e3 - c.ywW * .5 : c.ywI ? -1e6 + i : i * YIELD.step / Math.max(5, c.v) - c.ywW * .5; }
     for (const c of A) if (c.ywU) { if (A.some(k => k.ywA === c && !this.after(k, c))) c.ywU = 1;   // (who waited for whom a moment ago: it is worked out anew below)
       else if ((c.ywU -= every) < .01) c.ywU = 0; }
-    A.sort((a, b) => a.ywO - b.ywO || a.seed - b.seed);
+    A.sort((a, b) => a.ywO - b.ywO || a.seed - b.seed); const W = [];   // (W: those who have waited for one that crosses, and go next)
     for (const c of A) {
       const F = c.ywK.filter(k => !(c.ywZ && c.ywZ.includes(k)) && !this.inWay(c, k));
+      const H = c.ywI ? W : W.filter(k => !this.touches(k, c));   // (who is on the ground of one that waits already goes on, out of its way)
+      const V = new Set(F.filter(k => k.ywP && this.zip(c, k)));   // (those abreast that go in first where the lanes become one: the ground before them is theirs as far as they look)
       const g0 = c.ywG, was = c.ywR === c.route ? c.yw1 : null; let g = g0, by = null;
       for (let i = g + 1; i < c.ywN && !by; i++) {
-        for (const k of F) { for (let j = 0; j <= k.ywG; j++) if (this.touch(c, i, k, j, c.ywW > YIELD.wait)) { by = k; break; } if (by) break; }
+        for (const k of F) { for (let j = 0, m = V.has(k) ? k.ywN - 1 : k.ywG; j <= m; j++) if (this.touch(c, i, k, j, c.ywW > YIELD.wait)) { by = k; break; } if (by) break; }
+        if (!by && !c.ywI) for (const k of H) if (c.ywK.includes(k) && !(c.ywZ && c.ywZ.includes(k))) { for (let j = 0; j < k.ywN; j++) if (this.touch(c, i, k, j)) { by = k; break; } if (by) break; }
         if (!by) g = i;
       }
       // it stops before a crossing it cannot leave; one that was let in goes on as far as it can. (Crossing after crossing as far as it
       // looks, all of it free: it is let in. A long body has no place to stop between two of them, and waited there for good)
       if (!c.ywI && g < YIELD.max - 1 && (by || !c.ywS)) { const X = by ? c.ywX : c.ywJ; while (g > g0 && X >> g & 1) g--; }
       c.ywI = (c.ywI || g > g0) && !!(c.ywX & (1 << g + 1) - 1); c.ywG = g; c.ywC = by; c.ywB = 0; c.ywR = c.route; if (c.ywU) { g = c.ywG = 0; c.ywI = !!(c.ywX & 1); c.ywB = A.some(k => k.ywA === c && !this.after(k, c) && this.touches(k, c)) ? 1 : 0; }
+      // (a row that crosses or comes in from the side, each on the heels of the one before, is let in one after another as long as it lasts, and who waits
+      // for it is first in line every time and never gets the ground: after YIELD.wait seconds nobody else is let into the ground it wants)
+      if (by && !c.ywI && !c.ywU && c.ywW > YIELD.wait && by.ywP && by.v > 1) W.push(c);
       const to = c.route.s + Math.max(0, g * YIELD.step - 1); c.ywE = c.route.s + g * YIELD.step; c.yw1 = g >= c.ywN - 1 ? null : g > g0 || was == null ? to : Math.min(to, was);   // (nothing new is given: it stops where it was going to)
       // one ahead that brakes harder than it thought, or came in between: it stops short of where that one will come to rest
       for (const k of c.ywK) if (!(c.ywZ && c.ywZ.includes(k)) && this.along(c, k) && !this.after(k, c)) for (let i = 1; i <= g0; i++) if (this.touch1(c, i, k, k.ywA0, 1) && !this.touch1(c, 0, k, k.ywA0, 1)) { c.ywC = c.ywC || k; c.yw1 = Math.min(c.yw1 == null ? 1e9 : c.yw1, c.route.s + Math.max(0, (i - 1) * YIELD.step - 1)); break; }
@@ -178,6 +184,15 @@ Object.assign(Town, {
   // in behind it, as in a zip: neither is behind the other, so each had the other in its way, and with a queue behind both they stood for good
   first(c, k) {
     const A = c.ywQ, B = k.ywQ, hs = A[2] + B[2], hc = A[3] + B[3], l = Math.hypot(hs, hc) || 1, u = ((A[0] - B[0]) * hs + (A[1] - B[1]) * hc) / l + (c.len - k.len) / 2; return u > .5 || u > -.5 && c.seed < k.seed;
+  },
+  // c and k are abreast and go the same way, and k goes first: c keeps out of all the ground that k wants to drive on, not only of what it was
+  // given. So it stops before the wedge where two lanes become one, k has it free, and the next one of the lane of k finds the nose of c
+  // ahead of its own: by turns, one from each lane (a merge behind a virtual vehicle: Uno, Sakaguchi and Tsugawa, "A merging control algorithm based on
+  // inter-vehicle communication", ITSC 1999). With the ground given alone both came into the wedge, crept forward an inch by turns and
+  // stood wheel to wheel until one of them backed up with its whole row: ten seconds a car
+  zip(c, k) {
+    if (!this.along(c, k) || this.first(c, k)) return false; const A = c.ywQ, B = k.ywQ, hs = A[2] + B[2], hc = A[3] + B[3], l = Math.hypot(hs, hc) || 1, dx = B[0] - A[0], dz = B[1] - A[1];
+    return Math.abs(dx * hs + dz * hc) / l < (c.len + k.len) / 2 && Math.abs(dx * hc - dz * hs) / l > (c.wid + k.wid) / 4;
   },
   // k comes on behind c, round a bend too
   behindOf(k, c) { const A = c.ywQ, B = k.ywQ; return (B[0] - A[0]) * A[2] + (B[1] - A[1]) * A[3] < 0 && A[2] * B[2] + A[3] * B[3] > -.2; },

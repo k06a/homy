@@ -2034,6 +2034,27 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
   everybody behind it. And the line is even, a point a cell: over chords of two cells the driver feels every other piece as a bend he has no
   lock for. (To let drivers go faster round a bend they have no lock for was tried and is wrong: the queue went, and in the arena long ones met
   others half as often again in the oncoming lane.) Test: `tools/legway.test.mjs`.
+- **A road goes on through every place it comes to, a village as well as a city.** The car net of a settlement (`Urban.net`) was made of the
+  list of streets that only a planned town has, so a village was the end of the world for whoever came along a road: each car found no way
+  on, turned round on the lane before the first house, and the row behind it stood (seed 4242, the highway into Montada at -3860,2820). The
+  navigator had known the streets of villages all along. Now one question gives the streets of any settlement, `Urban.rd(P)`, and the net, the
+  crossings (`Town.crosses`), the way in and the way out (`Town.roadIn`, `leave`) all ask it. Whoever drives on streets needs what
+  stands on them: `Urban.obst` knows every box the plan put up between the step wheels climb (`URB_CLIMB`) and the roof of a car
+  (`URB_ROOF`), with a cell of room, whatever its kind. Test: `tools/villthru.test.mjs` (40 villages of four worlds).
+- **Traffic divides by what the roads carry.** The way out of a place, and the way on at the end of a road, was drawn from all roads alike: one
+  car in two of a highway turned into a dirt track of one lane, a hundred times its traffic, and the row before the track stood back
+  through the village. `Town.rdBy` takes each road as often as it is driven (`Town.rdPeak`, the same number that makes its own stream): turns
+  estimated from the volumes of the arms (NCHRP Report 255), drawn by weighted sampling without replacement (Efraimidis and Spirakis 2006), of the
+  seed of the driver, so every device has the same answer. Test: `tools/rdshare.test.mjs`.
+- **A flow is the flow of its narrowest place.** The road ends at a village and goes on as its one street, so its lanes bring no more than that street lets
+  through (`Town.rdFlow`, `RD_VILLAGE`; the cell transmission model, Daganzo 1994). A driver who finds the next road full waits on that road while
+  its beginning is free (`Town.rdTakes`), not in the streets he came through.
+- **Legs of one trip are one way.** A leg of the streets begins on the last cells of the leg before it (`lead`, `Town.legEnd`), as it always did behind a
+  road: joined end to end every one of them had a corner at the joint. Where one ends and the next begins is asked in one place for every mode of
+  driving, on the way and coming back to it (`Town.handOver`). A driver who has lost his way (`Town.astray`: `STRAY.d` cells beside it for
+  `STRAY.t` seconds) looks for it anew and does not crawl on by its last bend. A turn back is refused by the shortest one there is
+  (Dubins 1957) between its two sides, not by one length: that took a round of a block for a turn on the spot, and a long car, with no way
+  out left, turned across the street (`Town.rmSharp`). Tests: `backway`, `villthru`, `legturn`.
 - **Everybody who watches is in the same car, and no server says where it is.** The ride is a train and its place a timetable (`79_tour.js`): a new
   ride with another car in another country every `TOUR.len` seconds of the week, every piece of a way
   has its seconds (`Cruise.secs`: a street of a settlement twice those of a road), the hour
@@ -3269,13 +3290,17 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   lower seed. The laws of it: (1) what was given is never taken back, for a car needs it to stop; (2) nobody is let into a crossing, or
   into a bend where two long bodies do not pass, unless it can leave it: it waits before it, never in it; (3) those that stand head to
   head all the same are parted: the one with room behind it backs up, and with room behind nobody they squeeze by at a walk; (4) nobody waits
-  for one that will not go first: of two side by side in lanes that close up the one whose nose is ahead goes (`Town.first`, a zip), and one
-  parked in its bay is a thing beside the road, not a driver to be let go. The bodies
+  for one that will not go first: of two side by side in lanes that close up the one whose nose is ahead goes (`Town.first`), and one
+  parked in its bay is a thing beside the road, not a driver to be let go; (5) where two lanes become one the cars go in by turns: the
+  one that goes second keeps out of all the ground the first one wants, not only of what it was given (`Town.zip`, the virtual vehicle of Uno,
+  Sakaguchi and Tsugawa, ITSC 1999), so it stops before the wedge and not in it. With the ground given alone both crept into the wedge
+  and stood wheel to wheel until one backed up with its whole row: ten seconds a car, two now;
+  (6) who waits for a mover longer than `YIELD.wait` gets the crossing next: the others are given no new ground he wants, but keep what they stand on. The bodies
   asked about are the bodies as they will be: the way of the rear axle after the front one (`Kin.wide`: a driver swings wide so that the
   middle of the car keeps to the lane; backing up the rear axle leads). It is the reservation of Dresner and Stone (A Multiagent Approach
   to Autonomous Intersection Management, JAIR 2008), the junctions of SUMO and the conflict areas of VISSIM, with Krauss's safe speed to
   the end of what is given. Test: `tools/giveway.test.mjs` (a bend, a crossing with streams from four sides, four at one moment, head to
-  head, two on one spot, two abreast in lanes that close up, a bay beside a parked car, the same answer whoever is asked first).
+  head, two on one spot, two abreast in lanes that close up, two streams that become one, a bay beside a parked car, the same answer whoever is asked first).
 - **A place to pass is one that both can reach.** On a track of one lane one of the two pulls into a place beside it (`Town.passPlan`).
   Where that place is not wide enough for both, the other one moves over too and needs its own length to do it; the plan counted only
   the first, took a place four cells off, and the two stood nose to nose for good. The room both need is now asked of every place,
@@ -6465,6 +6490,11 @@ no kind has a rule of its own:
   roads: an interactive model of road avoidance behavior", Ecological Modelling 185).
 
 A dog on the leash is where its owner walks: it is counted with the people on foot, whose ways are the business of `Folk.route`.
+
+**People keep to it as well.** They cross a carriageway, and no place to stay is on one: every place a resident picks to stand, chat or
+stroll to goes through `Folk.kerb`, which gives the nearest ground beside the way (`FOLK_KERB` cells from its edge). The middle of a village
+is the crossing of its streets, and who came to meet there stood in the way of every car; they meet by what stands in the middle now (`Folk.heart`:
+the well, the oak). Test: `tools/villthru.test.mjs` (2400 places to stay).
 
 **How many.** Of the ambient animals on legs at most `FAUNA_KIND` (2) of a kind are around the player: the ground is shared with
 people and wheels. In the air and on the water five of a kind stay. Since no stray appears on a way, a city of streets and walls

@@ -8,6 +8,7 @@ const FOLK_ONCE = 8;      // ms: a share of the first build given this recently 
 const FOLK_WARM = 4;      // ms of a frame for incremental census and route searches
 const FOLK_AHEAD = 23.5;  // late evening pre-warm hour for tomorrow's stalls
 let FOLK_CAR_R = [170, 300];   // [exact, coarse] radii of residents' cars, updated from Pilot/Vis in carsTick
+const FOLK_KERB = 3;       // cells between a place to stay and the way of vehicles beside it (Folk.kerb)
 const FOLK_SP = 6.4 * HOUR_S;  // walking speed, cells per game hour
 const FLAT_A = 1500;           // floor cells (60 m²) per flat
 const FLAT_DESK = 260;         // floor cells (10 m²) per office/workshop worker
