@@ -2,7 +2,7 @@
 // the middle of the picture follows the vehicle slowly. 2) In a real page: no seam where two sides meet (the step of colour across an edge of the cube is
 // no greater than beside it), the picture is of the asked size, what stands there does not dissolve and come again (Vis: the bodies seen by any side).
 // PURE=1: only the first part. HTML: another build than index.html. SHOT: a file to put the picture in.
-import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import vm from 'vm';
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import vm from 'vm'; import { VM_FAST } from './vmfast.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), src = f => fs.readFileSync(path.join(ROOT, 'src/game', f), 'utf8'); let bad = 0;
 const ok = (c, t) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if (!c) bad++; };
 {
@@ -10,7 +10,7 @@ const ok = (c, t) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if (!c) bad++; 
   const box = { Math, Array, Float32Array, console, gl: {}, Render: { tgt: null, rt: {} }, Walk: { cam: {}, p: { yaw: 0 } }, canvas: { style: {} }, clamp: (v, a, b) => Math.min(b, Math.max(a, v)), _wrap: a => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; } };
   box.Camera = class { constructor() { this.eye = [0, 0, 0]; this.f = [0, 0, 1]; this.r = [0, 0, 0]; this.u = [0, 0, 0]; this.v = new Float32Array(16); this.p = new Float32Array(16); this.vp = new Float32Array(16); } };
   box.M4 = { mul(o, a, b) { for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } } };
-  vm.createContext(box); vm.runInContext(eye + '\n' + src('79_pano.js') + '\nthis.Pano = Pano; this.PANO = PANO; this.FS = FS_PANO;', box); const { Pano, PANO, FS } = box;
+  vm.createContext(box); vm.runInContext(VM_FAST + eye + '\n' + src('79_pano.js') + '\nthis.Pano = Pano; this.PANO = PANO; this.FS = FS_PANO;', box); const { Pano, PANO, FS } = box;
   Pano.start(256, 100, 50); const E = [3, 5, 7];
   // the picture's pixel (lon, lat) → a direction of the world → the side the shader takes → that camera must see it, and where the shader looks
   const table = [...FS.matchAll(/l = d\.(\w) > 0\. \? (\d) : (\d); q = vec2\(([^)]*)\)/g)]; ok(table.length === 3, 'the table of the shader is read');
@@ -33,10 +33,11 @@ const ok = (c, t) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if (!c) bad++; 
   Pano.n = 1080; const e = Pano.err(); Pano.n = 2160; ok(e >= 2 && Pano.err() > e * 1.9, `the land is as fine by the angle whatever the size (${e.toFixed(2)}, ${Pano.err().toFixed(2)})`);
 }
 if (!process.env.PURE) {
+  await import('./chrome.mjs');
   const { launch } = await import('./harness.mjs').catch(() => ({})), pup = launch ? null : (await import('puppeteer-core')).default;
-  const b = await (launch ? launch() : pup.launch({ executablePath: process.env.CHROME, headless: 'new', protocolTimeout: 0, args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--allow-file-access-from-files'] }));
+  const b = await (launch ? launch() : pup.launch({ executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0, args: [process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--ignore-gpu-blocklist', '--allow-file-access-from-files'] }));
   const p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.setViewport({ width: 960, height: 540 });
-  await p.goto('file://' + (process.env.HTML || path.join(ROOT, 'index.html')) + '?drive&t=100&pano=720&size=2048x1024'); await p.waitForFunction(() => window.G && G.Film.up, { timeout: 120000, polling: 100 }); await new Promise(r => setTimeout(r, 6000));
+  await p.goto('file://' + (process.env.HTML || path.join(ROOT, 'index.html')) + '?drive&t=100&pano=720&size=2048x1024'); await p.waitForFunction(() => window.G && G.Film.up, { timeout: 900000, polling: 100 }); await new Promise(r => setTimeout(r, 6000));
   const r = await p.evaluate(() => new Promise(res => { const o = G.Pano.present; G.Pano.present = function () {
     o.call(this); G.Pano.present = o; const c = document.querySelector('canvas'), k = document.createElement('canvas'), W = k.width = c.width, H = k.height = c.height, x = k.getContext('2d'); x.drawImage(c, 0, 0); const D = x.getImageData(0, 0, W, H).data;
     // the step of brightness between neighbours in column u, over the band of the picture where the sides of the cube meet upright
