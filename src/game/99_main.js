@@ -392,7 +392,7 @@ window.G = {
   Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel,
   Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Etho, ETHO,
   Leash, LEASH, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Rent, Glide, Coaster, Lift, LIFT, Hoist, HOIST, HOIST_RUN, HOIST_PH, Plane, Air, Airway,
-  SKY, Boat, Drive, Susp, SUSP, Roll, ROLL, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Cruise, Tour, TOUR, CRUISE, Cine, CINE, CINE_SHOTS, Film, FILM, Puddle, PUD, Life, Ent, Feed,
+  SKY, Boat, Drive, Susp, SUSP, Roll, ROLL, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Cruise, Tour, TOUR, Pano, PANO, CRUISE, Cine, CINE, CINE_SHOTS, Film, FILM, Puddle, PUD, Life, Ent, Feed,
   Sim, Nav, Flora, Lv, lvHash, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, PPL, RNG,
   Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Babble, BAB_L,
   Radio, RADIO_ST, RADIO_G, Horn, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, trI, bench,

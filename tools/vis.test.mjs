@@ -40,6 +40,13 @@ ok(near(Vis.far(22) / Vis.far(8.5), 22 / 8.5), 'the distance grows with the size
 frame(1200, 2); ok(near(Vis.k, 1200) && near(Vis.far(8.5), 8.5 * 1200), 'a finer picture shows further: the law follows the screen of the device, not a table');
 frame();
 
+// ---- a picture made of several views (the eyes of a headset, the sides of a panorama: cam.of) keeps the same books as one view ----
+{ const L = { of: cam }, R = { of: cam }, c = { x: 900, y: 0, z: 0, rad: 1.25, ht: 8.5, inst: {} }; let last = 0, top = 0, ghosts = 0;
+  for (let i = 0; i < 30; i++) { frame(); const a = Vis.see(c, 100, L, 0), b = Vis.see(c, 100, R, 0); ok(a === b, 'both views show the same share of a body'); top = Math.max(top, a - last); last = a; }
+  ok(last === 1 && top <= DT / VIS.born + 1e-9 && Vis.see(c, 100, { sh: 1 }, 0) === 1, `a body seen only by the views of a frame dissolves in and casts its shadow: shown ${last}, largest step ${top.toFixed(3)}, shadow ${Vis.see(c, 100, { sh: 1 }, 0)}`);
+  frame(); const G = Vis.gh.length; Vis.ghosts(L, () => { ghosts++; }); Vis.ghosts(R, () => { ghosts++; }); ok(Vis.gh.length === G + 1 && ghosts === 2, `taken away it is one ghost, drawn in each view: ${Vis.gh.length - G}, drawn ${ghosts}`);
+  for (let i = 0; i < 30; i++) { frame(); Vis.ghosts(L, () => {}); } }
+
 // ---- 2. nothing comes or goes in one frame ----
 const body = (x, o) => Object.assign({ x, y: 0, z: 0, rad: 1.25, ht: 8.5, inst: {} }, o), STEP = DT / Math.min(VIS.born, VIS.gone) + 1e-9;
 { const c = body(0, { whole: 1 }), L = Vis.far(Vis.size(c)); let was = null, top = 0;

@@ -1088,13 +1088,27 @@ const Render = {
     if (typeof Wgpu !== 'undefined' && Wgpu.canFrame()) {
       if (Wgpu.frame(t, dt)) return;
     } else if (typeof Wgpu !== 'undefined') Wgpu.hide();
-    const rt = this.rt;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo); gl.viewport(0, 0, rt.w, rt.h); gl.disable(gl.SCISSOR_TEST);
-    gl.depthMask(true); gl.clearColor(.102, .11, .173, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND);
+    const rt = this.rt; this.begin(rt);
     const fr0 = typeof Land !== 'undefined' ? Land.fr : 0;
     if (typeof Land !== 'undefined') Land.fr = 1;
     try { Game.draw(t, dt); } finally { if (typeof Land !== 'undefined') Land.fr = fr0; }
+    if (Pano.on) return Pano.present();   // all around: six views, each finished by itself (79_pano.js)
+    this.post(rt);
+    if (this.present) return this.present(rt);
+    if (Optic.draw(rt)) return;   // looking through a spyglass, a kaleidoscope, night vision (79_art.js): its own pass to the screen
+    // to the screen: k× upscale without smoothing
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, rt.fbo2); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    gl.blitFramebuffer(0, 0, rt.w, rt.h, 0, 0, rt.w * rt.ck, rt.h * rt.ck, gl.COLOR_BUFFER_BIT, gl.NEAREST);   // ck: 1 while the browser does the stretching (resize)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  },
+  // a picture begun: cleared, in the state every scene starts from
+  begin(rt) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo); gl.viewport(0, 0, rt.w, rt.h); gl.disable(gl.SCISSOR_TEST);
+    gl.depthMask(true); gl.clearColor(.102, .11, .173, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND);
+  },
+  // a drawn scene (rt.col, rt.dep) finished into rt.out, and into rt.hdr for a screen that shows more than white
+  post(rt) {
     const hl = Hdr.live(); if (!hl) Hdr.hide();
     Puddle.run(rt);   // what stands in the puddles (19_puddle.js)
     Glare.run(rt, hl ? GLOW.bloomHdr : GLOW.bloom);   // what is over white spills around (20_hdr.js)
@@ -1106,13 +1120,7 @@ const Render = {
     Shadow.post(u); gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, this.ortho ? 0 : this.near); gl.uniform1f(u.uFar, this.ortho || this.far); gl.uniform1f(u.uOrtho, this.ortho ? 1 : 0); gl.uniform4fv(u.uOccP, this.occP || OCC0); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uFogD, this.fogD || 1e9); gl.uniform1f(u.uLevels, 48);
     gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, Glare.tex()); gl.uniform1i(u.uBloom, 13); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(u.uGlow, Glare.gain(), hl ? 1 : 0, GLOW.E, Glare.levels());
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if (hl) Hdr.present(rt);   // the HDR twin to its canvas (20_hdr.js); the usual picture still goes to the WebGL canvas below
-    if (this.present) return this.present(rt);
-    if (Optic.draw(rt)) return;   // looking through a spyglass, a kaleidoscope, night vision (79_art.js): its own pass to the screen
-    // to the screen: k× upscale without smoothing
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, rt.fbo2); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
-    gl.blitFramebuffer(0, 0, rt.w, rt.h, 0, 0, rt.w * rt.ck, rt.h * rt.ck, gl.COLOR_BUFFER_BIT, gl.NEAREST);   // ck: 1 while the browser does the stretching (resize)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (hl) Hdr.present(rt);   // the HDR twin to its canvas (20_hdr.js); the usual picture still goes to the WebGL canvas (frame)
   },
   // output area in CSS pixels → rectangle at the low resolution; returns the aspect ratio
   view(x, y, w, h) {

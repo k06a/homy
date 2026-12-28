@@ -591,7 +591,7 @@ void main(){ vec4 c = texture(uTex, vUV); if (c.a < .5) discard; o = vec4(c.rgb,
       Wgpu.drawXR(this, cyc, scene);
       return;
     }
-    const rt = Render.rt, k = rt.k, e = cyc.eye, eyes = this.eyes; let n = 0;
+    const rt = Render.rt, k = rt.k, e = cyc.eye, eyes = this.eyes; let n = 0; eyes[0].of = eyes[1].of = cyc;
     if (this.mode === 'xr') {
       const vs = this.views; if (!vs) return;
       Render.far = this.far;

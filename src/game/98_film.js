@@ -5,6 +5,7 @@
 //   One ride for all (79_tour.js): place, hour and weather follow from the time of the week alone. ?drive&t=<seconds> counts from that moment on instead.
 //   The sky follows a programme: the week begins on a rainy evening; the weather changes every few minutes, chosen from the number of the
 //   world, wet more often in the dark (Film.part); the clock runs slower at dusk and at night than by day (Film.clock), so most of the film is lights in the rain.
+//   ?drive&pano: the ride all around, for a 360° video (79_pano.js); there the viewer's player does the looking around.
 //   The viewer: a finger or the mouse turns the camera round the vehicle, two fingers or the wheel bring it nearer (Cine.turn, Cine.zoom); a tap, a click,
 //   space or an arrow is the next view. Where the device has a way to look around with the head (VR.kind), 🥽 shows for a moment after a touch or
 //   a move of the mouse. The first touch also starts the sound where the browser keeps it off until then.
@@ -34,6 +35,7 @@ const Film = {
     this.up = 0; if (this.el.classList.contains('off')) { this.el.textContent = ''; this.el.classList.remove('off'); await new Promise(r => setTimeout(r, FILM.fade * 1000)); Cine.stop(); }
     this.sky(0, 1); Tour.take(); while (Tour.seat && !Tour.seat.bad) await new Promise(r => setTimeout(r, 60));
     if (!Cruise.c) { this.el.textContent = '🚧'; return; }   // (a world with no roads)
+    const pn = /[?&]pano(?:=(\d+))?/.exec(location.search), sz = /[?&]size=(\d+)x(\d+)/.exec(location.search); if (pn) Pano.start(+pn[1] || 0, sz && +sz[1], sz && +sz[2]);
     Cine.start(); this.el.classList.add('off'); this.up = 1;
   },
   tick(dt, p) { if (!this.page) return; Tour.tick(dt, p); if (Tour.hold || Tour.n < 0) return; this.sky(dt); if (this.up && Tour.over()) this.seat(); },
@@ -43,6 +45,7 @@ const Film = {
   },
   // what the hand does, the same for a finger and a mouse. FILM.slip: pixels before a touch is a drag; FILM.turn: radians for the short side of the screen
   hand(e) {
+    if (Pano.on) return;
     const T = this.ptr, a = T.get(e.pointerId), k = FILM.turn / Math.min(innerWidth, innerHeight), gap = () => { const [p, q] = [...T.values()]; return Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; };
     if (/^pointer/.test(e.type)) this.see();
     if (e.type === 'pointerdown') { if (!T.size) this.slid = 0; T.set(e.pointerId, [e.clientX, e.clientY]); }

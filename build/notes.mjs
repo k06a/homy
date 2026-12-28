@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  772: {
+    ru: [
+      "🌐 ?drive&pano рисует поездку сразу во все стороны, как сферу для видео 360°: до 4K при 60 кадрах в секунду на быстром компьютере",
+      "🥽 В VR люди, машины и животные снова отбрасывают тени и появляются вдали плавно",
+    ],
+    en: [
+      "🌐 ?drive&pano draws the ride all around at once, a sphere for 360° video: up to 4K at 60 frames a second on a fast computer",
+      "🥽 In VR people, cars and animals cast shadows again and come into sight softly",
+    ],
+  },
   771: {
     ru: [
       "👆 В режиме ?drive можно осмотреться: крутите камеру вокруг машины пальцем или мышкой, приближайте двумя пальцами или колесом. Тап или клик включает следующий вид",

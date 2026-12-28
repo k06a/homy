@@ -769,6 +769,7 @@ const Walk = {
     cam.roll = this.tpOn() || VR.two ? 0 : Drive.roll(p.yaw);
     this.third(cam, dt);
     if (Cine.on && Cine.frame(cam, dt)) this.body = true;
+    if (Pano.on) cam.fov = 2 * Math.atan(Pano.tan());
     cam.far = w.inf ? Math.max(1200, w.farR() * 1.15 + 400) : 1200;
     Render.far = cam.far; Render.fogD = w.inf && !this.planet ? w.farR() * FADE0 / .45 : 0;   // (no outlines where the land of a flat world goes over into the sky)
     const fk = BigMap.flyTick(), wf = cam.fov; cam.near = .35; cam.all = fk >= 0;
@@ -787,7 +788,7 @@ const Walk = {
         gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]); gl.enable(gl.SCISSOR_TEST);
       }
     }
-    Quality.acuity(Quality.vr ? 2 * Math.tan(cam.fov / 2) / Render.rt.h : 3.72e-4 * Render.rt.k / Render.dpr);
+    if (Pano.on) Quality.fine = Pano.err(); else Quality.acuity(Quality.vr ? 2 * Math.tan(cam.fov / 2) / Render.rt.h : 3.72e-4 * Render.rt.k / Render.dpr);
     Vis.set(cam, Render.rt.h / (2 * Math.tan(wf / 2)), Quality.err(), dt, w); if (w.ownTick) w.ownTick();
     if (w.inf) {
       w.ey = cam.eye[1];
@@ -802,7 +803,7 @@ const Walk = {
       const fl = Math.hypot(cam.f[0], cam.f[2]) || 1;
       const loadBud = !w._idle && now() - (this._wWarmT || 0) < 2500 ? Math.max(Quality.loadMs(), 18) : Quality.loadMs();
       w.keepT = mf ? [Math.floor(p.x / TILE), Math.floor(p.z / TILE)] : null;
-      w.gaze(mf ? null : cam);
+      w.gaze(mf || Pano.on ? null : cam);
       if (mf) w.update(mf[0], mf[1], mf[2], loadBud, mf[5], mf[6]);
       else w.update(p.x, p.y, p.z, loadBud, cam.f[0] / fl, cam.f[2] / fl);
       w.lightTick(3);
@@ -831,6 +832,7 @@ const Walk = {
     if (Quake.amp > .01) { cam.eye[0] += Quake.ox; cam.eye[1] += Quake.oy; cam.eye[2] += Quake.oz; }
     Beam.frame(cam);
     if (VR.two) VR.draw(cam, c => this.eye(c, t, hit));
+    else if (Pano.on) Pano.draw(cam, c => this.eye(c, t, hit));
     else if (BigMap.on && fk < 0) BigMap.draw3d(w, p, this.vis);
     else { Render.sky(cam); if (fk > .5) BigMap.under(cam); this.eye(cam, t, hit); }
     Render.uw = null; Render.ug = 0; Wx.live = 0; Beam.end();

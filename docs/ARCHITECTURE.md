@@ -1980,6 +1980,14 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
 Tests: `tools/cruise.test.mjs` (the choice of places, the joint, the kept lane and its doors, the springs, the idioms and their scores, the
 puddles of the shader against those of the game, the corners a vehicle can take, the programme of the sky), `tools/tour.test.mjs` (two pages opened at different moments sit in one car), `tools/spawn.test.mjs` (the door refuses a kept lane).
 
+- **A picture of the ride all around is the same pipeline six times, not another one.** `?drive&pano` (`79_pano.js`) updates the world once and draws the
+  sides of a cube round the eye, each through everything a usual frame goes through (`Render.begin`, `Render.post`), then unrolls them into one picture
+  for a 360° video. A side is drawn wider than it is shown (`PANO.rim`), because bloom, outlines and mirrors take from the pixels beside. The land is as
+  fine by the angle as in the usual picture (`Pano.err`), whatever the size: finer land for more pixels cost half the frames. The middle of the picture
+  comes round after the vehicle slowly (`Pano.follow`), since nobody can stop a video that turns by itself. `tools/pano.test.mjs`.
+- **A view the picture is made of counts as the view of the frame.** The eyes of a headset and the sides of a panorama carry `cam.of`, the camera of the
+  frame, and `Vis` takes what they see as seen: bodies come and go by degrees and cast their shadows there too (`tools/vis.test.mjs`).
+
 ### The home street is a road like any other
 
 - **A road that ends in another road is no dead end.** The roads of the network come to both ends of the home street, and a car that
