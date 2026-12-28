@@ -151,12 +151,14 @@ const Pilot = {
     const q = c.sa, w = this.waits(c, dt); if (!q || Math.hypot(c.x - q[0], c.z - q[1]) > PILOT_STILL) { c.sa = [c.x, c.z]; return c.stl = 0; }
     return c.stl = (c.stl || 0) + (go && !w ? dt : 0);
   },
-  // does the driver wait for a vehicle it lets go first (cars, below): one that gets on, or that has stood there for PILOT_LET seconds at most.
-  // By its place too: one that shakes at a corner does not get on
+  // does the driver wait for a vehicle it lets go first (cars, below)? Yes while that one gets on, told by its place too: one that shakes at a
+  // corner does not. The seconds others stood before it are one count (PILOT_LET) from where the driver itself stands, whoever they were and
+  // however often it lost them from sight: a count of each look anew never ended (30 s before a caravan at the kerb). Asked once a frame
   waits(c, dt) {
-    const q = c.cwt; let w = c.wt1; if (!q) { c.wt1 = null; return false; }
-    if (!w || w.q !== q || Math.hypot(q.x - w.x, q.z - w.z) > PILOT_STILL) w = c.wt1 = { q, x: q.x, z: q.z, t: 0 };
-    return (w.t += dt) < PILOT_LET;
+    const q = c.cwt; let w = c.wt1; if (!w || Math.hypot(c.x - w.cx, c.z - w.cz) > PILOT_STILL) w = c.wt1 = { cx: c.x, cz: c.z, q: null, x: 0, z: 0, n: 0, t: 0 };
+    if (!q) return false;
+    if (w.q !== q) { w.q = q; w.x = q.x; w.z = q.z; w.n = 0; } else if (Math.hypot(q.x - w.x, q.z - w.z) > PILOT_STILL) { w.x = q.x; w.z = q.z; w.t -= w.n; w.n = 0; }   // (n: of the count, what this one stood: it got on after all)
+    w.n += dt; return (w.t += dt) < PILOT_LET;
   },
   // is the car driven through the physics this frame: near the player, on loaded land ahead of it and under it
   near(c) {
@@ -271,8 +273,9 @@ const Pilot = {
     if (M.at == null || Math.abs(M.s - M.at) > .3 || M.on !== M.i || rem < .3) { M.at = M.s; M.on = M.i; M.idle = 0; } else if (!(M.hold > 0) && (M.idle += dt) > (M.go ? MAN_NO.push : MAN_NO.wait)) { M.no = 1; if (M.go) this.heldOn(c, m.dir); return true; }
     if (M.hold > 0) M.hold -= dt;
     let vt = M.hold > 0 || rem < .3 ? 0 : m.dir * Math.min(M.v, Math.sqrt(2 * K.brk * .3 * Math.max(0, rem - .2)) + .6);
-    // somebody steps into the move, or a vehicle on the move will be in its way: wait for them (the move goes on where it was)
-    if (vt && m.R) { const lv = Math.min(this.life(c, m.R, M.s - Kin.geo(c).ar, m.dir < 0, M.skip, true), m.dir > 0 ? this.cars(c, m.R, M.s - Kin.geo(c).ar, true) : 1e9); if (lv < Math.abs(vt)) vt = m.dir * (lv < .5 ? 0 : lv); }
+    // somebody steps into the move, or a vehicle on the move will be in its way: wait for them (the move goes on where it was), for one that
+    // only shakes where it is no longer than for one that stands (waits)
+    if (vt && m.R) { const cv = m.dir > 0 ? this.cars(c, m.R, M.s - Kin.geo(c).ar, true) : 1e9, lv = Math.min(this.life(c, m.R, M.s - Kin.geo(c).ar, m.dir < 0, M.skip, true), cv > 1e8 || this.waits(c, dt) ? cv : 1e9); if (lv < Math.abs(vt)) vt = m.dir * (lv < .5 ? 0 : lv); }
     if (!vt === !!M.go) { M.go = vt ? 1 : 0; M.idle = 0; }
     if (m.R && dt && this.near(c)) {
       c.phy = 1; const g = Kin.geo(c);
@@ -436,7 +439,7 @@ const Pilot = {
     vt = Math.min(vt, lv);
     const ns = this.drive(c, G.W, G.s, vt, dt, G.o || PILOT_TR);
     if (ns != null) G.s = ns; else { this.speed(c, vt, dt, G.o); G.s += c.v * dt; }
-    const yld = c.cwt && Math.abs(c.cwt.v || 0) > .3, stall = vt > 1 && Math.abs(c.v) < .4 && !yld;   // pressing on and not moving: against something (not: waiting for a vehicle on the move to pass)
+    const yld = this.waits(c, dt) && Math.abs(c.cwt.v || 0) > .3, stall = vt > 1 && Math.abs(c.v) < .4 && !yld;   // pressing on and not moving: against something (not: waiting for a vehicle on the move to pass)
     G.wait = (!free || stall || still) && !yld && Math.abs(c.v) < .6 && rest > 1 ? (G.wait || 0) + dt : 0;
     if (G.wait > 1.5 + T.patience * 5 && (G.retry = (G.retry || 0) - dt) <= 0) {
       G.retry = 2;

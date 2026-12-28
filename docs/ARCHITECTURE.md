@@ -3116,7 +3116,9 @@ constant that is used but defined nowhere, on a comment that still tells of a co
 - **Who lets another go first is not stuck.** The taxi gave way at a crossing, and after two seconds its count of standing said that it was
   held by something: a wall at its nose, a manoeuvre of up to fourteen seconds to get round it, across the street. One to two minutes of
   every ten went so. The seconds a driver waits for a vehicle it lets go first (`Pilot.waits`, `c.cwt`) are not counted as standing. That
-  one is told by its place too: when it has not moved for `PILOT_LET` seconds it is a thing in the way like any other. Test:
+  one is told by its place too: when it has not moved for `PILOT_LET` seconds it is a thing in the way like any other, for a manoeuvre
+  (`Pilot.man`) too. Those seconds are one count from where the driver stands, whoever stood before it and however often it was lost from
+  sight: counted anew at each look they never ended, 23 and 30 s before cars that shook or stood. Test:
   `tools/pilotcars.test.mjs`; measured by `tools/taxi.ride.mjs`.
 - **A road sends no more cars than its end takes in.** At the end of a road with no streets behind it every car turns round, one after
   another, slower than a wide road sends them: the row grew for as long as anybody watched, and a patrol car on a call stood in it. While
