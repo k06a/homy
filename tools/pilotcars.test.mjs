@@ -8,6 +8,8 @@
 //  - one from the left that is in the place already, or too fast to stop short of it, is waited for all the same;
 //  - an animal that holds the driver up is sent off the road by every caller of Pilot.drive (a patrol car, a taxi, a helper); the traffic of
 //    the streets does it itself (Town.shoo), and nobody who is not going anywhere does;
+//  - an animal that sits where a manoeuvre has to go is sent off when no way is found (Pilot.shooOff), one far off, one already on its way
+//    and a person are not, and a way that is found sends off nobody;
 //  - a manoeuvre that gets no further, against a rail or for somebody who stands there for good, is given up;
 //    and so is one whose car has slid off the way of the move, though it rolls;
 //  - a driver that lets another vehicle go first is not stuck (Pilot.waits), unless that one does not get on for good;
@@ -21,8 +23,8 @@ import { VM_FAST } from './vmfast.mjs';
 const src = fs.readFileSync(new URL('../src/game/73_pilot.js', import.meta.url), 'utf8');
 const ctx = vm.createContext({ console, performance });
 vm.runInContext(VM_FAST + `const TAU = Math.PI * 2, _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; }, clamp = (v, a, b) => v < a ? a : v > b ? b : v, now = () => 0, PLAN_INF = 1;
-const Town = { cars: [] }, Occ = { linked: (a, b) => a === b }, Vcls = { get: c => c.vc }, Kin = { geo: c => ({ wb: c.len * .6, ar: -c.len * .3, af: c.len * .3 }) }, Nav = { bodies: [] }, Walk = { w: null }, Drive = { phys() {} };
-` + src + '\n;globalThis.T = { Pilot, Town, Occ, Drive, TOWN_TR, PACE: PILOT_PACE };', ctx);
+const Town = { cars: [] }, Occ = { linked: (a, b) => a === b }, Vcls = { get: c => c.vc }, Kin = { geo: c => ({ wb: c.len * .6, ar: -c.len * .3, af: c.len * .3 }) }, Nav = { bodies: [] }, Walk = { w: null }, Drive = { phys() {} }, Fauna = {}, Plan = {}, Horn = { toot() {} }, Veh = { drawn: () => false };
+` + src + '\n;globalThis.T = { Pilot, Town, Occ, Drive, Fauna, Plan, Nav, TOWN_TR, PACE: PILOT_PACE };', ctx);
 const { Pilot, Town, PACE } = ctx.T, H = Math.PI / 2;
 let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) { bad++; if (bad < 30) console.log('FAIL', m); } };
 const KIND = { car: [23.5, 11.5, 26, 21, 44], bus: [59, 14.5, 9, 14, 30], tractor: [20, 11, 12, 16, 20] };   // length, width, acc, brk, top
@@ -146,4 +148,12 @@ for (const k of ['car', 'bus']) for (const ko of ['car', 'bus', 'tractor']) for 
   // nobody throws away the answer of Pilot.drive: null means that the caller has to move the vehicle, or it stands there with the speed it had
   const dir = new URL('../src/game/', import.meta.url), bare = []; for (const f of fs.readdirSync(dir)) fs.readFileSync(new URL(f, dir), 'utf8').split('\n').forEach((l, i) => { if (!/^\s*\/\//.test(l) && /(^|[;{}])\s*Pilot\.drive\(/.test(l)) bare.push(f + ':' + (i + 1)); });
   ok(!bare.length, 'the answer of Pilot.drive is thrown away (use Pilot.roll): ' + bare.join(', ')); }
+// an animal in the room of a manoeuvre: a cat sat behind a pickup at the end of a track, no way to turn was found, and the driver looked again
+// every few seconds for two minutes without ever sending it off
+{ const { Fauna, Nav, Plan } = ctx.T, c = car(way(0, 0, 0), 0, 0), sent = [], cat = { x: 0, y: 0, z: -15, no: {} }, cow = { x: 6, y: 0, z: 20, no: {} }, far = { x: 0, y: 0, z: 90, no: {} }, up = { x: 3, y: 30, z: 5, no: {} }, runs = { x: 4, y: 0, z: -12, no: {}, go: true, run: 1.8 }, man = { x: 5, y: 0, z: -10 };
+  Fauna.shoo = a => { sent.push(a); a.go = true; a.run = 1.8; }; Nav.bodies = [cat, cow, far, up, runs, man].map(o => ({ o }));
+  Object.assign(Plan, { last: { n: 0 }, box: () => ({ x0: -40, z0: -40, nx: 80, nz: 80 }), back: () => null, shuffle: () => null, moves: () => [], gen: function* () { return null; } });
+  ok(Pilot.plan(c, 0, 0, Math.PI, {}) === null, 'no way is found'); ok(sent.length === 2 && sent.includes(cat) && sent.includes(cow), `no way: ${sent.length} animals sent off, not the two in the room`);
+  Pilot.plan(c, 0, 0, Math.PI, {}); ok(sent.length === 2, 'one that is on its way already is sent off again');
+  cat.go = false; const mk = Pilot.mk; Pilot.mk = () => ({}); Plan.gen = function* () { return { P: [], g: 0 }; }; ok(!!Pilot.plan(c, 0, 0, Math.PI, {}) && sent.length === 2, 'a way is found, and an animal is sent off all the same'); Pilot.mk = mk; Nav.bodies = []; }
 console.log(bad ? `FAIL (${bad} of ${n})` : `ok: pilotcars, ${n} checks, ${met} crossings`); process.exit(bad ? 1 : 0);

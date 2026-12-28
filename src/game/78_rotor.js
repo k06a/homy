@@ -110,16 +110,19 @@ const Rotor = {
     // the speed of the point it follows (smoothed): to keep up with something that moves
     let tvx = 0, tvz = 0; if (H.ptx != null && dt > 0) { const k = Math.min(1, dt * 3); H.tvx += ((tx - H.ptx) / dt - H.tvx) * k; H.tvz += ((tz - H.ptz) / dt - H.tvz) * k; tvx = H.tvx; tvz = H.tvz; } else { H.tvx = H.tvz = 0; }
     H.ptx = tx; H.ptz = tz;
+    // and how that speed changes (smoothed the same way): one that turns takes a part of the lean for good, and only the rest of it is there to stop beside it
+    let tax = 0, taz = 0; if (H.pvx != null && dt > 0) { const k = Math.min(1, dt * 2); H.tax += ((tvx - H.pvx) / dt - H.tax) * k; H.taz += ((tvz - H.pvz) / dt - H.taz) * k; tax = H.tax; taz = H.taz; } else { H.tax = H.taz = 0; }
+    H.pvx = tvx; H.pvz = tvz; const ta = Math.hypot(tax, taz), tc = Math.min(1, aMax * .75 / (ta || 1)); tax *= tc; taz *= tc; const aStop = Math.sqrt(aMax * aMax - (ta * tc) ** 2);
     if (H.blk > 1.2 && !(H.esc > 0)) H.esc = 2;   // caught on something (a crown, a ledge): back off it and up, then on
     if (H.esc > 0) { H.esc -= dt; const ex = tx - H.x, ez = tz - H.z, ed = Math.hypot(ex, ez) || 1; tx = H.x - ex / ed * 30; tz = H.z - ez / ed * 30; ty = Math.max(ty, H.y + 30); V = 12; }
     const dx = tx - H.x, dz = tz - H.z, d = Math.hypot(dx, dz), see = o && o.land ? null : this.see(H, dx, dz, d);   // a tower, a hill, a tree in the way: over it
     if (see) { H.clrY = see[0]; H.clrT = 3; } else if ((H.clrT = (H.clrT || 0) - dt) <= 0) H.clrY = null;   // it stays over what it saw until well past it
     if (H.clrY != null) ty = Math.max(ty, H.clrY);
     // as fast as it may go, as it can still stop at the point, and no faster than it climbs over what is ahead in time
-    const u = Math.min(Math.max(V, 12), Math.sqrt(2 * aMax * .6 * d), d * 1.2, see && see[0] > H.y ? Math.max(0, (see[1] - 20) * (o && o.vy || 30) / (see[0] - H.y)) : 1e9), ux = d > .01 ? dx / d * u : 0, uz = d > .01 ? dz / d * u : 0;
+    const u = Math.min(Math.max(V, 12), Math.sqrt(2 * aStop * .6 * d), d * 1.2, see && see[0] > H.y ? Math.max(0, (see[1] - 20) * (o && o.vy || 30) / (see[0] - H.y)) : 1e9), ux = d > .01 ? dx / d * u : 0, uz = d > .01 ? dz / d * u : 0;
     let wx = ux + tvx, wz = uz + tvz; const wv = Math.hypot(wx, wz), cap = Math.max(V, Math.hypot(tvx, tvz) + 12); if (wv > cap) { wx *= cap / wv; wz *= cap / wv; }
     // the lean that gets that speed in about two thirds of a second, as far as the disc tilts
-    let axw = (wx - H.vx) * 1.5, azw = (wz - H.vz) * 1.5; const am = Math.hypot(axw, azw); if (am > aMax) { axw *= aMax / am; azw *= aMax / am; }
+    let axw = (wx - H.vx) * 1.5 + tax, azw = (wz - H.vz) * 1.5 + taz; const am = Math.hypot(axw, azw); if (am > aMax) { axw *= aMax / am; azw *= aMax / am; }
     // the air holds it back at speed: lean that much more to keep the speed (as the pilot feels it)
     const s = Math.sin(H.yaw), c = Math.cos(H.yaw), vf = H.vx * s + H.vz * c, vr = H.vx * c - H.vz * s;
     const af = axw * s + azw * c + (R.dF + R.dQ * Math.abs(vf)) * vf, ar = axw * c - azw * s + (R.dS + R.dQ * Math.abs(vr)) * vr;

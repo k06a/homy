@@ -70,11 +70,15 @@ const watch = (which, sec, o) => page.evaluate(async (which, sec, o, REF) => {
   if (!T._round0) { T._round0 = T.round; T.round = function (c, B, s, dt, off) { const g = c.gb, k = g && g.k; c._gb = g ? { d: +g.d.toFixed(1), wall: g.wall | 0, off: !!off, k: k ? [k.kind, k.mode, Math.round(k.x - c.x), Math.round(k.z - c.z), +(k.v || 0).toFixed(1), k.route ? (k.route.visit ? 'stall' : k.route.rm != null ? 'leg' : 'way') : '-', Math.round(k.rest || 0), k.route && k.route.at ? 'at' : '', !!T.stood(k)] : null } : off ? { off: true } : null; return T._round0.apply(this, arguments); }; }   // (what held a driver up at its last look: told with the one that stood)
   const GA = [gaugeMs()], MS = [], roam0 = T.roam, fld0 = T.rmField, lane0 = G.Urban.lane; let nf = 0, nl = 0; out.work = [0, 0]; out.sharp = 0;
   if (roam0) { T.rmField = function (...a) { nf++; return fld0.apply(this, a); }; G.Urban.lane = function (...a) { nl++; return lane0.apply(this, a); };
-    // (what a leg costs: the same call three times, the least of the three is the work, the rest is the machine's: a neighbour on the
+    // (what a leg costs: the same call five times, the least of the five is the work, the rest is the machine's: a neighbour on the
     // core, a collection. Told below in ms of the reference machine, by the gauge of tools/cost.mjs taken in this page round the legs)
-    T.roam = function (...a) { nf = nl = 0; let t0 = performance.now(); const r = roam0.apply(this, a); let ms = performance.now() - t0; const wf = nf, wl = nl, no = T.roadNo;
-      for (let i = 0; i < 2; i++) { t0 = performance.now(); roam0.apply(this, a); ms = Math.min(ms, performance.now() - t0); } T.roadNo = no; nf = wf; nl = wl; MS.push(ms); GA.push(gaugeMs(12)); out.legs++; if (!r) out.noleg = (out.noleg | 0) + 1; else if (T.rmSharp(r.path, a[0])) out.sharp++; out.work[0] = Math.max(out.work[0], nf); out.work[1] = Math.max(out.work[1], nl); return r; }; }
+    T.roam = function (...a) { const g0 = gaugeMs(12); nf = nl = 0; let t0 = performance.now(); const r = roam0.apply(this, a); let ms = performance.now() - t0; const wf = nf, wl = nl, no = T.roadNo;
+      for (let i = 0; i < 4; i++) { t0 = performance.now(); roam0.apply(this, a); ms = Math.min(ms, performance.now() - t0); } T.roadNo = no; nf = wf; nl = wl; const g1 = gaugeMs(12); MS.push(ms / ((g0 + g1) / 2)); GA.push(g1); out.legs++; if (!r) out.noleg = (out.noleg | 0) + 1; else if (T.rmSharp(r.path, a[0])) out.sharp++; out.work[0] = Math.max(out.work[0], nf); out.work[1] = Math.max(out.work[1], nl); return r; }; }
+  // (cat: an animal that sits behind the first car once it stands at the end, so many cells off and beside, and stays there until a driver sends it off)
+  let cat = null, sent = 0; const F = G.Fauna, shoo0 = F.shoo, cit = o.cat && G.Lib.items.find(i => i.id === 'pet_cat' && i.state === 2); if (o.cat) { if (!cit) return { err: 'no cat in the library' }; F.shoo = function (a) { if (a === cat) sent++; return shoo0.apply(this, arguments); }; }
   for (let f = 0; f < 30 * sec; f++) {
+    if (o.cat && !sent) { const c = RC[0], R = c.route; if (!cat && R && R.dead && R.path === P && Math.abs(c.v) < .3 && R.s > P.n - 60) { const [b, a] = o.cat, s = Math.sin(c.yaw), k = Math.cos(c.yaw), x = c.x - s * b + k * a, z = c.z - k * b - s * a, g = G.Ground.at(x, z, c.y + 6); cat = F.make(cit, x, g == null ? c.y : g, z, 0, null, false); cat.at = [cat.x, cat.y, cat.z]; }
+      if (cat) { [cat.x, cat.y, cat.z] = cat.at; cat.wait = 1e9; cat.go = false; cat.gone = 0; cat.in = false; if (!F.list.includes(cat)) F.list.push(cat); } }
     here(); W.update(1 / 30); if (f % 20 === 19) await new Promise(r => setTimeout(r, 4));
     let row = 0; const now = new Set(T.cars);
     for (const [c, q] of was) if (!now.has(c) && q.d < 250 && q.y > -1e8) { out.gone++; out.why.push(['gone', c.kind, Math.round(q.d), q.s, q.what]); }
@@ -105,8 +109,9 @@ const watch = (which, sec, o) => page.evaluate(async (which, sec, o, REF) => {
     if (o.make && RC.every(c => c.tBack != null)) break;
   }
   if (roam0) T.roam = roam0;
+  if (o.cat) { F.shoo = shoo0; out.cat = cat ? sent : -1; const i = F.list.indexOf(cat); if (i >= 0) F.list.splice(i, 1); }
   out.cars = RC.map(c => ({ kind: c.kind + (c.units.length > 1 ? ' with a ' + (c.units[1].id || c.units[1].kind) : ''), t: c.tBack, how: c.how, s: c.route && Math.round(c.route.s), v: +(+c.v).toFixed(1), dead: !!(c.route && c.route.dead), tb: c.route && c.route.tb ? { f: c.route.tb.f | 0, m: !!c.route.tb.m } : null }));
-  GA.push(gaugeMs()); GA.sort((a, b) => a - b); out.gauge = GA[GA.length >> 1]; const ref = v => +(v / out.gauge * REF).toFixed(2);
+  GA.push(gaugeMs()); GA.sort((a, b) => a - b); out.gauge = GA[GA.length >> 1]; const ref = v => +(v * REF).toFixed(2);   // (each leg by the pace of the machine right before and after it: by the pace of the whole run the same 18 legs cost 0.45 to 1.02 ms as other work came and went)
   if (roam0) { T.rmField = fld0; G.Urban.lane = lane0; } MS.shift(); MS.sort((a, b) => a - b); out.ms = MS.length ? ref(MS[MS.length - 1]) : 0; out.p90 = MS.length ? ref(MS[Math.floor(MS.length * .9)]) : 0; out.med = MS.length ? ref(MS[MS.length >> 1]) : 0; out.slow = +(out.gauge / REF).toFixed(2);   // (the first one makes what the plan keeps: the map of what stands on it)
   out.dead = T.cars.filter(c => c.rk === P && c.route && c.route.dead).map(c => ({ kind: c.kind, s: Math.round(c.route.s), tb: c.route.tb ? { f: c.route.tb.f | 0, j: !!c.route.tb.j, m: !!c.route.tb.m, why: c.route.tb.why } : null }));
   // still on their way down the lane when the time is up: they came, and have neither driven on nor turned back yet
@@ -148,13 +153,16 @@ if (!ONLY || ONLY.includes('1')) {
 }
 
 // 2. a village: whoever comes down the track turns round and drives back: one alone, two in a row
-if (!ONLY || ONLY.includes('2')) for (const [what, make, sec] of [['one alone', [{ at: 300 }], 120], ['another alone', [{ at: 300 }], 120], ['two in a row', [{ at: 300 }, { at: 420 }], 200], ['a small one and a large one behind it', [{ at: 300, kind: 'quad' }, { at: 420, kind: 'car_pickup' }], 200]]) {
-  const r = await watch(1, sec, { make, fresh: 1 });
+if (!ONLY || ONLY.includes('2')) for (const [what, make, sec, cat] of [['one alone', [{ at: 300 }], 120], ['another alone', [{ at: 300 }], 120], ['two in a row', [{ at: 300 }, { at: 420 }], 200], ['a small one and a large one behind it', [{ at: 300, kind: 'quad' }, { at: 420, kind: 'car_pickup' }], 200],
+  // (a cat behind it on the place where it turns: 135 s in one run of many, for the plan found no way past it and nobody sent it off)
+  ['a pickup with a cat behind it', [{ at: 300, kind: 'car_pickup' }], 150, [15, 3]], ['a pickup with a cat behind it, to the other side', [{ at: 300, kind: 'car_pickup' }], 150, [16, -4]]]) {
+  const r = await watch(1, sec, { make, fresh: 1, cat });
   if (r.err) { fails.push(`2 (${what}): ${r.err}`); continue; }
   console.log(`2. ${r.name}, ${what}: ` + r.cars.map(c => c.kind + (c.t != null ? ` ${c.how || 'turned'}, on its way back after ${c.t.toFixed(0)} s` : ' did not turn back ' + JSON.stringify(c))).join('; ') + `; the longest anybody stood in the lane ${r.stand} s; taken away in sight: ${r.gone}`);
   for (const c of r.cars) if (c.t == null) fails.push(`2 (${what}): the ${c.kind} at the end of the track into ${r.name} did not turn back in ${sec} s: ${JSON.stringify(c)}`);
   // (whoever comes behind waits for the turn of the one ahead: a wait with an end, as long as that turn takes)
   const lim = make.length > 1 ? 45 : 25; if (r.stand > lim) fails.push(`2 (${what}): a vehicle stood in the track for ${r.stand} s (${lim} s at most)`);
+  if (cat && r.cat < 0) fails.push(`2 (${what}): the car never stood at the end, and the cat was not put there`);
   if (r.gone) fails.push(`2 (${what}): ${r.gone} were taken away within sight: ${JSON.stringify(r.why.slice(0, 4))}`);
 }
 

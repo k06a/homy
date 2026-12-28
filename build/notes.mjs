@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  778: {
+    ru: [
+      "🐈 Если машине негде развернуться из-за кошки или коровы, водитель сгоняет её: раньше он мог простоять две минуты",
+      "🚁 Полицейский вертолёт держится рядом с тем, кто летит на драконе по кругу, а не раскачивается вокруг него",
+      "🚔 В плотном городе вертолёт с арестованным садится на ближайшее свободное место, а не на крышу участка",
+    ],
+    en: [
+      "🐈 When a cat or a cow leaves a car no room to turn round, the driver sends it off: before, the car could stand there for two minutes",
+      "🚁 A police helicopter stays beside whoever circles on a dragon instead of swinging to and fro around them",
+      "🚔 In a dense city the helicopter with an arrested player lands on the nearest open ground, not on the roof of the station",
+    ],
+  },
   777: {
     ru: [
       "🚢 В новых мирах корабли соседних портов обходят друг друга, а у загруженных аэропортов больше рейсов",

@@ -248,7 +248,16 @@ const Pilot = {
     }
     if (o.shuffle !== false && !K && !not) K = Plan.shuffle(c, gyaw, { room, cones: o.cones });
     if (K) return this.mk(c, Plan.moves(c, K), n, o, 'shuffle', t0, room);
-    c.mno = null; return null;   // (nothing the other way either: the next look is free again)
+    c.mno = null; this.shooOff(c, room); return null;   // (nothing the other way either: the next look is free again)
+  },
+  // no way for a manoeuvre: the animals that stand in its room are sent off, whoever drives and whatever for (a turn at the end of a road, a way
+  // out of a corner, a stall), and the next look finds them gone. The look ahead of a driver (Town.shoo) names only who is on its way, and here
+  // there is none: a cat behind a pickup held it for two minutes. room: of Plan.room; one that is on the run already is let be
+  shooOff(c, room) {
+    let n = 0; for (const e of Nav.bodies) { const q = e.o; if (e.car || e.th || !q.no || q.hide || q.go && q.run >= 1.8 || Math.abs(q.y - c.y) > 6) continue;
+      if (q.x < room.x0 || q.z < room.z0 || q.x > room.x0 + room.nx || q.z > room.z0 + room.nz) continue; Fauna.shoo(q, c.x, c.z, c.yaw); n++; }
+    if (n) { if (Veh.drawn(c)) Sfx.animal('horse', c); else Horn.toot(c); }
+    return n;
   },
   mk(c, moves, n, o, how, t0, room) { return { moves, i: 0, s: null, hold: 0, n, how, ms: now() - t0, v: (o && o.v || 8) * (.7 + this.trait(c).back * .6), room, dk: Plan.discs(c, .5, .4, PLAN_INF) }; },   // (room, dk: the blocks as the plan saw them, the body a little bigger than it is: see manIn)
   // a manoeuvre worked out over a few frames: J.step(ms) works on it for at most ms milliseconds and returns undefined while it is not done,

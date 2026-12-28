@@ -236,16 +236,16 @@ try {
       window.M10 = { up: 0, inH: 0, cars: 0, land: null, sta: L.sta && [L.sta.x, L.sta.z], g0: [p.x, p.z] }; const l0 = window.L0 = L.landed; L.landed = function (h) { M10.land = [h.x, h.z, h.y - G.Ground.road(h.x, h.z), G.Walk.p.x, G.Walk.p.z]; return l0.call(this, h); };
       L.arrest(o); return 1 })()`);
     const t0 = Date.now();
-    while (await ev(`(() => { const L = G.Law, p = G.Walk.p; for (let i = 0; i < 90; i++) { G.Walk.update(1 / 30); M10.up = Math.max(M10.up, p.y - G.Ground.road(p.x, p.z)); M10.inH = M10.inH || L.inH; if (L.car && !M10.land) M10.cars++; if (L.st === 4) break; } return L.st })()`) !== 4) {
+    while (await ev(`(() => { const L = G.Law, p = G.Walk.p; for (let i = 0, n = L.H && L.H.k === 'land' && !L.H.pad ? 9 : 90; i < n; i++) { G.Walk.update(1 / 30); M10.up = Math.max(M10.up, p.y - G.Ground.road(p.x, p.z)); M10.inH = M10.inH || L.inH; if (L.car && !M10.land) M10.cars++; if (L.st === 4) break; } return L.st })()`) !== 4) {
       if (Date.now() - t0 > 900000) throw new Error('timed out: the helicopter ride ' + JSON.stringify(await ev('M10')) + ' st ' + await ev('G.Law.st') + ' H ' + await ev('G.Law.H && [G.Law.H.k, Math.round(G.Law.H.x), Math.round(G.Law.H.z), Math.round(G.Law.H.y)]'));
-      await sleep(200);
+      await sleep(await ev('!!(G.Law.H && G.Law.H.k === "land" && !G.Law.H.pad)') ? 300 : 200);   // (looking for a place to land it waits for the land round the station, 20 s of the game: those are given here at the pace of a real game, for the workers know no other)
     }
     const r = await ev('(() => { const L = G.Law, C = L.cell(); M10.cell = C && +C.r.toFixed(1); L.landed = L0; return M10 })()');
     assert(r.cell >= 5.5, 'the holding cell is the big one (Anton: four times the floor; the old one let the player walk 3.2 cells): ' + JSON.stringify(r));
     assert(r.inH && r.up > 40, 'up the rope and on board, high over the ground: ' + JSON.stringify(r)); assert.equal(r.cars, 0, 'no patrol car on the way: ' + JSON.stringify(r));
-    assert(r.land && r.sta && Math.hypot(r.land[0] - r.sta[0], r.land[1] - r.sta[1]) < 55 && r.land[2] < .5, 'it lands on open ground by the station: ' + JSON.stringify(r));
+    assert(r.land && r.sta && Math.hypot(r.land[0] - r.sta[0], r.land[1] - r.sta[1]) < 215 && r.land[2] < .5, 'it lands on open ground, the nearest to the station (Law.pad: in a dense city there is none within 48 cells, and it came down on the roof): ' + JSON.stringify(r));
     assert(Math.hypot(r.land[3] - r.land[0], r.land[4] - r.land[1]) < 8, 'with the player on board: ' + JSON.stringify(r));
-    console.log('caught by the SWAT team: up the rope, flown ' + Math.round(Math.hypot(r.sta[0] - r.g0[0], r.sta[1] - r.g0[1])) + ' cells to the station, landed, the cell (walk ' + r.cell + ' cells around its middle)');
+    console.log('caught by the SWAT team: up the rope, flown ' + Math.round(Math.hypot(r.sta[0] - r.g0[0], r.sta[1] - r.g0[1])) + ' cells to the station, landed ' + Math.round(Math.hypot(r.land[0] - r.sta[0], r.land[1] - r.sta[1])) + ' cells from its door, the cell (walk ' + r.cell + ' cells around its middle)');
   }
   }
   if (on('f')) {

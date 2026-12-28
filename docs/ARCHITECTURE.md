@@ -3265,6 +3265,11 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   standing at one of the places, told of a wall all that time). And every driver acts on it, not only those of the streets: a patrol
   car, a taxi, an ambulance stood before an animal for good, for the sending off was part of the street traffic. It is a part of
   the driver now (`Pilot.drive`). Test: `tools/pilotcars.test.mjs`.
+- **No way for a manoeuvre: the animals in its room are sent off.** The look ahead names whoever stands on the way of a car, and a car that
+  has to turn first has no way: a cat sat behind a pickup at the end of a track, the search found no turn past it, and the driver looked
+  again every few seconds for two minutes. Where a search for a manoeuvre finds nothing (`Pilot.planG`: a turn, a way out of a corner, a
+  place to park, of any driver), the animals in the room it searched are sent off (`Pilot.shooOff`), and the next look finds them gone.
+  Tests: `tools/pilotcars.test.mjs`; `tools/rdend.test.mjs` part 2, a cat behind the car: on its way back after 35 s (before: never).
 - **A car is a box, not a disc: whoever is beside its strip does not stop it.** The sense for bodies at the nose took the car for a disc
   about its middle, as it takes a walker, and stopped it for whoever was inside: a cart, a crate, a person standing at the edge of the
   road, which the car would have passed two to four cells clear of. They do not go, so the car stood for good; the taxi took it for a wall,
@@ -6006,6 +6011,16 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
   height, with 2 cells to spare. A machine that is held up over the ground all the same (something grew or was built there) has not
   landed: it goes up and takes another place (`Law.pad`, `H.no`). Tests: `tools/rotorroom.test.mjs` (where there is room, the physics
   itself comes down at every heading), `tools/law.test.mjs` part c.
+  The place is the nearest there is, however far: with the yards of a city built up there was none within 48 cells of the station, and the
+  helicopter came down on its roof, 37 cells up. Now it looks ring by ring, a few a frame while it waits over the station, up to 210
+  cells (`PAD_FAR`), and the roof is left for a city with no open ground at all. A ring whose land has not loaded is waited for, up to 20 seconds
+  (`PAD_WAIT`): what is not known yet is not a no. One wedged between blocks on the way down (it hung under the eaves of a
+  roof for good, the player on board) lets the player out after 12 seconds (`PAD_HELD`).
+- **Who follows matches the turn, not only the speed.** The pilot of a helicopter added the speed of the one it follows to its own and
+  counted all of its lean for stopping beside them. Someone who circles takes most of that lean only to be kept up with, so it came in too
+  fast, flew past and swung round a dragon rider 90 to 280 cells off. `Rotor.aim` leans with the turn of the point it follows as well
+  (feedforward of the acceleration, as in the guidance of a pursuer), and stops with what the turn leaves of the lean (the two are square
+  to each other: √(a² − t²)). Tests: `tools/rotorchase.test.mjs`, `tools/law.test.mjs` part b.
 - **A state that waits for a thing ends when the thing is gone.** The arrested player rides to the station in `Law.car` (`st` 3 or 5).
   When that car was destroyed on the way (a blast by the road, a fire), the state stayed: handcuffed, no car, no cell, for good (found
   while looking for the cause above). The state checks that its car still exists and takes the way a reload takes: another car on the
