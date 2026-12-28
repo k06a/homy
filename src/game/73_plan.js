@@ -53,11 +53,12 @@ const Plan = {
     // the others: vehicles (their bodies), people and animals (a cell round each), as they stand now
     const mark = (x, z) => { const i = Math.floor(x) - x0, j = Math.floor(z) - z0; if (i >= 0 && j >= 0 && i < nx && j < nz) D[i * nz + j] = 0; };
     if (self) {
-      for (const k of Town.cars) if (k !== self && !k.hid && Math.abs(k.y - y0) < 8 && k.x > x0 - 20 && k.x < x1 + 20 && k.z > z0 - 20 && k.z < z1 + 20) for (const u of k.units) {
-        const s = Math.sin(u.yaw), cs = Math.cos(u.yaw); for (let a = -u.len / 2; a <= u.len / 2; a += .7) for (let b = -u.wid / 2; b <= u.wid / 2; b += .7) mark(u.x + s * a + cs * b, u.z + cs * a - s * b);
-      }
+      const box = u => { const s = Math.sin(u.yaw || 0), cs = Math.cos(u.yaw || 0); for (let a = -u.len / 2; a <= u.len / 2; a += .7) for (let b = -u.wid / 2; b <= u.wid / 2; b += .7) mark(u.x + s * a + cs * b, u.z + cs * a - s * b); };
+      for (const k of Town.cars) if (k !== self && !k.hid && Math.abs(k.y - y0) < 8 && k.x > x0 - 20 && k.x < x1 + 20 && k.z > z0 - 20 && k.z < z1 + 20) for (const u of k.units) box(u);
       // a person or an animal, and the strip ahead of where it goes (or faces, standing): the way round passes behind it, never in front
-      for (const e of Nav.bodies) { const q = e.o; if (e.car || q.hide || Math.abs(q.y - y0) > 6) continue;
+      // (a thing is its body, a box like a vehicle: it does not walk off the way it faces. The strip before a post box lay across a taxi that
+      // stood beside it, and the driver found no way out of the open square)
+      for (const e of Nav.bodies) { const q = e.o; if (e.car || q.hide || Math.abs(q.y - y0) > 6) continue; if (e.th && q.len && q.wid) { box(q); continue; }
         for (let a = -1.5; a <= 1.5; a += 1) for (let b = -1.5; b <= 1.5; b += 1) mark(q.x + a, q.z + b);
         const sp = Math.hypot(q.vx || 0, q.vz || 0), hx = sp > .3 ? q.vx / sp : q.yaw != null ? Math.sin(q.yaw) : 0, hz = sp > .3 ? q.vz / sp : q.yaw != null ? Math.cos(q.yaw) : 0;
         if (hx || hz) for (let d = 1; d <= PLAN_AHEAD; d += .7) for (const b of [-1, 0, 1]) mark(q.x + hx * d - hz * b, q.z + hz * d + hx * b); }

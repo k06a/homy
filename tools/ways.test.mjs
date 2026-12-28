@@ -166,7 +166,7 @@ if (part('ring')) {
   for (const cls of [2, 3, 4]) {
     const C = RC[cls], l = C.md ? C.md + 1.4 + (C.w - 4 - C.md) / C.ln * (C.ln - .5) : C.w * .5, rr = C.w + 18, isl = { x: 0, z: 0, ri: rr - 8, rr, y: 0 }, seg = [];
     for (let x = -480; x <= 480; x += 16) seg.push([x, 0, l]);
-    const A = X.Navi.isle([isl], seg), B = X.Navi.lane(A), R = isl.ri + 4.5; let n = 0, worst = 0;
+    const A = X.Navi.isle([isl], seg), B = X.Navi.lane(A), R = isl.rr; let n = 0, worst = 0;
     for (let i = 1; i < A.length - 1; i++) if (Math.abs(Math.hypot(A[i][0], A[i][1]) - R) < .01) { n++; worst = Math.max(worst, Math.abs(Math.hypot(B[i][0], B[i][1]) - rr)); }
     n > 4 && worst <= RC[6].w - HW ? ok(`a class ${cls} road through a roundabout: the ${n} points of the arc within ${worst.toFixed(1)} cells of the middle of the ring`) : fail(`a class ${cls} road through a roundabout: the arc of the way is ${worst.toFixed(1)} cells off the middle of the ring road (half its width is ${RC[6].w}), ${n} points`);
   }
@@ -315,7 +315,7 @@ if (part('stop')) {
     for (const a of from) { const [l, raw] = way(w, a, p); if (l.L < 60) continue; const hop = raw[raw.length - 1][2] == null, s = Taxi.stop(l, raw, p[0], p[1]), e = s.pts[s.pts.length - 1]; R.n++;
       if (bend(Navi.line(l.pts.slice(0, hop ? -1 : l.pts.length)), TAXI.tail) > TAXI.bend) R.was++;   // (the road part of the navigator's own line)
       if (hop && s.L > l.L - .01 && l.L - l.cum[l.cum.length - 2] > 1) { R.hop++; R.at = R.at || p; }   // the walk is driven
-      if (bend(s, TAXI.tail) > TAXI.bend + .2) { R.back++; R.at = R.at || p; }
+      if (bend(s, TAXI.tail) > 1.1) { R.back++; R.at = R.at || p; }
       if (Math.hypot(e[0] - p[0], e[1] - p[1]) > 60) { R.far++; R.at = R.at || p; } }
     return R; };
   // the lane line of a way never runs back on itself: a corner of a street tighter than its lane is far from the middle (a rounded
@@ -341,6 +341,8 @@ if (part('stop')) {
     const E = G2.E.filter(e => e.cc !== Infinity && e.len > 30), from = [0, 1, 2, 3].map(k => [s.x + Math.cos(k * Math.PI / 2 + .4) * (s.R + 150), s.z + Math.sin(k * Math.PI / 2 + .4) * (s.R + 150)]);
     for (let k = 0; k < 16 && E.length; k++) { const e = E[(k * 7919) % E.length], A = G2.N[e.a], B = G2.N[e.b], t = .2 + .6 * ((k * 37) % 10) / 10, dx = (B.x - A.x) / e.len, dz = (B.z - A.z) / e.len, o = (k % 2 ? 1 : -1) * (2 + k % 5);
       const R = look(w, [A.x + (B.x - A.x) * t + dz * o, A.z + (B.z - A.z) * t - dx * o], from); pn++; n += R.n; was += R.was; hop += R.hop; back += R.back; far += R.far; at = at || (R.at && [s.name, ...R.at.map(Math.round)]); } }
+  // the middle of a town whose avenue ends at the rim of its square, a car's length off the ring street (seed 777, Fox Hollow): along the ring
+  { const w = mk(777, { site: ['town'] }), R = look(w, [-2291, 2281], [[-2071, 3578], [-900, 1500], [-3500, 2300]]); R.n === 3 && !R.back && !R.far && !R.hop ? ok('a place on a square: the taxi stops along the street round it') : fail(`a place on a square: ${R.back} of ${R.n} ways end across the street, ${R.far} far off`); }
   if (hop || back || far) fail(`${hop} of ${n} ways of a taxi to ${pn} persons by the kerbs of ${towns.length} towns end on the walk to the person, ${back} double back within their last ${TAXI.tail} cells, ${far} end more than 60 cells from the person (first: ${at})`);
   else ok(`${n} ways of a taxi to ${pn} persons by the kerbs of ${towns.length} towns end on the road, without a bend back at the end and within 60 cells of the person (the navigator's own ways doubled back at the end in ${was} of them)`);
   Navi.full = full;

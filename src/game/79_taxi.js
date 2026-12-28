@@ -14,7 +14,7 @@
 // it changes ('way'), the stage ('ph') and an 'at' only when its real car parts from the rule (Lock.reckon); the others draw a car of the same
 // seed on the rider (Taxi.view, Taxi.follow). With somebody inside, the car is that player's vehicle, which Net already shows (Net.rideNow):
 // the rider is drawn on the way there, while waiting and driving away.
-const TAXI = { rr: 5, far2: [1.5, 2, 3, 5, 1e9], avg: 58, push: 5, V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24, pass: 60, walk: 16, tail: 24, bend: 1.9 };
+const TAXI = { rr: 5, far2: [1.5, 2, 3, 5, 1e9], avg: 58, push: 5, V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24, pass: 60, tail: 24, bend: .9 };   // (tail, bend: Taxi.stop)
 // the side shifts tried to go round something in the lane, smallest first: lanes are about 4 m (20 cells), so up to a whole lane over
 const TAXI_DRV = { thr: .7 }, TAXI_OWN = { thr: .7, cars: false };   // how the taxi driver works the pedals (Pilot.pedals): a little brisker than the traffic
 const TAXI_OFF = [4, -4, 7, -7, 10, -10, 14, -14, 20, -20];   // (cells to the left: round a thing through the other lane first, the kerb side second: one side of the road, 74_town_round.js)
@@ -92,15 +92,20 @@ const Taxi = {
       const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1, f = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / L2, 0, 1), d = Math.hypot(a[0] + dx * f - x, a[1] + dz * f - z);
       if (d < bd - .01 || d < bd + 2 && i > bi) { bd = d; bi = i; bf = f; }
     }
-    // a way that doubles back on its last cells (the lanes of two short pieces of street by the person, two streets that meet at a sharp
-    // angle: more than TAXI.bend within TAXI.tail cells, a bend no car takes in one go; it ran on past it and stood before a kerb or the
-    // water for good) ends where that bend begins, when the person is within a few steps of there (TAXI.walk more than the nearest)
+    // where a way turns off on its last cells it ends before that turn (more than TAXI.bend within TAXI.tail cells): the person walks a few
+    // steps more, TAXI.tail at most. One that doubles back there (the lanes of two short pieces of street, two streets that meet at a sharp
+    // angle) is a bend no car takes in one go: it ran on past it and stood before a kerb or the water for good. One that turns into the end
+    // of a side street shorter than the car leaves it standing across the street, its nose in whatever is there (the trees of a square),
+    // with no way on
     // (the direction of the line is taken over steps of 3 cells: its rounded corners are made of pieces far shorter than a cell)
     if (bi >= 0) {
-      const sE = l.cum[bi] + (l.cum[bi + 1] - l.cum[bi]) * bf, s0 = Math.max(0, sE - TAXI.tail), at = s => Navi.at(l, s), hd = s => { const a = at(s), b = at(Math.min(sE, s + 3)); return Math.atan2(b.x - a.x, b.z - a.z); };
-      if (sE - s0 > 6) { const h0 = hd(s0); let sk = -1, mx = 0;
+      let sE = l.cum[bi] + (l.cum[bi + 1] - l.cum[bi]) * bf, cut = false; const at = s => Navi.at(l, s), hd = s => { const a = at(s), b = at(Math.min(sE, s + 3)); return Math.atan2(b.x - a.x, b.z - a.z); };
+      for (let k = 0; k < 4; k++) {   // (what is left may end in a turn again)
+        const s0 = Math.max(0, sE - TAXI.tail); if (sE - s0 <= 6) break; const h0 = hd(s0); let sk = -1, mx = 0;
         for (let q = s0 + 3; q < sE - 1; q += 3) { const dv = Math.abs(_wrap(hd(q) - h0)); if (dv > .35 && sk < 0) sk = q; mx = Math.max(mx, dv); }
-        if (mx > TAXI.bend && sk > 0) { const a = at(sk); if (Math.hypot(a.x - x, a.z - z) <= bd + TAXI.walk) return Navi.line([...P.slice(0, a.i + 1), [a.x, a.z]]); } }
+        if (mx <= TAXI.bend || sk <= 0) break; sE = sk; cut = true;
+      }
+      if (cut) { const a = at(sE); return Navi.line([...P.slice(0, a.i + 1), [a.x, a.z]]); }
     }
     // on the street: never into the yards and the houses (the person walks the rest)
     if (bi >= 0) { const a = P[bi], b = P[bi + 1]; return Navi.line([...P.slice(0, bi + 1), [a[0] + (b[0] - a[0]) * bf, a[1] + (b[1] - a[1]) * bf]]); }

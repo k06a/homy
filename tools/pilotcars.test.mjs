@@ -10,6 +10,7 @@
 //    the streets does it itself (Town.shoo), and nobody who is not going anywhere does;
 //  - a manoeuvre that gets no further, against a rail or for somebody who stands there for good, is given up;
 //    and so is one whose car has slid off the way of the move, though it rolls;
+//  - a driver that lets another vehicle go first is not stuck (Pilot.waits), unless that one does not get on for good;
 //  - a vehicle that pushes at a corner and shakes there stands, whatever its speed says (Pilot.still);
 //  - one that is through before I can get there, and one that only comes after my tail has left: free (a gap is taken).
 import fs from 'node:fs';
@@ -113,4 +114,19 @@ for (const k of ['car', 'bus']) for (const ko of ['car', 'bus', 'tractor']) for 
   ok(t > 9.9, 'pushing at a corner, shaking by a third of a cell: it stands (' + t + ' of 10 s)');
   for (let i = 0; i < 30; i++) t = Pilot.still(me, 1 / 30, 0); ok(t < 10.1, 'not asked to go: the time does not count');
   let top = 0; for (let i = 0; i < 300; i++) { me.z += .1; top = Math.max(top, i > 20 ? Pilot.still(me, 1 / 30, 1) : 0); } ok(top < .7, 'at a walk it makes its way: ' + top); }
+// ---- one that lets another go first is held by nothing (Pilot.waits) ----
+{ const me = car(N, 100, 0), W = way(-60, 140, H), q = car(W, 0, 6); let t = 0; me.cwt = q; const go = (s, v) => { for (let i = 0; i < s * 30; i++) { q.x += v / 30; t = Pilot.still(me, 1 / 30, 1); } return t; };
+  ok(go(12, 6) < .1, 'a queue goes by for 12 s: it waits, it is not stuck: ' + t); ok(go(2, 0) < .1, 'the one it lets go stops for 2 s: it waits on: ' + t);
+  ok(go(6, 0) > 3, 'it does not go any more: a thing in the way: ' + t); const t0 = t; ok(go(1, 6) - t0 < .1, 'it goes on: waited for again');
+  for (let i = 0; i < 300; i++) { q.x += .5 * Math.sin(i); t = Pilot.still(me, 1 / 30, 1); } ok(t > t0 + 1.5, 'it shakes on the spot: a thing in the way: ' + t);
+  // standing ones that come in and out of sight, now one, now another: one count for them all (a caravan at the kerb held the taxi for 30 s)
+  { const a = car(N, 100, 0), Q = [car(W, 0, 0), car(W, 20, 0)]; let t = 0; for (let i = 0; i < 240; i++) { a.cwt = i % 10 ? Q[(i / 40 | 0) % 2] : null; t = Pilot.still(a, 1 / 30, 1); } ok(t > 4.5, 'two that stand, in and out of sight for 8 s: things in the way: ' + t);
+    t = 0; a.stl = 0; a.wt1 = null; for (let i = 0; i < 240; i++) { a.cwt = Q[(i / 40 | 0) % 2]; a.cwt.x += .2; t = Pilot.still(a, 1 / 30, 1); } ok(t < .1, 'two that go by in turn for 8 s: it waits: ' + t); }
+  // a manoeuvre waits for one that drives through it, not for one that shakes on the spot at 8 cells a second
+  { const a = car(way(0, 0, 0), 0, 0), R = way(0, 0, 0), M = { v: 4, i: 0, moves: [{ dir: 1, R, W: R }] }, c0 = Pilot.cars, l0 = Pilot.life, n0 = Pilot.near, d0 = Pilot.drive, s0 = Pilot.speed, q = car(W, 0, 8); let asked = 0;
+    Pilot.cars = c => { c.cwt = q; return 0; }; Pilot.life = () => 1e9; Pilot.near = () => false; Pilot.drive = (c, w, s, vt) => { asked = vt; return s; };
+    for (let i = 0; i < 60; i++) { q.x += .25; Pilot.man(a, M, 1 / 30); } ok(asked === 0, 'one drives through the manoeuvre: it waits');
+    for (let i = 0; i < 150; i++) { q.x += i % 2 ? .3 : -.3; Pilot.man(a, M, 1 / 30); } ok(asked > 1, 'one shakes on the spot: the manoeuvre goes on (' + asked + ')');
+    Object.assign(Pilot, { cars: c0, life: l0, near: n0, drive: d0, speed: s0 }); }
+  me.cwt = null; me.stl = 0; for (let i = 0; i < 60; i++) t = Pilot.still(me, 1 / 30, 1); ok(t > 1.9, 'nobody to wait for: held by something: ' + t); }
 console.log(bad ? `FAIL (${bad} of ${n})` : `ok: pilotcars, ${n} checks, ${met} crossings`); process.exit(bad ? 1 : 0);
