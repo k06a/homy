@@ -8,7 +8,8 @@ export default {
   shots: [
     { name: 'look-turn', note: 1, title: '👆 The camera turned by hand', steps: HELD(`if (G.Cine.turn(0, 0)) Object.assign(G.Cine.hold, { az: 2.5, el: .3, r: 34 })`, 4) },
     { name: 'look-near', note: 1, title: '👆 Nearer', steps: HELD(`if (G.Cine.turn(0, 0)) Object.assign(G.Cine.hold, { az: -1.2, el: .12, r: 20 })`, 4) },
-    { name: 'look-head', note: 2, title: '🥽 Over the roof', steps: HELD(`G.VR.mode = 'film'; W.p.yaw = G.Taxi.car.yaw + .25; W.p.pitch = -.08`, 4) },
     { name: 'look-tour', note: 3, title: '🚗 The ride everybody is in', steps: ride('chase', 6, 700) },
+    // (last: it leaves the camera on the head)
+    { name: 'look-head', note: 2, title: '🥽 Over the roof', steps: HELD(`G.VR.mode = 'film'; W.p.yaw = G.Taxi.car.yaw + .25; W.p.pitch = -.08`, 4) },
   ],
 };
