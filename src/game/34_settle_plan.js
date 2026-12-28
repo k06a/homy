@@ -567,12 +567,12 @@ yield 'footpaths';
       if (V) { yield* Vill.lots(V, { ox, oz, lot, m, S, YARD, PATH }); yield* civics(); } else {
       segs.sort((a, b) => Math.hypot((a[0] + a[2]) / 2 - c, (a[1] + a[3]) / 2 - c) - Math.hypot((b[0] + b[2]) / 2 - c, (b[1] + b[3]) / 2 - c));
       for (const [ax, az, bx, bz, w, sw, len] of segs) { const ux = (bx - ax) / len, uz = (bz - az) / len; for (let t = len < 10 ? len / 2 : 4; t < len; t += 9) for (const sd of [1, -1]) { const o = w + sw + 16; lot(Math.round(ax + ux * t - uz * o * sd), Math.round(az + uz * t + ux * o * sd)); } yield 'street lots'; }
-      const FD = WV ? yield* Weave.frontG(m, S, [ROAD, LINE, WALK, PLAZA]) : null;
+      const FD = WV ? yield* Weave.frontG(m, S, [ROAD, LINE, WALK, PLAZA]) : null, DEEP = kind === 2 && L.T.gw >= WV_DEEP_GW ? WV_DEEP : WV_FRONT;
       yield 'fronts';
       for (let ri = 0; ri < rings.length; ri++) {
         const a = rings[ri]; if (!a) continue;
         for (let i = 0; i < a.length; i += 2) {
-          if (FD && FD[a[i + 1] * S + a[i]] > WV_FRONT) continue;
+          if (FD && FD[a[i + 1] * S + a[i]] > DEEP) continue;
           lot(a[i] + rnd.int(-2, 2), a[i + 1] + rnd.int(-2, 2));
         }
         yield 'ring lots';

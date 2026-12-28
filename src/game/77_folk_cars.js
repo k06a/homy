@@ -103,6 +103,9 @@ Object.assign(Folk, {
     L.sort((a, b) => b[0] - a[0] || a[1].i - b[1].i || a[2].i - b[2].i);
     // a car: the stall by the home (the nearest car park that is not a shop's and has room: the business quarter and the centre keep half
     // for those who come), its driver, and a stall at work where the car park there has room
+    // (a small town where no home has such a car park in reach, only those of the shops: by night the customers are at home, so its
+    // residents keep their cars in half of the stalls there, shared parking as towns have it; else nobody in it had a car)
+    let shared = false;
     const give = function* (hh, drv, far) {
       // (the drive of the household's own plot first: nobody else parks there, and no walk from a car park)
       // (the first car of a household with two or more small children has three rows of seats: they all fit when one of the family takes them)
@@ -112,7 +115,7 @@ Object.assign(Folk, {
       // and any of them only when the walk from it to the door is what the plan counts for it, Folk.walkOk)
       const C = [], hx = hh.home.x, hz = hh.home.z;
       if (!own1) for (const lot of LOTS) {
-        if (!lot.ok || lot.ave || lot.shop || lot.home) continue; const cap = lot.row || lot.kerb ? lot.nUse : P.zones[lot.zn].role === 'res' ? lot.nUse - 1 : lot.nUse >> 1; if (lot.nOwn >= cap) continue;
+        if (!lot.ok || lot.ave || lot.shop && !shared || lot.home) continue; const cap = lot.shop ? lot.nUse >> 1 : lot.row || lot.kerb ? lot.nUse : P.zones[lot.zn].role === 'res' ? lot.nUse - 1 : lot.nUse >> 1; if (lot.nOwn >= cap) continue;
         let d = Math.hypot(lot.x - hx, lot.z - hz); if (lot.row) { if (d > GAR_WALK) continue; d -= GAR_WANT; } if (d < 220) C.push([d, lot]);
       }
       const st = own1 ? free(own1, hx, hz, kind) : yield* this.nearLotG(P, C, hh.pl, lot => free(lot, hx, hz, kind)); if (!st) return; const best = st.lot;
@@ -123,6 +126,7 @@ Object.assign(Folk, {
       const q = yield* this.nearLotG(P, C2, this.shopPl(J.sh), lot => free(lot, J.sh.x, J.sh.z)); if (q) { q.job = drv; q.lot.nJob++; J.st = q; }
     }.bind(this);
     for (const [, hh, drv, far] of L) { yield* give(hh, drv, far); yield 'cars'; }   // (a walk a step: the way from a stall to its door is a search)
+    if (!HH.some(hh => hh.car)) { shared = true; for (const [, hh, drv, far] of L) { yield* give(hh, drv, far); yield 'cars'; } }
     for (const lot of LOTS) lot.pool = lot.ok && !lot.ave && !lot.home && !lot.row ? lot.stalls.filter(q => !q.vis && !q.own && !q.job) : [];
     P.pools = LOTS.filter(l => l.pool.length); P.own = own; P.poolD = null; P.pm = null;
   },

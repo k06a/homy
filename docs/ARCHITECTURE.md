@@ -2646,7 +2646,9 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
   - *in the car together* (`Folk.rides`, `src/game/77_folk_cars.js`): Anton (2026-12-03): one or two cars a family, and to the shops
     by car in pairs too. A car is a record of the household with its driver (`hh.cars`, `ag.car`); the cars of a town go to the
     longest ways to work first, from one list for first and second cars (`Folk.carPop`, `FOLK_CAR2`), and the first car of a
-    household with two or more small children has three rows of seats. **The driver decides, the others follow**: a leg the
+    household with two or more small children has three rows of seats. The stalls of a shop are the customers', except where no home
+    of a town has another car park in reach: then the residents have half of them (a town of 20 homes had no car at all; `urban`).
+    **The driver decides, the others follow**: a leg the
     driver does with others of the household (the visit carries `cg`, how many ride: the child taken to the nursery, the other
     one of the pair) is driven by the rule of every driven leg, when all of them have a seat (`FOLK_SEATS`: the least look of the
     class, for the plan counts with the class and the look is only drawn) and nobody has to leave more than `CAR_WITH` earlier
@@ -3051,6 +3053,9 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   `tools/venue.test.mjs` (the norms of the plan, at most 2 % of the venues that count). From gw 149 (`VP_END_GW`) a strip beside a wide
   stair hall, too narrow for a cubicle with a way past it, gives its far end from wall to wall to the toilet: what is short of width
   is divided along its length.
+  From gw 152 (`VP_LOW_GW`) a small shop whose whole back is the stair hall of the flats has its toilet and its closet on the 2.8 m of
+  floor before the hall, with 1.4 m in front of their doors: it had neither, and the denser cities have many such shops (15 of 583
+  venues against the norm, 7 before the cities grew).
 - **Nobody is put out of a vehicle; a full one lets nobody in.** Anton (2026-12-03): the game is as peaceful as it can be. Nobody dies;
   a driver or a passenger whose seat is asked for moves over to a free one, a vehicle with no free place cannot be got into, and on a
   scooter or a horse the former rider rides on as the second one. It is one law for whoever asks for a seat, the player, another
@@ -4345,6 +4350,10 @@ Design and migration: `docs/WORLDGEN.md`.
     104 buildings to 67. When one rank grows, the ranks above it are measured again. A larger size never costs a place: the sizes of a kind
     are tried from the largest down and the last one is the size of before (`CITY_LAND`, as `TOWN_LAND`); asked for the large size alone, two
     cities of 24 became a town and a village. Test: `tools/cityland.test.mjs`.
+  - *A larger place uses its land deeper* (`WV_DEEP_GW`, gw 152): a lot had to lie within `WV_FRONT` cells of a street, one row of houses to a
+    street, and two thirds of the land inside a city stayed empty: over all 69 cities of the test 1.43 times the buildings of a town. A city
+    builds to `WV_DEEP`, a second house behind the first with a footpath out, as in the blocks of any old city; 24 cities have 2908
+    buildings, 2611 before. Test: `tools/sizes.test.mjs`.
   - *What chooses a way does not measure it* (`RD_VIAL_GW`): a dirt track costs 1.3 times its length, so that the traffic takes a road
     where there is one; the limit of the way round was held against that price, and pairs of cities with a way of 1.4 times the straight
     line had no highway. The limit is held against the length: 23 of 24 pairs are joined (21 before).
@@ -4758,6 +4767,8 @@ Design and migration: `docs/WORLDGEN.md`.
     `WK_CAP.part` of `Mem.budget` (`Mem.share()`: a page that died for memory gets a smaller one with its smaller budget), and what
     the workers hold beyond their shares weighs on `Mem.over()` like anything of the page: the reach of the view is what fills a
     worker, and the quality is what takes the reach down (parts `bound`, `budget`).
+  - *What is too large for a kernel runs in JS.* The memory of a kernel has a limit (`MAX` of the lava kernel); a volcano wider than that
+    threw an error and had no flow at all. A caller asks the limit first and takes the JS twin beyond it. Test: `lava`, part 5.
   - *What serves nothing is let go at once.* The kernel of the lava flow (23 MB) lives while the lava moves: with the picture of the
     step wanted the page asks nothing, and once the flow has set (17 hours of every 24) the simulation goes on the thread that ran
     it (part `lava`; the page used to ask for the same picture twice a second and the worker kept the kernel for the answer). A

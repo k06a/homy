@@ -60,7 +60,9 @@
 // gw 151: every city is a large one (34_settle.js CITY_GW), and the way between two cities is a highway by its length (35_roads.js RD_VIAL_GW)
 // gw 152: what the larger cities brought to light: a tour keeps clear of the lanes of other harbours (38_port.js PORT_OWN_GW), a full airport is
 // looked through second by second (38_airslot.js AIR_FINE_GW), a door shut by a wall turns to any side (34_settle.js DOOR_SHUT_GW), a tunnel goes
-// on past the way over it (35_tunnel.js TN_COVER_GW), the drove way is bare along its middle (79_pen.js PEN_TROD_GW)
+// on past the way over it (35_tunnel.js TN_COVER_GW), the drove way is bare along its middle (79_pen.js PEN_TROD_GW), a town
+// lot slides along its street to the room there is (33_meet.js MEET_ROOM_GW), a city builds a second row of houses behind the first (34_weave.js
+// WV_DEEP_GW), a small shop under flats keeps its toilet and its closet (47_vplan.js VP_LOW_GW)
 const GENV = { gh: 14, gl: 13, gw: 152 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 12, gl: 12, gw: 122 };

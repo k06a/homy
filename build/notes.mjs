@@ -9,12 +9,14 @@ export const NOTES = {
       "🌋 У самых больших вулканов тоже течёт лава: раньше она у них не появлялась",
       "🚇 Тоннель шоссе уходит под дорогу над ним целиком: край верхней дороги больше не висит над выемкой",
       "🚪 Дверь, упёртая в стену или забор, теперь выходит на другую сторону дома",
+      "🏙️ Города в новых мирах застроены плотнее: за домами у улицы стоит второй ряд домов",
     ],
     en: [
       "🚢 In new worlds ships of neighbouring ports keep clear of one another, and busy airports have more flights",
       "🌋 The largest volcanoes have flowing lava too: it never came out of them before",
       "🚇 A highway tunnel goes all the way under the road above it: the edge of the upper road no longer hangs over the cutting",
       "🚪 A door that faced a wall or a fence now opens on another side of the house",
+      "🏙️ Cities in new worlds are built up more densely: a second row of houses stands behind the ones along the street",
     ],
   },
   772: {

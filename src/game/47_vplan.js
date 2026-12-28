@@ -22,6 +22,9 @@ const VP_TRADE = {
 // the critic: weight of a finding, whether it is an error (the test fails on it), and what it means
 const VP_COST = { lost: 20, way: 10, thru: 14, aisle: 8, stock: 6, wc: 6, guestwc: 8, kitchen: 8, seat: 3, share: 2 };
 const VP_ERR = { lost: 1, way: 1, thru: 1, aisle: 1, stock: 1, wc: 1, guestwc: 1, kitchen: 1 };
+// (GENV.gw) the floor left before a stair hall that takes the whole back of a small shop is 2.8 m deep: its toilet and its closet stand there
+// too, 1.4 m of floor in front of their doors. With less than 3.2 m of floor (VP_LOW was 16) the shop had neither
+const VP_LOW_GW = 152, VP_LOW = 14;
 const VP_END_GW = 149;   // (GENV.gw) the toilet at the far end of a narrow stockroom
 const Vplan = {
   COST: VP_COST, TRADE: VP_TRADE,
@@ -66,7 +69,7 @@ const Vplan = {
     // a hall along a side wall stands in the sales floor (its foot) and the back zone beside it
     const wide = H && H.u1 - H.u0 + 1 > .4 * (b - a + 1);
     if (wide && H.w0 - 1 < wb) wb = H.w0 - 1;
-    if (wb - 1 < FLOOR) { if (wide) { if (H.w0 - 1 < 8) return this.none(e, H, a, b, food, T.m); wb = H.w0 - 1; } else { db = e - FLOOR - 1; if (db < 7 && roomy && e - 13 >= 7) db = 7; wb = e - db; if (db < 7) return this.none(e, H, a, b, food, T.m); } }
+    if (wb - 1 < FLOOR) { if (wide) { if (H.w0 - 1 < 8) return this.none(e, H, a, b, food, T.m, K.gw); wb = H.w0 - 1; } else { db = e - FLOOR - 1; if (db < 7 && roomy && e - 13 >= 7) db = 7; wb = e - db; if (db < 7) return this.none(e, H, a, b, food, T.m, K.gw); } }
     const w0 = wb + 1, w1 = e;
     // the free runs of the back zone along u (the stair hall and the way to its door taken out)
     let runs = [[a, b]];
@@ -84,7 +87,7 @@ const Vplan = {
       const fr = this.lay({ ...K, e: H.w0 - 1, front: 1, H: { u0: H.ap.u0, u1: H.ap.u1, w0: 0, w1: H.w0 + 1, ap: H.ap } });
       if (fr && fr.wb) { fr.H = H; fr.hc = [H.ap.u0, H.ap.u1]; return fr; }
     }
-    if (!runs.length || W(runs[0]) < minMain) return this.none(e, H, a, b, food, T.m);
+    if (!runs.length || W(runs[0]) < minMain) return this.none(e, H, a, b, food, T.m, K.gw);
     const R0 = runs[0], cr = R0[1] === b && R0[0] !== a ? 1 : R0[0] === a && R0[1] !== b ? 0 : 0;   // a run at the right side wall: the counter goes right
     let lo = R0[0], hi = R0[1];
     const put = (t, u0, u1) => { rooms.push({ t, u0, w0, u1, w1 }); };
@@ -139,9 +142,9 @@ const Vplan = {
   },
   // small rooms in a back corner of the floor (6 cells deep inside): list [{ t, n — the width }] from the corner on; the far side from the
   // counter first, the other one if the stair hall stands there
-  cubicle(rooms, walls, E, a, b, cr, H, list) {
+  cubicle(rooms, walls, E, a, b, cr, H, list, low) {
     list = list || [{ t: 'gwc', n: 6 }];
-    let tot = list.reduce((s, q) => s + q.n + 1, 0); if (E < 16) return;
+    let tot = list.reduce((s, q) => s + q.n + 1, 0); if (E < (low || 16)) return;
     if (tot > b - a - 6) { list = list.slice(0, 1); tot = list[0].n + 1; if (tot > b - a - 6) return; }   // too narrow for all: the toilet alone
     for (const r of cr ? [0, 1] : [1, 0]) {
       const x0 = r ? b - tot + 1 : a, x1 = x0 + tot - 1, fw = E - 7;
@@ -157,11 +160,11 @@ const Vplan = {
     }
   },
   // no back zone fits (a unit too shallow or too narrow): the plan of the floor alone, the critic says what is missing
-  none(e, H, a, b, food, m) {
+  none(e, H, a, b, food, m, gw) {
     const wide = H && H.u1 - H.u0 + 1 > .4 * (b - a + 1), E = wide ? Math.max(1, H.w0 - 2) : e, rooms = [], walls = [];   // (a hall across nearly all the back leaves a lobby in front of it)
     // the toilet (and a shop's stock closet, about an eighth of the floor) in a corner of the floor
     const cl = clamp(Math.ceil(.12 * (b - a + 1) * E / 6), 8, 14);
-    this.cubicle(rooms, walls, E, a, b, 0, H, food ? null : m === 'staff' ? [{ t: 'wc', n: 6 }] : [{ t: 'wc', n: 6 }, { t: m, n: cl }]);
+    this.cubicle(rooms, walls, E, a, b, 0, H, food ? null : m === 'staff' ? [{ t: 'wc', n: 6 }] : [{ t: 'wc', n: 6 }, { t: m, n: cl }], gw >= VP_LOW_GW ? VP_LOW : 0);
     const cuts = H && !wide && H.w0 <= E ? [[H.u0 - 1, H.u1 + 1]] : wide ? [[H.ap.u0, H.ap.u1]] : [];
     if (rooms.length) cuts.push([Math.min(...rooms.map(r => r.u0)) - 1, Math.max(...rooms.map(r => r.u1)) + 1]);   // the cubicles: nothing along the back there, the counter stops short of them
     return { e: E, wb: null, rooms, walls, gaps: [], cuts, mg: null, cr: 0, food, H }; },
