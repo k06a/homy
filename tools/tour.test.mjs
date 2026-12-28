@@ -45,12 +45,12 @@ Tour.from(50); { const a = Tour.now(); if (Math.abs(a - 50) > 1) fail('a moment 
 }
 console.log(bad ? '' : 'ok   the clock, the pace and the hours'); if (process.env.PURE) { console.log(bad ? `tour: ${bad} failures` : 'tour: all ok'); process.exit(bad ? 1 : 0); }
 
-await import('./chrome.mjs'); const path = (await import('node:path')).default, { default: puppeteer } = await import('puppeteer-core'), { ROOT } = await import('./gen/load.mjs');
+await import('./chrome.mjs'); const { undrawn } = await import('./undrawn.mjs'), path = (await import('node:path')).default, { default: puppeteer } = await import('puppeteer-core'), { ROOT } = await import('./gen/load.mjs');
 const b = await puppeteer.launch({ executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0, args: ['--ignore-gpu-blocklist', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--allow-file-access-from-files', '--window-size=640,360'] }), sleep = ms => new Promise(r => setTimeout(r, ms));
 const url = 'file://' + (process.env.HTML || path.join(ROOT, 'index.html')) + '?drive', real = Date.now();
 // a page of its own window (a tab behind another one is not drawn), whose clock says `at` seconds of the week now
 async function open(at) {
-  const cx = await b.createBrowserContext(), p = await cx.newPage(); await p.setViewport({ width: 480, height: 270 }); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await p.evaluateOnNewDocument(o => { const n = Date.now.bind(Date); window.SHIFT = 0; Date.now = () => n() + o + window.SHIFT; }, at * 1000 - real);
+  const cx = await b.createBrowserContext(), p = await cx.newPage(); await p.setViewport({ width: 480, height: 270 }); p.errs = []; await undrawn(p); p.on('pageerror', e => p.errs.push(e.message)); await p.evaluateOnNewDocument(o => { const n = Date.now.bind(Date); window.SHIFT = 0; Date.now = () => n() + o + window.SHIFT; }, at * 1000 - real);
   await p.goto(url); p.up = () => p.waitForFunction(() => window.G && G.Film.up && G.Cine.shot && G.Taxi.car, { timeout: 900000, polling: 200 }); await p.up(); p.t1 = (Date.now() - real) / 1000; return p;
 }
 const look = p => p.evaluate(() => { const c = G.Taxi.car, T = G.Tour; return { t: T.now(), x: c.x, z: c.z, kind: c.units[0].type || c.kind || '', sd: G.Cruise.sd, legs: G.Cruise.legs, n: T.n, late: T.late, s: T.gone + G.Cruise.gone(c.lg), h: G.Life.h, T: G.Life.T, wx: G.Wx.mode, v: c.v }; });
@@ -64,13 +64,14 @@ const N0 = 95, T0 = TOUR.len * N0 + +(process.env.AT || 500), A = await open(T0)
   if (!r) console.log('     no way from the place of part 3'); else if (Math.hypot(r.one[0] - r.two[0], r.one[1] - r.two[1]) > .5 || Math.abs(r.a - r.b) > 4) fail(`worked out at one go and leg by leg: ${JSON.stringify(r)}`); else console.log(`ok   one way however it is worked out: ${r.one[2]} legs, ${r.a.toFixed(0)} and ${r.b.toFixed(0)} s`);
 }
 // ---- 4 ----
-// (the hour of a page is drawn to the hour of the programme a little every frame, Film.sky: a page drawn in software, one frame in a second or two, is minutes of the day behind)
-const B = await open(T0), fps = await B.evaluate(() => new Promise(r => { let n = 0; const t = performance.now(), f = () => { n++; performance.now() - t > 5000 ? r(n / (performance.now() - t) * 1000) : requestAnimationFrame(f); }; requestAnimationFrame(f); })), HOUR = fps < 10 ? .4 : .05;
+// (the hour of a page is drawn to the hour of the programme a little every frame, Film.sky: a page drawn in software, one frame in a second or two, is minutes of the day behind. And its driver is late, each page by its own seconds,
+// so there the places are compared less what the lateness of the two explains: they are still on one way, and neither is lost)
+const B = await open(T0), fps = await B.evaluate(() => new Promise(r => { let n = 0; const t = performance.now(), f = () => { n++; performance.now() - t > 5000 ? r(n / (performance.now() - t) * 1000) : requestAnimationFrame(f); }; requestAnimationFrame(f); })), SLOW = fps < 30, HOUR = SLOW ? .4 : .05;
 console.log(`     ${fps.toFixed(1)} frames a second`);
 const same = async (what, gap) => {
   await Promise.all([A.up(), B.up()]);   // (a page that is being seated anew has no car: drawn in software it falls behind and is)
-  const [a, c] = await Promise.all([look(A), look(B)]), d = Math.max(0, Math.hypot(a.x - c.x, a.z - c.z) - Math.abs(a.t - c.t) * 74); console.log(`     ${what}: ${d.toFixed(0)} cells apart (asked ${(a.t - c.t).toFixed(1)} s apart), late ${a.late.toFixed(0)} and ${c.late.toFixed(0)}, ${a.h.toFixed(2)} and ${c.h.toFixed(2)} h, weather ${a.wx} and ${c.wx}, legs ${a.legs} and ${c.legs}`);
-  if (a.sd !== c.sd || a.n !== c.n || a.kind !== c.kind) fail(`${what}: not the same ride`); if (d > gap) fail(`${what}: ${d.toFixed(0)} cells apart`); if (Math.abs(a.h - c.h) > HOUR || Math.abs(a.T - c.T) > .1) fail(`${what}: another hour`); if (a.wx !== c.wx) fail(`${what}: another weather`); return a;
+  const [a, c] = await Promise.all([look(A), look(B)]), d = Math.max(0, Math.hypot(a.x - c.x, a.z - c.z) - (Math.abs(a.t - c.t) + (SLOW ? Math.abs(a.late - c.late) : 0)) * 74); console.log(`     ${what}: ${d.toFixed(0)} cells apart (asked ${(a.t - c.t).toFixed(1)} s apart), late ${a.late.toFixed(0)} and ${c.late.toFixed(0)}, ${a.h.toFixed(2)} and ${c.h.toFixed(2)} h, weather ${a.wx} and ${c.wx}, legs ${a.legs} and ${c.legs}`);
+  if (a.sd !== c.sd || a.n !== c.n || a.kind !== c.kind) fail(`${what}: not the same ride`); if (SLOW && Math.max(Math.abs(a.late), Math.abs(c.late)) > TOUR.lost * 1.5) fail(`${what}: lost, ${a.late.toFixed(0)} and ${c.late.toFixed(0)} s late`); if (d > gap) fail(`${what}: ${d.toFixed(0)} cells apart`); if (Math.abs(a.h - c.h) > HOUR || Math.abs(a.T - c.T) > .1) fail(`${what}: another hour`); if (a.wx !== c.wx) fail(`${what}: another weather`); return a;
 };
 console.log(`     the first page was in the ride after ${A.t1.toFixed(0)} s, the second opened then`); await sleep(5000); await same('just opened', 400); await sleep(+(process.env.SEC || 40) * 1000); await same('later', 300);
 // ---- 5 ----
