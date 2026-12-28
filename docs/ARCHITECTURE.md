@@ -216,12 +216,12 @@ A push to a PR starts no tests: the branch is not what lands, and a run per push
 and release screenshots waited an hour behind them on 2026-12-02). To check a branch on CI, start the tests by hand, only the ones you
 name, each on a runner of its own:
 `gh api -X POST repos/k06a/homy/actions/workflows/tests.yml/dispatches -f ref=<branch> -f "inputs[tests]=taxi boom"` (no `tests`: all).
-The perf comparison against main (`perf.yml`) still runs on every PR that changes the game. Nothing runs by the clock: the whole run of main, the perf history of main and the critics over random worlds start by hand
-(Actions → Run workflow), when somebody will read the result. A nightly run of a red main spent nine machine-hours a night to repeat
-a known answer and sent a mail for each; `tools/noclock.test.mjs` holds the rule (no `schedule` in `tests.yml`, `perf.yml`, `critics.yml`).
-**No push starts the tests either**, not even one to main: `tests.yml` and `critics.yml` have `workflow_dispatch` alone (same test). The
-whole set runs locally before a landing (`node tools/test.mjs`, in parts side by side): a run after the landing comes too late to stop
-anything, and each red one is a mail. Pages and the release start by a push as before.
+**The tests, the critics and the perf comparison start by hand alone** (Actions → Run workflow), when somebody will read the result:
+`tests.yml`, `critics.yml` and `perf.yml` have `workflow_dispatch` and no schedule, no push and no pull request
+(`tools/noclock.test.mjs`). The whole set runs locally before a landing (`node tools/test.mjs`, in parts side by side), and so does the
+perf comparison of a change that may cost frames (`node tools/perf.mjs <main.html> <new.html>`; on a runner: `perf.yml` with the number of
+the PR in `pr`). A run after the landing comes too late to stop anything, a nightly run of a red main spent nine machine-hours to repeat
+a known answer, and each red one is a mail. Pages and the release start by a push as before.
 
 GitHub's own merge queue is not offered for a repository of a personal account, which is why this one is ours. The hard lock, if
 wanted, is a ruleset on `main` that lets only the workflow push.
@@ -3377,7 +3377,7 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   Test: `tools/perf.test.mjs` (the main systems have clocks, own time adds up, spikes are caught).
 - **A performance claim is an A/B by turns on one machine.** Runs differ by up to 30% and machines by more, so a build is never compared
   with a stored number: `node tools/perf.mjs base.html head.html` runs both by turns and a change counts only past the spread of the
-  turns and an absolute floor (`tools/perf.lib.mjs` `METRICS`). Every PR gets that comparison against main (`.github/workflows/perf.yml`,
+  turns and an absolute floor (`tools/perf.lib.mjs` `METRICS`). A PR gets that comparison against main when asked for it (`.github/workflows/perf.yml` by hand,
   the perf ratchet); a gating regression fails the check. Test: `tools/perf.test.mjs` (noise, floors, gates).
 - **What goes during a frame is destroyed after the frame is sent.** WebGPU records a frame and sends it as a whole. The index buffer of
   the quads grew between the shadows and the scene, the old one was destroyed at once, and the card refused the whole frame ("used in
