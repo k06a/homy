@@ -1762,6 +1762,10 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
   (`DRIVE_STEP`) are no way from one to the other; the one got to later is a wall for this car. And a manoeuvre whose car has slid off
   the way of its move is given up there (`MAN_NO.off`), rolling or not. Test: `tools/planlevel.test.mjs` (rails, a bare edge, under the
   deck, a ramp), `pilotcars`, `tools/rdend.test.mjs` (a small car and a large one behind it).
+- **A thing takes the room of its body, a walker the way ahead of it too.** The planner keeps the strip before a person free, for they
+  are about to walk there. A post box or a cart of a feast is among the bodies of the street as well, and faces somewhere: ten cells of
+  open square before a post box were closed, across a taxi that stood beside it. What stands about (`e.th` of `Nav.bodies`) is a box, its
+  own length and width, as a vehicle is. Test: `tools/planlevel.test.mjs` (5).
 - **A driver's thinking is counted, not timed, and makes no litter.** A manoeuvre search (`Plan.gen`: hybrid A\* with the
   Reeds–Shepp words, 73_plan.js, 73_rs.js) took a third of the frame of a town with a taxi and made half of its garbage. Two causes,
   now rules. A search that runs in slices keeps its loop in a function of its own and the generator only hands out the slices: a
@@ -1847,6 +1851,10 @@ one geometry of lanes, junctions, stops, doors and wheels to keep right; a secon
   it and every way of a car ended in a hook a lane wide. The way of a taxi to a person ends on the road (`Taxi.stop`): the piece from
   the road to the person is the walk and is never driven. Test: `tools/ways.test.mjs`, part `stop` (the ways to persons by the kerbs
   of whole towns; the old rule put back shows the hook).
+- **A car stops along its street, never across it.** The way of a taxi ends before a turn on its last cells (`TAXI.tail`, `TAXI.bend`), also
+  where that turn is no more than a right angle: the end of a side street shorter than the car is no place to stand. One way in three to
+  a person by a kerb ended so, across the lanes, the nose between the trees of a square, and the ride on from there never began. The
+  person walks `TAXI.tail` cells more at most. Test: `tools/ways.test.mjs`, part `stop`.
 - **A point of a lane is its lane's width from the whole way.** Moving every point of a way to its right gives the lane only where
   the way turns wider than the lane is far from its middle. On the inside of a tighter corner (a street corner 3 cells in radius, the
   lane 7 cells out) the moved points pass each other and stand nearer to the other arm of the corner than the lane is wide: they are
