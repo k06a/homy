@@ -48,6 +48,7 @@ const BALC = { rail: 6, deep: 8, min: 6, door: 10, dw: 4, wide: 11, narrow: 9 };
 // pavement (2.4 m). The guard is BALC.rail high like every guard.
 const ESCAPE_GW = 133, ESCAPE = { lane: 3, land: 3, lo: 3, hi: 6, fh: 13, dw: 3, clear: 12 };
 const DETAIL_PIPE = 60;   // cells of eaves one downpipe drains (12 m)
+const DETAIL_JOIN = 12;   // how many of the last pieces of a finish a new piece may be joined to (Detail.plan)
 const Detail = {
   on() { return true; },
   // how far out of the bounds of its building a finish may reach (a fire escape in the yard behind it): the columns that far draw it
@@ -75,12 +76,29 @@ const Detail = {
     if (b.dt) return b.dt;
     const R = DETAIL_ST[s.style] || DETAIL_ST.euro, D = this.ids(P), out = [], m = P.m, S = P.S;
     const box = (x0, y0, z0, x1, y1, z1, id) => { out.push(Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), id); };
+    // The guards and gratings of balconies and fire escapes are laid cell by cell (their laws ask the site about every cell). Such a
+    // piece is joined to one of the last few pieces when the two make one box of the same block and nothing laid between them
+    // touches it: the boxes are painted in their order, so the blocks drawn stay the same (a rail of twenty cells is one box)
+    const join = (x0, y0, z0, x1, y1, z1, id) => {
+      if (x0 > x1) { const t = x0; x0 = x1; x1 = t; } if (z0 > z1) { const t = z0; z0 = z1; z1 = t; }
+      for (let i = out.length - 7, n = 0; i >= 0 && n < DETAIL_JOIN; i -= 7, n++) {
+        const X0 = out[i], Y0 = out[i + 1], Z0 = out[i + 2], X1 = out[i + 3], Y1 = out[i + 4], Z1 = out[i + 5];
+        if (out[i + 6] === id) {
+          const sx = X0 === x0 && X1 === x1, sy = Y0 === y0 && Y1 === y1, sz = Z0 === z0 && Z1 === z1;
+          if (sy && sz && x0 <= X1 + 1 && x1 >= X0 - 1) { out[i] = Math.min(X0, x0); out[i + 3] = Math.max(X1, x1); return; }
+          if (sx && sz && y0 <= Y1 + 1 && y1 >= Y0 - 1) { out[i + 1] = Math.min(Y0, y0); out[i + 4] = Math.max(Y1, y1); return; }
+          if (sx && sy && z0 <= Z1 + 1 && z1 >= Z0 - 1) { out[i + 2] = Math.min(Z0, z0); out[i + 5] = Math.max(Z1, z1); return; }
+        }
+        if (x0 <= X1 && x1 >= X0 && y0 <= Y1 && y1 >= Y0 && z0 <= Z1 && z1 >= Z0) break;   // it lies over that piece: it stays after it
+      }
+      out.push(x0, y0, z0, x1, y1, z1, id);
+    };
     const mask = (x, z) => { const lx = x - P.ox, lz = z - P.oz; return lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : m[lz * S + lx]; };
     // a course one cell thick from a to e at height y, left out where another mass stands in it (a taller wing, the house next door)
     const run = (v, a, e, y, id) => { const dx = Math.sign(e[0] - a[0]), dz = Math.sign(e[1] - a[1]), n = Math.abs(e[0] - a[0]) + Math.abs(e[1] - a[1]); let f = -1;
       for (let i = 0; i <= n + 1; i++) { const x = a[0] + dx * i, z = a[1] + dz * i, free = i <= n && !this.hit(P, x, z, y, y, v); if (free && f < 0) f = i; else if (!free && f >= 0) { box(a[0] + dx * f, y, a[1] + dz * f, a[0] + dx * (i - 1), y, a[1] + dz * (i - 1), id); f = -1; } } };
     // the balconies first, so that no pipe comes down through a deck
-    const decks = this.balcs(P, s, b, R, D, box);
+    const decks = this.balcs(P, s, b, R, D, join);
     for (const v of b.vols) {
       if (v.lo || v.rt === 'dome' || (v.F && v.F.pr) || v.h < v.fh - 1 || v.gt) continue;
       const r = this.roof(v), len = sd => sd & 1 ? r.lz : r.lx, h = n => hash2(v.seed | 0, n, 911);
