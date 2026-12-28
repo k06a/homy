@@ -17,6 +17,9 @@
 // the trees stand further back from the fence, so their crowns do not reach it, and the way is trodden bare. A pasture is taken only
 // where the way to it can be walked: no water, road, rock, field or step of the land across it; no pen stands on a field of the farms.
 const PEN_WAY = 4;
+// The flock walks the middle of its way whatever the edges do (PEN_TROD_GW): where the strip winds in to its narrowest, the middle PEN_TROD
+// cells to either side are bare all the same (they were half grown over for 20 cells on end: a way that nobody seemed to walk).
+const PEN_TROD_GW = 152, PEN_TROD = 1;
 const PEN_G = 288;   // the grid of the generator: at most one pen per cell
 // the kinds: sp — the species, n — how many, W × D — the fence (cells, W along the gate side), pas — goes out to a pasture with a shepherd
 // and a dog, mud — the floor is mud, sh — the shelter [width, depth], feed — the feeding hours
@@ -139,13 +142,14 @@ const Pen = {
     // up to the height of a man nothing wild grows on it (no tuft, flower or low branch across the whole width of the way)
     // (the keeps are set after the pen is drawn: Land.gen drops what a wild thing writes under a keep, and a pen is drawn as one)
     const keep = PEN_MAN.hh + 1, late = [], kp1 = kp ? (x, z, y) => late.push(x, z, y) : null;
+    const trod = L.T.gw >= PEN_TROD_GW ? PEN_TROD : 0;
     if (q.px != null) for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
       if (x >= q.x0 - 3 && x <= q.x1 + 3 && z >= q.z0 - 3 && z <= q.z1 + 3) continue;
       const d = this.wayD(q, x + .5, z + .5); if (d > PEN_WAY + .5) continue;
       if (kp1) kp1(x, z, gh(x, z) + keep);
       const dg = Math.hypot(x + .5 - P.cx - P.nx * (P.hd + 4), z + .5 - P.cz - P.nz * (P.hd + 4)), dp = Math.hypot(x + .5 - q.px, z + .5 - q.pz);
       const w = 1.6 + 2 * Math.max(0, 1 - dg / 14) + (vnoise(x / 9, z / 9, q.seed & 1023) - .5) * 1.6 - 1.4 * Math.max(0, 1 - dp / 26);
-      if (d < w && hash2(x, z, q.seed & 4095) < (d < w - 1 ? .92 : .5)) put(x, gh(x, z) - 1, z, B.dirt);
+      if (d < Math.max(w, trod) && hash2(x, z, q.seed & 4095) < (d < Math.max(w - 1, trod) ? .92 : .5)) put(x, gh(x, z) - 1, z, B.dirt);
     }
     for (let z = Math.max(Z0, q.z0 - 3); z <= Math.min(Z1, q.z1 + 3); z++) for (let x = Math.max(X0, q.x0 - 3); x <= Math.min(X1, q.x1 + 3); x++) {
       const g = gh(x, z), edge = x === q.x0 || x === q.x1 || z === q.z0 || z === q.z1, inside = x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1;

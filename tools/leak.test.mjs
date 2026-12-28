@@ -52,7 +52,10 @@ try {
   await page.goto('file://' + PAGE);
   const cdp = await page.createCDPSession(), ev = js => page.evaluate(js);
   const until = async (js, what, ms = 300000) => { const t = Date.now(); for (;;) { if (await ev(js).catch(() => false)) return; if (Date.now() - t > ms) throw new Error('timed out: ' + what); await sleep(400); } };
-  const heap = async () => { for (let i = 0; i < 3; i++) { await cdp.send('HeapProfiler.collectGarbage'); await sleep(100); } const u = await cdp.send('Runtime.getHeapUsage'); return { js: u.usedSize / MB, buf: (u.backingStorageSize || 0) / MB }; };
+  // the lowest of six readings over five seconds: the buffers of the land being meshed come and go (55, 91 and 60 MB in three entries on end), while
+  // what is held stays held in every reading
+  const heap1 = async () => { for (let i = 0; i < 3; i++) { await cdp.send('HeapProfiler.collectGarbage'); await sleep(100); } const u = await cdp.send('Runtime.getHeapUsage'); return { js: u.usedSize / MB, buf: (u.backingStorageSize || 0) / MB }; };
+  const heap = async () => { const h = await heap1(); h.top = h.buf; for (let i = 0; i < 5; i++) { await sleep(700); const q = await heap1(); h.js = Math.min(h.js, q.js); h.top = Math.max(h.top, q.buf); h.buf = Math.min(h.buf, q.buf); } return h; };
   // the world in view, built with the page yielding in between (workers answer only then), as a player standing there would see it
   const LOAD = `(async()=>{ const w=G.Walk.w,p=G.Walk.p,t=performance.now(); for(;performance.now()-t<30000;){ w.update(p.x,p.y,p.z,60,w.fx,w.fz); if(w._idle) break; await new Promise(r=>setTimeout(r,0)); } return 1 })()`;
   const enter = async () => { await ev('G.Game.play(); 1'); await until('!!G.Walk.w && !!G.Walk.hud && G.Game.state === "walk"', 'the world'); await sleep(3000); await ev(LOAD); await sleep(2000); await ev(LOAD); };
@@ -73,7 +76,7 @@ try {
   let h = h0;
   for (let i = 1; i <= N; i++) {
     await ev('G.Walk.exit(); 1'); await until('G.Game.state === "start" && !!G.UIStart.demo', 'the start screen again'); await sleep(4000);
-    await enter(); h = await heap(); console.log(`entered again ${i}: heap ${h.js.toFixed(1)} MB, array buffers ${h.buf.toFixed(1)} MB`);
+    await enter(); h = await heap(); console.log(`entered again ${i}: heap ${h.js.toFixed(1)} MB, array buffers ${h.buf.toFixed(1)} MB (at most ${h.top.toFixed(1)})`);
     check((await ev(holders)).length === 0, `nothing global holds an old land: ${JSON.stringify(await ev(holders))}`);
   }
   { const w1 = await wheap(), a = await ask(), l1 = await light();

@@ -31,6 +31,9 @@
 // closer than most of a block, the lanes of an old core narrow and without sidewalks (Street.set), the square to the size of the town.
 const WV_DSK = { burg: 1.15, castrum: 1.4, medina: 1, indies: 1.6, star: 1.5, strip: 1.2, wedges: 1.5, ensanche: 1.6, loops: 1.3, ribbon: 1.3 };
 const WV_FRONT = 46;   // the farthest the middle of a lot may lie from a street (cells): a house and its front yard
+// a city builds deeper (WV_DEEP_GW): a second house stands behind the first, as in the blocks of any old city, with a footpath out to the street.
+// With one row to a street two thirds of the land inside a city lay empty, and a city had 1.43 times the buildings of a town, not 1.5 (tools/sizes.test.mjs)
+const WV_DEEP_GW = 152, WV_DEEP = 64;
 const WV_NFK = .6;
 const WV_RIM = 24;   // cells inside R: the limit of the streets of a town (`ext`)
 const WV_FOOT = 8;   // cells of level ground each side of the line of a footpath that comes in (a path of 3 cells and the blend of the field's 8-cell grid)

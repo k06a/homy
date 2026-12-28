@@ -31,6 +31,8 @@ const LavaK = {
     if (!this.out || this.out.length < N * 4) { this.out = new Int32Array(N * 4); this.on = new Uint8Array(N); }
     this.N = N; for (const k of ['d', 't', 'r', 'q', 'ind', 'inT']) this[k].fill(0, 0, N); this.out.fill(0, 0, N * 4); this.on.fill(0, 0, N);
   },
+  // let the arrays of a wide volcano go (LavaW.free: no flow is near)
+  drop() { if (this.g && this.g.length > LAVA.max) { for (const k of ['g', 'd', 't', 'wl', 'r', 'q', 'ind', 'inT', 'act', 'nact', 'out', 'on']) this[k] = null; this.N = this.na = 0; } },
   // pour a liquid of temperature tt into cell i
   add(i, a, tt) {
     const d = this.d, d0 = d[i], dn = d0 + a; this.t[i] = ((this.t[i] * d0 + tt * a) / dn) | 0; d[i] = dn;
@@ -93,7 +95,7 @@ const LavaW = {
   // the instance of this thread (its memory is about 23 MB, so there is only one); null: no WebAssembly here
   get() { if (this.one === undefined) this.one = this.make(); return this.one; },
   // let the instance go with its memory (the next flow makes a new one): kept only while some flow uses it
-  free() { if (this.one) this.one = undefined; },
+  free() { if (this.one) this.one = undefined; LavaK.drop(); },
   make() {
     if (!this.tried) {
       this.tried = true;
@@ -119,9 +121,11 @@ const LavaW = {
 const LAVA = { cs: 2, sph: 500, q: 500, cap: 64 * 40, pad: 40, max: 600 * 600, fk: 3 };   // fk: the coarsest far level that shows the flow (cubes of 16 cells)
 class LavaSim {
   constructor(T, v, K) {
-    this.T = T; this.v = v; this.K = K || LavaK; this.k = 0; this.prep = 0; this.ms = 0;
+    this.T = T; this.v = v; this.k = 0; this.prep = 0; this.ms = 0;
     const cs = LAVA.cs, half = Math.ceil(v.R + LAVA.pad);
     this.x0 = v.x - half; this.z0 = v.z - half; this.W = this.H = Math.ceil(2 * half / cs);
+    // (the memory of the WebAssembly kernel is laid out for MAX cells; a wider volcano runs on the JS one, whose arrays grow: the same numbers, slower)
+    this.K = K && !(K.MAX < this.W * this.H) ? K : LavaK;
     this.g0 = new Int32Array(this.W * this.H); this.wl0 = new Int32Array(this.W * this.H);
   }
   // the land under the region, a few rows at a time (ms — the time it may take; Infinity: all of it); true when it is done

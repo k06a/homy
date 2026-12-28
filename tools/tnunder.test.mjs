@@ -23,10 +23,26 @@ const W = await game(), { Roads, RD_CLS, TN_WK, TN_HS, TN_SLAB } = W, E = proces
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); }, miss = m => { if (ON) fail(m); else if (V) console.log('  (old world) ' + m); };
 const R = 5000, WORLDS = [[4242, 'river', 'mount'], [2224388239, 'river', 'mount'], [880612074, 'river', 'mount'], [20261129, 'town', 'mount'], [1188258139, 'mount'], [3477181103, 'river', 'mount'], [2071191325, 'town', 'mount']];
 const MOUTH = { 2224388239: { key: 'e2147581953:2147581955', at: [[2282, 3021, 'the mouth onto the bridge over the railway']] }, 2071191325: { key: 'e2147385346:2147581955', at: [[501, 3596, 'the mouth of the motorway onto its bridge']] } };
+// (looked at in the last world version that has the place: a later one laid its cities and the roads between them anew)
+const NAMED_GW = Math.min(GW, 150);
 const NAMED = { 4242: { key: 'e2147188734:2147385343', at: [[-3359, -1946, 'the bridge of the railway'], [-3518, -2176, 'the bridge of the home road'], [-4080, -2669, 'the footbridge']] } };
 // the columns of a tunnel point: its axis and the middle of each tube
 const cols = (r, i) => { const C = RD_CLS[r.cls], dx = r.px[i + 1] - r.px[i - 1], dz = r.pz[i + 1] - r.pz[i - 1], d = Math.hypot(dx, dz) || 1, nx = -dz / d, nz = dx / d, m = C.md ? (C.md + 1 + C.w + TN_WK) / 2 : 0;
   return m ? [[r.px[i], r.pz[i]], [r.px[i] + nx * m, r.pz[i] + nz * m], [r.px[i] - nx * m, r.pz[i] - nz * m]] : [[r.px[i], r.pz[i]]]; };
+function named(seed, site, nm, K, road) {
+  const o = K ? null : K = world(W, seed, { spec: Object.assign({ gw: NAMED_GW }, site.length ? { site } : {}) }), { T, L } = K;
+  if (o) { T.q = 0; T.at(0, 0); road = Roads.all(T, T._rn || Roads.init(T), -R, -R, R, R).roads.find(r => r.tn && !r.rail && String(r.key) === nm.key); }
+  if (!road) fail(`seed ${seed}: the named road ${nm.key} is not in the world or has no tunnel`); else for (const [x, z, what] of nm.at) {
+    let bi = 0, bd = 1e9; for (let i = 1; i + 1 < road.n; i++) { const d = Math.hypot(road.px[i] - x, road.pz[i] - z); if (d < bd) bd = d, bi = i; }
+    // the two tubes along 4 points of the road round the place, a column every 4 cells
+    const y = Math.floor(road.hy[bi]), m = cols(road, bi).length > 1 ? Math.hypot(cols(road, bi)[1][0] - road.px[bi], cols(road, bi)[1][1] - road.pz[bi]) : 0; let wall = 0, top = 0;
+    for (let i = Math.max(1, bi - 2); i < Math.min(road.n - 2, bi + 2); i++) for (let t = 0; t < 1; t += .25) { const x0 = road.px[i] + (road.px[i + 1] - road.px[i]) * t, z0 = road.pz[i] + (road.pz[i + 1] - road.pz[i]) * t, dx = road.px[i + 1] - road.px[i], dz = road.pz[i + 1] - road.pz[i], d = Math.hypot(dx, dz) || 1, f = Math.floor(road.hy[i] + (road.hy[i + 1] - road.hy[i]) * t);
+      for (const sg of m ? [-1, 1] : [0]) { const X = Math.round(x0 - dz / d * m * sg), Z = Math.round(z0 + dx / d * m * sg); for (let Y = f + 2; Y <= f + 10; Y++) if (L.get(X, Y, Z)) wall++; T.q = 0; T.at(X, Z); if (T.dk) for (const e of T.dk) top = Math.max(top, e.y); } }
+    if (wall) miss(`seed ${seed}: the tunnel of road ${nm.key} under ${what} at ${x},${z} is shut: ${wall} blocks in the 9 cells over its floor ${y} along the middles of its tubes`);
+    else if (V) console.log(`  seed ${seed}: the tunnel under ${what} at ${x},${z} is open, floor ${y}, the deck over it at ${top.toFixed(0)}`);
+    if (!(top >= y + TN_HS + TN_SLAB + 2)) fail(`seed ${seed}: no deck stands over the tunnel at ${x},${z} (${what}): the place is not the one the test names`); }
+  if (o) forget(o);
+}
 let pts = 0, shut = 0, under = 0, seams = 0, lost = 0;
 for (const [seed, ...site] of WORLDS) {
   const K = world(W, seed, { spec: Object.assign({ gw: GW }, site.length ? { site } : {}) }), { T, L } = K; T.q = 0; T.at(0, 0); const N = T._rn || Roads.init(T), nm = NAMED[seed];
@@ -55,15 +71,7 @@ for (const [seed, ...site] of WORLDS) {
       for (const l of ls) { const X = Math.round(x0 - dz / d * l), Z = Math.round(z0 + dx / d * l); for (let Y = f + 2; Y <= f + 10; Y++) if (L.get(X, Y, Z)) { wall++; if (!at) at = `${X},${Y},${Z}`; } } }
     if (wall) miss(`seed ${seed}: ${what} of road ${mo.key} at ${x},${z} is shut: ${wall} blocks in the 9 cells over its floor along its lanes, the first at ${at}`); else if (V) console.log(`  seed ${seed}: ${what} at ${x},${z} is open`); } }
   // 2. the named places on the real blocks
-  if (nm) { if (!road) fail(`seed ${seed}: the named road ${nm.key} is not in the world or has no tunnel`); else for (const [x, z, what] of nm.at) {
-    let bi = 0, bd = 1e9; for (let i = 1; i + 1 < road.n; i++) { const d = Math.hypot(road.px[i] - x, road.pz[i] - z); if (d < bd) bd = d, bi = i; }
-    // the two tubes along 4 points of the road round the place, a column every 4 cells
-    const y = Math.floor(road.hy[bi]), m = cols(road, bi).length > 1 ? Math.hypot(cols(road, bi)[1][0] - road.px[bi], cols(road, bi)[1][1] - road.pz[bi]) : 0; let wall = 0, top = 0;
-    for (let i = Math.max(1, bi - 2); i < Math.min(road.n - 2, bi + 2); i++) for (let t = 0; t < 1; t += .25) { const x0 = road.px[i] + (road.px[i + 1] - road.px[i]) * t, z0 = road.pz[i] + (road.pz[i + 1] - road.pz[i]) * t, dx = road.px[i + 1] - road.px[i], dz = road.pz[i + 1] - road.pz[i], d = Math.hypot(dx, dz) || 1, f = Math.floor(road.hy[i] + (road.hy[i + 1] - road.hy[i]) * t);
-      for (const sg of m ? [-1, 1] : [0]) { const X = Math.round(x0 - dz / d * m * sg), Z = Math.round(z0 + dx / d * m * sg); for (let Y = f + 2; Y <= f + 10; Y++) if (L.get(X, Y, Z)) wall++; T.q = 0; T.at(X, Z); if (T.dk) for (const e of T.dk) top = Math.max(top, e.y); } }
-    if (wall) miss(`seed ${seed}: the tunnel of road ${nm.key} under ${what} at ${x},${z} is shut: ${wall} blocks in the 9 cells over its floor ${y} along the middles of its tubes`);
-    else if (V) console.log(`  seed ${seed}: the tunnel under ${what} at ${x},${z} is open, floor ${y}, the deck over it at ${top.toFixed(0)}`);
-    if (!(top >= y + TN_HS + TN_SLAB + 2)) fail(`seed ${seed}: no deck stands over the tunnel at ${x},${z} (${what}): the place is not the one the test names`); } }
+  if (nm) named(seed, site, nm, GW === NAMED_GW ? K : null, road);
   pts += n; shut += s; under += u;
   if (s) miss(`seed ${seed}: ${s} of ${n} points of tunnels have no bore: ${first}`); else if (V) console.log(`  seed ${seed}: ${n} points of tunnels, each bored, ${u} of them under a deck`);
   forget(K);

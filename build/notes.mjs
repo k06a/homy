@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  777: {
+  779: {
     ru: [
       "🚕 Водители проводят мимо столбов и углов весь кузов, а не только середину машины: такси больше не утыкается в фонарь на повороте",
       "🛣️ Маршрут для машин на стыках дорог, улиц и колец стал плавным: крутых изломов, в которые машина не вписывается, в пять раз меньше",
@@ -11,6 +11,34 @@ export const NOTES = {
     en: [
       "🚕 Drivers steer the whole body past posts and corners, not just the middle of the car: the taxi no longer runs into the lamp post in a bend",
       "🛣️ The way of cars is smooth where roads, streets and roundabouts meet: five times fewer sharp kinks that a car cannot turn",
+    ],
+  },
+  778: {
+    ru: [
+      "🐈 Если машине негде развернуться из-за кошки или коровы, водитель сгоняет её: раньше он мог простоять две минуты",
+      "🚁 Полицейский вертолёт держится рядом с тем, кто летит на драконе по кругу, а не раскачивается вокруг него",
+      "🚔 В плотном городе вертолёт с арестованным садится на ближайшее свободное место, а не на крышу участка",
+    ],
+    en: [
+      "🐈 When a cat or a cow leaves a car no room to turn round, the driver sends it off: before, the car could stand there for two minutes",
+      "🚁 A police helicopter stays beside whoever circles on a dragon instead of swinging to and fro around them",
+      "🚔 In a dense city the helicopter with an arrested player lands on the nearest open ground, not on the roof of the station",
+    ],
+  },
+  777: {
+    ru: [
+      "🚢 В новых мирах корабли соседних портов обходят друг друга, а у загруженных аэропортов больше рейсов",
+      "🌋 У самых больших вулканов тоже течёт лава: раньше она у них не появлялась",
+      "🚇 Тоннель шоссе уходит под дорогу над ним целиком: край верхней дороги больше не висит над выемкой",
+      "🚪 Дверь, упёртая в стену или забор, теперь выходит на другую сторону дома",
+      "🏙️ Города в новых мирах застроены плотнее: за домами у улицы стоит второй ряд домов",
+    ],
+    en: [
+      "🚢 In new worlds ships of neighbouring ports keep clear of one another, and busy airports have more flights",
+      "🌋 The largest volcanoes have flowing lava too: it never came out of them before",
+      "🚇 A highway tunnel goes all the way under the road above it: the edge of the upper road no longer hangs over the cutting",
+      "🚪 A door that faced a wall or a fence now opens on another side of the house",
+      "🏙️ Cities in new worlds are built up more densely: a second row of houses stands behind the ones along the street",
     ],
   },
   776: {

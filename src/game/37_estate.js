@@ -268,19 +268,23 @@ const Estate = {
     }
   },
   // would taking up the streets in r cut the drivable net of the town apart? (counts the pieces of it with and without r)
-  // (a generator: a step of the plan ends every 2^18 cells of each count, Settle.step)
+  // (a generator: a step of the plan ends every 2^18 cells of work of each count, Settle.step)
   *cutsG(P, r) {
     const S = P.S, m = P.m, drv = v => v === SM.ROAD || v === SM.LINE || v === SM.LOT || v === SM.PLAZA, lab = new Int32Array(S * S), st = new Int32Array(S * S); let n = 0;
-    // the pieces that begin in the cells q0 .. q1 - 1 (a plain function: a loop in the body of a generator is not compiled as well)
-    const scan = (cut, q0, q1) => {
-      for (; q0 < q1; q0++) {
-        if (lab[q0] || !drv(m[q0])) continue; const x0 = q0 % S, z0 = (q0 / S) | 0; if (cut && x0 >= r.x0 && x0 <= r.x1 && z0 >= r.z0 && z0 <= r.z1) continue;
-        n++; lab[q0] = n; let sp = 0; st[sp++] = q0;
-        while (sp) { const q = st[--sp], x = q % S, z = (q / S) | 0;
+    // the pieces from the cell at on, as far as `left` cells of work go (looked at, or taken off the stack at four times the price): the
+    // streets of a city are one piece, 40 ms of it at once in a city of radius 676 (a plain function: a loop in the body of a generator is
+    // not compiled as well)
+    let at = 0, sp = 0;
+    const scan = (cut, left) => {
+      for (;;) {
+        while (sp) { if ((left -= 4) < 0) return; const q = st[--sp], x = q % S, z = (q / S) | 0;
           for (let k = 0; k < 4; k++) { const X = x + (k === 0) - (k === 1), Z = z + (k === 2) - (k === 3); if (X < 0 || Z < 0 || X >= S || Z >= S) continue; const i = Z * S + X; if (lab[i] || !drv(m[i])) continue; if (cut && X >= r.x0 && X <= r.x1 && Z >= r.z0 && Z <= r.z1) continue; lab[i] = n; st[sp++] = i; } }
+        if (at >= S * S || --left < 0) return; const q0 = at++;
+        if (lab[q0] || !drv(m[q0])) continue; const x0 = q0 % S, z0 = (q0 / S) | 0; if (cut && x0 >= r.x0 && x0 <= r.x1 && z0 >= r.z0 && z0 <= r.z1) continue;
+        n++; lab[q0] = n; st[sp++] = q0;
       }
     };
-    const count = function* (cut) { lab.fill(0); n = 0; for (let q0 = 0; q0 < S * S; q0 += 262144) { scan(cut, q0, Math.min(S * S, q0 + 262144)); yield 'estates'; } return n; };
+    const count = function* (cut) { lab.fill(0); n = at = sp = 0; while (sp || at < S * S) { scan(cut, 262144); yield 'estates'; } return n; };
     return (yield* count(true)) > (yield* count(false));
   },
   // a street of the town in front of the gate: the first cell of asphalt out of the front middle, [x, z] local, or null

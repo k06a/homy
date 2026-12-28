@@ -23,6 +23,7 @@ const LOT_YAW = [0, -Math.PI / 2, Math.PI, Math.PI / 2];   // a car in a stall s
 const CAR_TOL = .25;     // hours a driven leg may come in after its hour: a driver who cannot leave any earlier is a quarter of an hour late at most
 const CAR_HOME = 1.2;     // the last way home by car may take this much longer than on foot (the car has to come home), and so may the way to one's own stall at work
 const CAR_NIGHT = 23.4;   // and is over by this hour: every car sleeps in its own stall
+const CAR_LEAST = 90;    // cells: nobody takes a car to a car park nearer than this (the one across the street: out of one stall and into the other there is no way to drive)
 const CAR_REACH = 150;    // cells from a place to the car park one leaves the car in for it (Folk.lotOf, Folk.pool)
 const CAR_WALKX = 2.6;   // the walk of a driven leg as the plan counts it: so many times the straight line and a little (Folk.carMax, Folk.walkOk)
 const CAR_TRY = 3, CAR_SAME = 40;   // a car park that is far on foot tells the same of the ones within CAR_SAME cells; after CAR_TRY such places no more are asked (Folk.nearLot)
@@ -103,6 +104,9 @@ Object.assign(Folk, {
     L.sort((a, b) => b[0] - a[0] || a[1].i - b[1].i || a[2].i - b[2].i);
     // a car: the stall by the home (the nearest car park that is not a shop's and has room: the business quarter and the centre keep half
     // for those who come), its driver, and a stall at work where the car park there has room
+    // (a small town where no home has such a car park in reach, only those of the shops: by night the customers are at home, so its
+    // residents keep their cars in half of the stalls there, shared parking as towns have it; else nobody in it had a car)
+    let shared = false;
     const give = function* (hh, drv, far) {
       // (the drive of the household's own plot first: nobody else parks there, and no walk from a car park)
       // (the first car of a household with two or more small children has three rows of seats: they all fit when one of the family takes them)
@@ -112,7 +116,7 @@ Object.assign(Folk, {
       // and any of them only when the walk from it to the door is what the plan counts for it, Folk.walkOk)
       const C = [], hx = hh.home.x, hz = hh.home.z;
       if (!own1) for (const lot of LOTS) {
-        if (!lot.ok || lot.ave || lot.shop || lot.home) continue; const cap = lot.row || lot.kerb ? lot.nUse : P.zones[lot.zn].role === 'res' ? lot.nUse - 1 : lot.nUse >> 1; if (lot.nOwn >= cap) continue;
+        if (!lot.ok || lot.ave || lot.shop && !shared || lot.home) continue; const cap = lot.shop ? lot.nUse >> 1 : lot.row || lot.kerb ? lot.nUse : P.zones[lot.zn].role === 'res' ? lot.nUse - 1 : lot.nUse >> 1; if (lot.nOwn >= cap) continue;
         let d = Math.hypot(lot.x - hx, lot.z - hz); if (lot.row) { if (d > GAR_WALK) continue; d -= GAR_WANT; } if (d < 220) C.push([d, lot]);
       }
       const st = own1 ? free(own1, hx, hz, kind) : yield* this.nearLotG(P, C, hh.pl, lot => free(lot, hx, hz, kind)); if (!st) return; const best = st.lot;
@@ -123,6 +127,7 @@ Object.assign(Folk, {
       const q = yield* this.nearLotG(P, C2, this.shopPl(J.sh), lot => free(lot, J.sh.x, J.sh.z)); if (q) { q.job = drv; q.lot.nJob++; J.st = q; }
     }.bind(this);
     for (const [, hh, drv, far] of L) { yield* give(hh, drv, far); yield 'cars'; }   // (a walk a step: the way from a stall to its door is a search)
+    if (!HH.some(hh => hh.car)) { shared = true; for (const [, hh, drv, far] of L) { yield* give(hh, drv, far); yield 'cars'; } }
     for (const lot of LOTS) lot.pool = lot.ok && !lot.ave && !lot.home && !lot.row ? lot.stalls.filter(q => !q.vis && !q.own && !q.job) : [];
     P.pools = LOTS.filter(l => l.pool.length); P.own = own; P.poolD = null; P.pm = null;
   },
@@ -198,8 +203,8 @@ Object.assign(Folk, {
       const out = cl !== hs, dAB = Math.hypot(A.x - B.x, A.z - B.z);
       // (a place round the corner from home: the car goes into its own stall, and the round is over)
       const tg = B === base || out && Math.hypot(hs.x - B.x, hs.z - B.z) < CAR_REACH && this.walkOk(P, hs, B) ? hs : J.st && B.sh === J.sh ? J.st : null, lot = tg ? tg.lot : this.lotOf(P, B);
-      if (!out && (A !== base || !lot || lot === hs.lot || dAB < 130)) continue;                    // the car is at home and so is the driver, and the place is not round the corner
-      if (out && tg !== hs && (!lot || lot === (cl.lot || cl) || Math.hypot(cl.x - B.x, cl.z - B.z) < 90)) continue;   // the car is out and near enough to the next place: on foot (the way home is always driven)
+      if (!out && (A !== base || !lot || lot === hs.lot || dAB < 130 || Math.hypot(hs.x - (tg || lot).x, hs.z - (tg || lot).z) < CAR_LEAST)) continue;                    // the car is at home and so is the driver, and the place is not round the corner
+      if (out && tg !== hs && (!lot || lot === (cl.lot || cl) || Math.hypot(cl.x - B.x, cl.z - B.z) < CAR_LEAST)) continue;   // the car is out and near enough to the next place: on foot (the way home is always driven)
       const est = this.carEst(P, ag, A, cl, tg || lot, B, v.w && v.w.sp);
       // with somebody along nobody is made to leave much earlier for the car than they would on foot (CAR_WITH: they are at home that long
       // before by the rule that brought them together); the first way of a morning with a child follows the rule of every driven leg

@@ -5,6 +5,7 @@
 // Row: e — emoji, n — name, c — sign colour, i — 7×7 pictogram (rows top-down), h — opening hours [from, to],
 // p / q — goods on the back wall / on the side walls and in the middle, pt — shelf pitch, cen — what stands in the middle,
 // ctr — the counter, back — the back wall, ext — what stands outside, w — how common, old — fits pre-industrial styles, vil — fits a village.
+const SIGN_RAIL_GW = 152, SIGN_RAIL = 6;   // the board of a venue keeps clear of a railway along its street: cells beyond the bed, the swing of a coach in a bend
 const VEN_PAL = {
   food: ['#d8443c', '#e8a030', '#f2d24a', '#3e8948', '#3a7fa8', '#f4f1ea', '#8a5a36', '#e86a9a'], bread: ['#c98a4a', '#d9a25e', '#b8743a', '#e6c48a', '#a8642e'],
   cold: ['#f4f1ea', '#a8d8f0', '#f2d24a', '#e86a3c', '#7ac86a', '#f4f1ea'], veg: ['#d8443c', '#e8a030', '#4f9a3c', '#f2d24a', '#7a3c8a', '#8fc84a'],
@@ -134,6 +135,9 @@ const Venue = {
       // of a funfair, and a shop may face that fence): the door goes without it
       if (typeof Coaster !== 'undefined') { const p = pt(su, -1), q = pt(su, -9), x0 = Math.min(p[0], q[0]), z0 = Math.min(p[1], q[1]), x1 = Math.max(p[0], q[0]), z1 = Math.max(p[1], q[1]);
         if (Coaster.sweeps(P, x0, z0, x1, z1, y0 + yb, y0 + yb + 7)) return; }
+      // (nor into the room of a railway that comes along the street, since SIGN_RAIL_GW: what the coaches sweep is kept from the wall by the lot, and
+      // the board reaches 9 cells out of it)
+      if (L && L.T && L.T.gw >= SIGN_RAIL_GW) for (const w of [-9, -5, -1]) { const c = pt(su, w), h = Rail.by(L.T, c[0] + .5, c[1] + .5, SIGN_RAIL); if (h !== null && h < P.y + y0 + yb + 7 && h + RL_CLR > P.y + y0 + yb) return; }
       F(su, yb, -1, su, yb, -9, I.dark); F(su, yb + 1, -2, su, yb + 7, -8, 0, { k: 5, rows: T.i.split('/'), bg: L.bid(MAT.plain, T.c), fg, ax: aw, o: pt(su, -2)[aw], s: dir === 0 || dir === 3 ? -1 : 1, y: y0 + yb + 7 });
     };
     // --- things outside, by the door ---

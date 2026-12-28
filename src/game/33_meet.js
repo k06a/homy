@@ -39,7 +39,7 @@ const MEET4_GW = 127;
 const MEET5_GW = 129;
 // since MEET6_GW the houses of a place meet each other: a wall and what stands before it (Meet.walls), a lot and its neighbours along
 // the street (Settle.plan, place1: joined or a yard apart, never a crack between two windows)
-const MEET6_GW = 130;
+const MEET6_GW = 130, MEET_ROOM_GW = 152, MEET_ROOM = 8;
 const Meet = {
   on(T) { return (T.gw | 0) >= MEET_GW; },
   settle(A, B, ok) {
@@ -146,6 +146,39 @@ const Meet = {
   four(T) { return (T.gw | 0) >= MEET4_GW; },
   five(T) { return (T.gw | 0) >= MEET5_GW; },
   six(T) { return (T.gw | 0) >= MEET6_GW; },
+  // the light of the side wall of a lot at a (along its street; ux: the street runs along x), `dep` cells deep from c0, its air on the side sg:
+  // the cells to the nearest building as a share of MEET.light; 1 when it is joined to the neighbour. all: the whole length of the wall is
+  // looked along (since MEET_ROOM_GW: a corner of a neighbour shuts it as well; joined: by half its length), not three places of it
+  air(P, all, ux, a, c0, dep, sg) {
+    const { m, S } = P, BLD = SM.BLD, LT = MEET.light; let g = LT, on = 0, ns = 0;
+    if (all) {
+      for (let u = c0 + 1; u < c0 + dep; u += 2) { ns++; for (let d = 1; d <= LT; d++) { const x = ux ? a + sg * d : u, z = ux ? u : a + sg * d; if (x < 0 || z < 0 || x >= S || z >= S) break; if (m[z * S + x] === BLD) { if (d === 1) on++; if (d <= g) g = d - 1; break; } } }
+      return on * 2 >= ns || g >= LT ? 1 : g / LT;
+    }
+    for (let f = 1; f < 4; f++) for (let d = 1; d <= g; d++) {
+      const x = ux ? a + sg * d : c0 + (dep * f >> 2), z = ux ? c0 + (dep * f >> 2) : a + sg * d;
+      if (x < 0 || z < 0 || x >= S || z >= S) break; if (m[z * S + x] === BLD) { g = d - 1; break; }
+    }
+    return g === 0 || g >= LT ? 1 : g / LT;
+  },
+  // The meeting of the walls has moved the lots before this one along the street, so the place looked at is no longer where the room is: since
+  // MEET_ROOM_GW a lot that does not fit slides along its street to it, up to MEET_ROOM cells, before it is given up. → how far, or 0. Its front
+  // is still the side with the most street, and with the nearest. (And what it finds has to leave the walls of its sides and its back whole,
+  // Meet.air, Meet.lit: a house is not pressed into a crack.) fits, strip: the questions of SettlePlan's place1
+  room(dir, x0, z0, sx, sz, fits, strip) {
+    let k = 0; const ax = dir & 1 ? 0 : 1, az = dir & 1 ? 1 : 0;
+    for (let d = 2; d <= MEET_ROOM && !k; d += 2) k = fits(x0 + ax * d, z0 + az * d) ? d : fits(x0 - ax * d, z0 - az * d) ? -d : 0;
+    if (!k) return 0; x0 += ax * k; z0 += az * k;
+    const st = (q, b) => strip(q, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, b), v = st(dir, 34); let b = 1; while (b < 34 && !st(dir, b)) b++;
+    for (let q = 0; q < 4; q++) if (q !== dir && (st(q, 34) > v || b > 1 && st(q, b - 1))) return 0;
+    return k;
+  },
+  // the light of the back wall of a lot that faces dir, bk the first line of cells behind it: no building nearer than MEET.light behind the cells a .. a + l
+  lit(P, dir, ux, bk, a, l) {
+    const { m, S } = P, sg = dir === 0 || dir === 3 ? 1 : -1;
+    for (let u = a; u < a + l; u += 3) for (let d = 0; d < MEET.light; d++) { const x = ux ? u : bk + sg * d, z = ux ? bk + sg * d : u; if (x >= 0 && z >= 0 && x < S && z < S && m[z * S + x] === SM.BLD) return false; }
+    return true;
+  },
   // The walls of the buildings of a place and what stands before them, by interests (the plan's step 'meet' since MEET6_GW). Before
   // it a wall was decided by its own house alone: the end of a row was blind whether a neighbour stood there or not, and a house
   // kept its windows against a wall that came later. A wall with windows wants light (MEET.light cells of air before it); two

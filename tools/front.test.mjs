@@ -3,6 +3,7 @@
 // finds the nearest street, lane, square or footpath within 60° of straight ahead; the door must be on the side that sees one first (10 cells of slack). And a house with a
 // porch has its door under the porch. Before gw 37 a fifth of the village houses failed: A.doors took the open piers of a porch for a wall
 // and moved the door to the back, and a house faced the side with the most taken cells around it, not the street of its slot (GW=36 shows it).
+// A side whose straight way out ends at a fence or a wall does not count: the door does not open onto the fence of its own yard (GATE in archDoors).
 //   node tools/front.test.mjs            — 12 seeds (the seeds of corridor.test.mjs); GW=n another generator version, SEEDS=a,b,c others
 //   node tools/front.test.mjs list       — the same, every house with its door away from the street printed
 import fs from 'node:fs';
@@ -21,6 +22,7 @@ for (const [n, seed] of seeds.entries()) {
   for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) {
     const s = X.Settle.cell(T, gx, gz).s; if (!s || s.kind) continue; vills++;
     const P = X.Settle.plan(L, s), S = P.S, m = P.m;
+    const fence = (x, z) => P.boxes.some(q => q[1] <= 1 && q[4] >= q[1] + 1 && x >= q[0] && x <= q[3] && z >= q[2] && z <= q[5]);
     // how far the nearest street is from the middle of each side of v, looking out of that side within 60° of straight ahead (a street that
     // runs slanting past the corner counts for both sides it is in front of), FAR + 1: none
     const look = v => {
@@ -29,6 +31,8 @@ for (const [n, seed] of seeds.entries()) {
         const lx = x - P.ox, lz = z - P.oz; if (lx < 0 || lz < 0 || lx >= S || lz >= S || !STREET.has(m[lz * S + lx])) continue;
         for (let d = 0; d < 4; d++) { const [fx, fz, nx, nz] = F[d], dx = x - fx, dz = z - fz, l = Math.hypot(dx, dz), a = dx * nx + dz * nz; if (a > 0 && a >= .5 * l && l < ds[d]) ds[d] = l; }
       }
+      for (let d = 0; d < 4; d++) { const [fx, fz, nx, nz] = F[d];
+        for (let k = 1; k <= FAR; k++) { const x = Math.floor(fx + nx * k), z = Math.floor(fz + nz * k), lx = x - P.ox, lz = z - P.oz; if (lx < 0 || lz < 0 || lx >= S || lz >= S || STREET.has(m[lz * S + lx])) break; if (fence(x, z)) { ds[d] = FAR + 1; break; } } }
       return ds.map(Math.round);
     };
     for (const b of P.bld) {

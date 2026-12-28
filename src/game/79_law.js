@@ -8,6 +8,7 @@
 // Whoever gets away is chased by what can reach them: the cars follow a driver, police boats a swimmer or a rower, helicopters a player in the
 // air, and more of them every minute. The player's own lot is theirs: nothing done there is a crime. Every player has their own record: the police of a device hunt the player
 // of that device only. All of it is a handful of numbers; the officers are a few bodies, simulated only while they hunt.
+const PAD_BY = 48, PAD_FAR = 210, PAD_HELD = 12, PAD_WAIT = 20;   // cells round the station where its helicopter looks for a place to land: at the level of the door, and as far as it looks at all (Law.pad); the seconds it may hang wedged before the player is let out, and those it waits over the station for the land round it to load
 const LAW = {
   every: 60, cars: 10, near: 24, come: 70, ride: 100, fetch: 30, run: 15.5, catch: 2.4, lose: 240, see: 70, cell: 180, parole: 180, alarm: 6, far: 600,
   // the roads: a car drives the whole of its way, from the station to the player and back (nothing appears half way, no black moment on a
@@ -588,15 +589,17 @@ const Law = {
       if (!H.sw.length && (!this.cops.some(o => o.swat) || H.t > 40) && (H !== this.lift || this.inH)) { this.cops = this.cops.filter(o => !o.swat); if (H === this.lift) this.toStation(H); else this.away(H); }
     } else if (H.k === 'go' || H.k === 'land') {   // with the player seated aboard via Drive.enter / Drive.hold
       if (Walk.ride === H) Drive.hold(H, p);
-      const S = this.sta, T = H.pad || (H.k === 'land' ? H.pad = this.pad(S, H) : S ? [S.x, S.z] : this.gate()), g = Ground.road(T[0], T[1]);
+      const S = this.sta, T = H.pad || H.k === 'land' && (H.pad = this.pad(S, H)) || (S ? [S.x, S.z] : this.gate()), g = Ground.road(T[0], T[1]);
       if (H.k === 'go') { if (this.fly(H, T[0], Math.max(g, Ground.road(H.x, H.z)) + LAW.hUp * 1.2, T[1], LAW.hV, dt) < 40) { H.k = 'land'; H.t = 0; } }
+      else if (!H.pad) this.fly(H, T[0], g + LAW.hUp, T[1], LAW.hV * .3, dt);   // (still looking round for a place: it waits over the station)
       else {
         const d = Math.hypot(T[0] - H.x, T[1] - H.z);
         if (d >= 3 && !(H.gnd && H.y <= g + 3)) this.fly(H, T[0], g + 30, T[1], LAW.hV * .3, dt);
         else this.fly(H, T[0], g, T[1], 0, dt, 0, { land: 1, dn: LAW.hVy * .5 });   // below the 30 cells it keeps over the ground: only right over the pad, sinking slower near it
         // held up on something over the ground (a crown that grew, a crane): that is no landing. It goes up and round to another place
-        if (H.gnd && H.y > g + 3) { if (H.t < 3) return; if ((H.no = H.no || []).length < 4) { H.no.push(T); H.pad = null; H.t = 0; return; } }
-        if ((H.gnd || H.y <= g + .05) && !this.fade) { Sfx.play('door', H); this.fadeTo(() => this.landed(H)); }
+        if (H.gnd && H.y > g + 3 && !H.roof) { if (H.t < 3) return; if ((H.no = H.no || []).length < 4) { H.no.push(T); H.pad = null; H.pr = 0; H.t = 0; return; } }
+        // (wedged between blocks, no way up or down: nobody waits on board for good. It was held 1700 s under the eaves of a roof)
+        if ((H.gnd || H.y <= g + .05 || H.blk > PAD_HELD) && !this.fade) { Sfx.play('door', H); this.fadeTo(() => this.landed(H)); }
       }
     } else if (H.k === 'leave') {
       if (this.fly(H, H.to[0], Ground.road(H.to[0], H.to[1]) + LAW.hUp * 1.5, H.to[1], LAW.hV, dt) < 30 || Math.hypot(H.x - p.x, H.z - p.z) > LAW.far + 250) { this.H = null; this.cops = this.cops.filter(o => !o.swat); }
@@ -630,24 +633,27 @@ const Law = {
     if (Walk.lead(go, LAW.rope, dt)) { this.inH = 1; this.up = 0; Drive.enter({ u: H, n: 1, now: 1 }); Sfx.play('door', H); }
   },
   // where the helicopter sets down at the station: the nearest open ground to the point in front of its door (a street, a square, a yard)
-  // with room for the whole machine (Rotor.room): flat within 9 cells, nothing over it for 30 cells, at the level of the street at its door; none within 48 cells: in front of the door
+  // with room for the whole machine (Rotor.room): flat within 9 cells, nothing over it for 30 cells, no roof and no pit. Within PAD_BY cells
+  // at the level of the street at the door; farther, for a dense city has no such place by its station, on the level of its own ground.
+  // Looked for ring by ring, a few rings a frame (H.pr: how far it has looked), null: not found yet. None within PAD_FAR: on the roof there is
   pad(S, H) {
     if (!S) return this.gate();
     // top(x, z): the first free cell over the land there (a street or a square may lie on blocks over the terrain); a roof would be higher
-    const w = Walk.w, top = (x, z) => { const X = Math.floor(x), Z = Math.floor(z); let y = Math.floor(Ground.road(x, z)) - 2; for (let k = 0; k < 10 && w.get(X, y, Z); k++) y++; return w.get(X, y, Z) ? 1e9 : y; };
+    const w = Walk.w, low = (x, z) => Math.floor(Ground.road(x, z)), top = (x, z) => { const X = Math.floor(x), Z = Math.floor(z); let y = low(x, z) - 2; for (let k = 0; k < 10 && w.get(X, y, Z); k++) y++; return w.get(X, y, Z) ? 1e9 : y; };
     const gS = top(S.x, S.z), open = (x, z) => {
-      const g = top(x, z); if (Math.abs(g - gS) > 2) return false;   // the level of the street at the door: not a roof, not a pit
+      if (!Town.loaded(Math.floor(x), Math.floor(z))) { dark = 1; return false; } const g = top(x, z); if (Math.abs(g - (r <= PAD_BY ? gS : low(x, z))) > 2) return false;   // the level of the street at the door, or of the land there: not a roof, not a pit
       for (let dz = -9; dz <= 9; dz += 3) for (let dx = -9; dx <= 9; dx += 3) {
         const X = x + dx, Z = z + dz, h = top(X, Z); if (Math.abs(h - g) > 1.5) return false;
         for (let y = h; y < h + 30; y += 2) if (w.get(Math.floor(X), y, Math.floor(Z))) return false;
       }
       return Rotor.room(H, x, z, g, 30) && !(H.no && H.no.some(o => Math.hypot(o[0] - x, o[1] - z) < 12));   // (the rotor and the tail too, not only the skids)
     };
-    for (let r = 0; r <= 48; r += 3) for (let k = 0, n = Math.max(1, Math.round(r * 1.5)); k < n; k++) { const a = k / n * Math.PI * 2, x = S.x + Math.sin(a) * r, z = S.z + Math.cos(a) * r; if (open(x, z)) return [x, z]; }
-    return [S.x, S.z];
+    let r = H.pr | 0, dark = 0; for (let m = 0; m < (r < PAD_BY ? 2 : 1) && r <= PAD_FAR; m++, r += 3) { for (let k = 0, n = Math.max(1, Math.round(r * 1.5)); k < n; k++) { const a = k / n * Math.PI * 2, x = S.x + Math.sin(a) * r, z = S.z + Math.cos(a) * r; if (open(x, z)) return [x, z]; }
+      if (dark && H.t < PAD_WAIT) break; }   // (land that is not here yet is no answer: it came in faster than the land did, and called a city it had not seen full)
+    H.pr = r; if (r <= PAD_FAR) return null; H.roof = 1; return [S.x, S.z];
   },
   toStation(H) {
-    H.k = 'go'; H.t = 0; H.pad = null; this.st = 3; this.t = 0; const S = this.sta;
+    H.k = 'go'; H.t = 0; H.pad = null; H.pr = 0; H.roof = 0; this.st = 3; this.t = 0; const S = this.sta;
     toast(S ? tr('🚁 Летим в полицейский участок: {0}', '🚁 Flying to the police station: {0}', S.name) : tr('🚁 Участка поблизости нет: вертолёт отвезёт вас домой', '🚁 No police station nearby: the helicopter takes you home'), 3600); this.ui();
   },
   // down at the station: a patrol car of the station will take the player home after the cell (as after a boat, ashore); no station: home

@@ -1533,6 +1533,11 @@ the ring. `Tunnel.mark` leaves no tunnel point inside what a junction at the roa
 stands past the junction and the road between is in the cutting the junction is in. A road that passes another in its tunnel
 with no junction keeps its tunnel.
 
+A tunnel does not come out under the way that passes over it (`TN_COVER_GW`). The cutting before a portal is as wide as the road and has
+the walls of the land on both sides; where the upper way crosses at a slant its bridge ends before the cutting does, and the edge of
+its carriageway hung in the air 38 cells over a motorway (seed 4242 at -4241,-2854). `Tunnel.mark` goes on past the upper way as far as the
+land still covers the bore, the way a road is roofed where another crosses its cutting (cut and cover).
+
 A junction asked while it is planned is planned then and there (every world, no gate: such a place threw). The heights of a
 junction wait for the railways beside it (`Rail.meet`), a railway for the sea lanes over its line (`Seaway.lift`), a lane for its
 harbour, and a harbour reads the footpaths round it (`Port.plans`), whose lines go round the islands of the junctions
@@ -1595,6 +1600,8 @@ crown of every tunnel and through the slabs of most bridges, and no test asked. 
 
 The test drives the train: `tools/railfit.test.mjs` takes the silhouette of the real models, sweeps it over every track of three worlds and
 asks the made land for one block inside it. A new kind of vehicle on rails joins its list, and with it the numbers are checked again.
+- *What a house hangs over the street keeps clear of the track too* (`SIGN_RAIL_GW`, gw 152): a lot stands off a railway along its street, but the
+  board of its shop reaches 9 cells out of the wall, into the way of the coaches. Where the bed with the swing of a coach is in reach there is no board.
 
 ### A road turns no tighter than a bus
 
@@ -2145,6 +2152,8 @@ t (a pure function of the seed and the clock), and an agent steers the mover's o
     every other stand and the pilots' own by the hangar counted as standing there always; and the runway holds one aircraft at a
     time, from ten seconds before a touchdown until it is back on the taxi line, from leaving the taxi line to line up until it has
     lifted off (the runway separation of ICAO Doc 4444, 7.10). A route that finds no place is not flown.
+    A field full of routes is looked through twice (`AIR_FINE_GW`): in steps of 5 s, and where no start is free, second by second.
+    A free place 4 s wide is a place; longer stays at the gate would give none, for the ground repeats with the period anyway.
   The airports are endless and every route shares its fields with up to six others, so *the order of putting in must end near*:
   a route along a row of regions has the rank of its western end's column mod 4, one along a column 4 + its northern end's row
   mod 4; a route is three regions long at most, so two routes of one kind at one field never share a rank, and a route waits only
@@ -2171,6 +2180,11 @@ t (a pure function of the seed and the clock), and an agent steers the mover's o
   - *the use* (`Port.tour`, every world): the tour of a home ship is as long as its water: the length drawn for it first, then
     turning to the other side, then shorter with a tighter turn (`PORT_TOUR`). The first try is the tour as it always was, so no
     voyage that sailed has changed, and the piers of the worlds made before that stand in a bay sail too.
+  - *the water between harbours* (`Port.others`, `PORT_OWN_GW`): two ports a bay apart each made their own timetable over the same
+    water, and a tour of one crossed the lane of the other with nobody to give way. A tour keeps clear of the lanes of the other
+    harbours and of the tours of ports of a higher rank by what both hulls sweep as they turn (half the beam and L² / 8R), the way
+    a vessel not using a traffic lane keeps clear of it (COLREG rule 10). Where the water has no room for the whole of it the tour asks for half, then for none: it is
+    never lost to the rule
   Generalisation: *a generator that places a thing and a system that uses it ask the world one question, through one function; two
   rules for one fact drift apart, and what falls between them is a thing that stands and can never work* (the same shape as the
   pier under a bridge above: there the place did not ask what was built, here it did not ask whether a ship gets out). What the
@@ -2686,7 +2700,11 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
   - *in the car together* (`Folk.rides`, `src/game/77_folk_cars.js`): Anton (2026-12-03): one or two cars a family, and to the shops
     by car in pairs too. A car is a record of the household with its driver (`hh.cars`, `ag.car`); the cars of a town go to the
     longest ways to work first, from one list for first and second cars (`Folk.carPop`, `FOLK_CAR2`), and the first car of a
-    household with two or more small children has three rows of seats. **The driver decides, the others follow**: a leg the
+    household with two or more small children has three rows of seats. The stalls of a shop are the customers', except where no home
+    of a town has another car park in reach: then the residents have half of them (a town of 20 homes had no car at all; `urban`).
+    Nobody takes the car to a car park nearer than `CAR_LEAST`, from home or on the way: out of a stall and into the one across the
+    street there is no way to drive, and the car turned about on the spot (`folk`, `urban`).
+    **The driver decides, the others follow**: a leg the
     driver does with others of the household (the visit carries `cg`, how many ride: the child taken to the nursery, the other
     one of the pair) is driven by the rule of every driven leg, when all of them have a seat (`FOLK_SEATS`: the least look of the
     class, for the plan counts with the class and the look is only drawn) and nobody has to leave more than `CAR_WITH` earlier
@@ -3091,6 +3109,9 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   `tools/venue.test.mjs` (the norms of the plan, at most 2 % of the venues that count). From gw 149 (`VP_END_GW`) a strip beside a wide
   stair hall, too narrow for a cubicle with a way past it, gives its far end from wall to wall to the toilet: what is short of width
   is divided along its length.
+  From gw 152 (`VP_LOW_GW`) a small shop whose whole back is the stair hall of the flats has its toilet and its closet on the 2.8 m of
+  floor before the hall, with 1.4 m in front of their doors: it had neither, and the denser cities have many such shops (15 of 583
+  venues against the norm, 7 before the cities grew).
 - **Nobody is put out of a vehicle; a full one lets nobody in.** Anton (2026-12-03): the game is as peaceful as it can be. Nobody dies;
   a driver or a passenger whose seat is asked for moves over to a free one, a vehicle with no free place cannot be got into, and on a
   scooter or a horse the former rider rides on as the second one. It is one law for whoever asks for a seat, the player, another
@@ -3260,6 +3281,11 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   standing at one of the places, told of a wall all that time). And every driver acts on it, not only those of the streets: a patrol
   car, a taxi, an ambulance stood before an animal for good, for the sending off was part of the street traffic. It is a part of
   the driver now (`Pilot.drive`). Test: `tools/pilotcars.test.mjs`.
+- **No way for a manoeuvre: the animals in its room are sent off.** The look ahead names whoever stands on the way of a car, and a car that
+  has to turn first has no way: a cat sat behind a pickup at the end of a track, the search found no turn past it, and the driver looked
+  again every few seconds for two minutes. Where a search for a manoeuvre finds nothing (`Pilot.planG`: a turn, a way out of a corner, a
+  place to park, of any driver), the animals in the room it searched are sent off (`Pilot.shooOff`), and the next look finds them gone.
+  Tests: `tools/pilotcars.test.mjs`; `tools/rdend.test.mjs` part 2, a cat behind the car: on its way back after 35 s (before: never).
 - **A car is a box, not a disc: whoever is beside its strip does not stop it.** The sense for bodies at the nose took the car for a disc
   about its middle, as it takes a walker, and stopped it for whoever was inside: a cart, a crate, a person standing at the edge of the
   road, which the car would have passed two to four cells clear of. They do not go, so the car stood for good; the taxi took it for a wall,
@@ -4392,6 +4418,10 @@ Design and migration: `docs/WORLDGEN.md`.
     104 buildings to 67. When one rank grows, the ranks above it are measured again. A larger size never costs a place: the sizes of a kind
     are tried from the largest down and the last one is the size of before (`CITY_LAND`, as `TOWN_LAND`); asked for the large size alone, two
     cities of 24 became a town and a village. Test: `tools/cityland.test.mjs`.
+  - *A larger place uses its land deeper* (`WV_DEEP_GW`, gw 152): a lot had to lie within `WV_FRONT` cells of a street, one row of houses to a
+    street, and two thirds of the land inside a city stayed empty: over all 69 cities of the test 1.43 times the buildings of a town. A city
+    builds to `WV_DEEP`, a second house behind the first with a footpath out, as in the blocks of any old city; 24 cities have 2908
+    buildings, 2611 before. Test: `tools/sizes.test.mjs`.
   - *What chooses a way does not measure it* (`RD_VIAL_GW`): a dirt track costs 1.3 times its length, so that the traffic takes a road
     where there is one; the limit of the way round was held against that price, and pairs of cities with a way of 1.4 times the straight
     line had no highway. The limit is held against the length: 23 of 24 pairs are joined (21 before).
@@ -4805,6 +4835,8 @@ Design and migration: `docs/WORLDGEN.md`.
     `WK_CAP.part` of `Mem.budget` (`Mem.share()`: a page that died for memory gets a smaller one with its smaller budget), and what
     the workers hold beyond their shares weighs on `Mem.over()` like anything of the page: the reach of the view is what fills a
     worker, and the quality is what takes the reach down (parts `bound`, `budget`).
+  - *What is too large for a kernel runs in JS.* The memory of a kernel has a limit (`MAX` of the lava kernel); a volcano wider than that
+    threw an error and had no flow at all. A caller asks the limit first and takes the JS twin beyond it. Test: `lava`, part 5.
   - *What serves nothing is let go at once.* The kernel of the lava flow (23 MB) lives while the lava moves: with the picture of the
     step wanted the page asks nothing, and once the flow has set (17 hours of every 24) the simulation goes on the thread that ran
     it (part `lava`; the page used to ask for the same picture twice a second and the worker kept the kernel for the answer). A
@@ -4968,7 +5000,11 @@ where they touch, its door on its street, a lot as wide as its type. Two steps, 
   nearer than its light is short: an open meeting in `P.meet.walls` (`{ wall, whole, party, opened, short }`).
 In the 24 places (`tools/meet.test.mjs`, `PART=houses`, measured from the buildings, ceiling `SHORT`): 23 walls kept windows
 against a neighbour they touch and 50 were blind before open air, now none; walls short of light 310 → 110 of 2446; homes 411 →
-405 (lots moved, the greedy order after them changed). Open: the backs and corners of lots (back yards as one green, a court),
+405 (lots moved, the greedy order after them changed). With the larger cities the price grew to one house in forty, for the places the
+streets are asked at are fixed and the room had moved: since `MEET_ROOM_GW` a lot of a town that does not fit slides along its street to
+the room, up to `MEET_ROOM` cells, and stays only if its front keeps the most street and its sides and its back are whole. The light of a side is asked along its whole length
+(three places of it missed the corner of a neighbour: 120 of 171 short walls were sides): in 24 worlds one house in fifty more, and
+walls short of light 5.4 % → 4.2 %. Open: the backs and corners of lots (back yards as one green, a court),
 a window into a window, the sun side.
 
 **Tests.** `node tools/test.mjs meet`: `seek` (a third variant is found where the stem's place alone has none; leximin; the order
@@ -5126,6 +5162,9 @@ that stands already than that house's own street. The turn of a door above stays
    its shelter out of the strip of `DOOR_WAY` cells before every door of its street; a stop of an avenue, set with its bays before
    the houses, is left a sign on its post where a door came to open onto it (a shelter stood in the gate of a village house, its
    glass across the door).
+9. A door with a wall right before it is shut, whatever else is good about its side (`DOOR_SHUT_GW`). The turn of a door looks for a side
+   with a street and with as many homes behind it as before; a door nobody can walk out of turns to any side that opens, even where
+   the house then holds a home less.
 
 **Tests.** `tools/doorway.test.mjs` draws every settlement of 12 worlds as the game draws it and looks out of every door: a place to
 stand (`step`), nothing across the way for 1.6 m (`ahead`), a walk to a street that is not round the block (`way`), the side of the
@@ -5988,6 +6027,16 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
   height, with 2 cells to spare. A machine that is held up over the ground all the same (something grew or was built there) has not
   landed: it goes up and takes another place (`Law.pad`, `H.no`). Tests: `tools/rotorroom.test.mjs` (where there is room, the physics
   itself comes down at every heading), `tools/law.test.mjs` part c.
+  The place is the nearest there is, however far: with the yards of a city built up there was none within 48 cells of the station, and the
+  helicopter came down on its roof, 37 cells up. Now it looks ring by ring, a few a frame while it waits over the station, up to 210
+  cells (`PAD_FAR`), and the roof is left for a city with no open ground at all. A ring whose land has not loaded is waited for, up to 20 seconds
+  (`PAD_WAIT`): what is not known yet is not a no. One wedged between blocks on the way down (it hung under the eaves of a
+  roof for good, the player on board) lets the player out after 12 seconds (`PAD_HELD`).
+- **Who follows matches the turn, not only the speed.** The pilot of a helicopter added the speed of the one it follows to its own and
+  counted all of its lean for stopping beside them. Someone who circles takes most of that lean only to be kept up with, so it came in too
+  fast, flew past and swung round a dragon rider 90 to 280 cells off. `Rotor.aim` leans with the turn of the point it follows as well
+  (feedforward of the acceleration, as in the guidance of a pursuer), and stops with what the turn leaves of the lean (the two are square
+  to each other: √(a² − t²)). Tests: `tools/rotorchase.test.mjs`, `tools/law.test.mjs` part b.
 - **A state that waits for a thing ends when the thing is gone.** The arrested player rides to the station in `Law.car` (`st` 3 or 5).
   When that car was destroyed on the way (a blast by the road, a fire), the state stayed: handcuffed, no car, no cell, for good (found
   while looking for the cause above). The state checks that its car still exists and takes the way a reload takes: another car on the
