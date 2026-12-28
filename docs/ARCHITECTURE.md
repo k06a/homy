@@ -1716,6 +1716,17 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
   either: it goes on at a crawl and no faster (with "free" there it pulled away along the wall and broke its next block). A way too
   near a wall is still a fault of whoever made the way; the driver just never pays for it with a house.
   Test: `tools/arena.test.mjs` (driver `bare`, `Pilot.drive` alone, breaks nothing on any stand; stand `house` is that corner).
+- **A driver keeps its body off a wall, not only its middle on the line.** In a tight bend the outer corner of the nose sweeps half the
+  length of a car wide of the line its middle keeps to a tenth of a cell. So the look ahead of `Pilot.wall` goes a body's length further
+  than the stop, with a cell of room (`PILOT_PACE.kl`, `km`), and where the body would touch a wall the wheel aims elsewhere
+  (`PILOT_CUT`: further along the way and up to 3 cells to a side of it, the least change that rolls free, held as long as it takes; a line that is free by half a cell is kept).
+  This is for every driver, in the one place all of them go through. A taxi caught the lamp post at the corner of a street at every ride
+  there, its middle dead on its line, and pressed on against it for a minute. Test: `tools/pilotcut.test.mjs` (that bend, and a post at
+  168 places beside it: 66 of them stop a driver who holds the line, none stops this one);
+  `tools/arena.test.mjs`: with walls close by on both sides (`street`, `esses`, `house`) the driver of the wheel alone touches a kerb a sixth
+  as often as before and gets round the corner of the house, where it used to stand for good.
+- **A nudge ends when the one ahead drives on.** A taxi nudges a vehicle that does not give way (`Taxi.patience`); as soon as there is
+  room between them (`TAXI.gap`) it follows it like any other. Test: `tools/taxinudge.test.mjs`.
 - **Drivers are raced before they are trusted.** A driving algorithm is a driver of the arena (`tools/arena.lib.mjs`:
   `ARENA.drivers.<name>`, anything that works the pedals and the wheel of `Drive.phys` from what a driver may know) and is compared with
   the driver of the game on the same stands by `node tools/arena.mjs board` before any of it moves into `Pilot`: hairpins, a narrow
@@ -1983,6 +1994,11 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
   round such a corner through the points that make it smoothest, never further than `KIN_JOG` cells off the way (a shortest path over the
   chords that stay near it, Imai and Iri 1988), before `Kin.round` rounds it. In nine ways of each of three worlds the places that turn by more than
   100° within 12 cells fell from 84 to 7. It stands in `Navi.carWay`, so it holds for everybody who drives.
+  A corner that keeps short pieces beside it still gets a small arc, and a car turns in 18.6 cells: 510 bends tighter than that were left on
+  120 ways of three worlds (128 km), and a car ran wide there into a kerb or a post. `Kin.ease` is the last step: an elastic band (Quinlan and
+  Khatib 1993) with the turning circle as its bound (DL-IAPS, 2020) hands a bend tighter than `KIN_TURN` on to the points beside it, no point
+  further than `KIN_JOG` from where it was; 100 are left, corners with no room for more, which a driver takes in a manoeuvre. Whoever draws a
+  way for a vehicle ends with it, and a stretch without a tight bend stays point for point (`tools/wayease.test.mjs`).
 - **Everybody who watches is in the same car, and no server says where it is.** The ride is a train and its place a timetable (`79_tour.js`): a new
   ride with another car in another country every `TOUR.len` seconds of the week, every piece of a way
   has its seconds (`Cruise.secs`: a street of a settlement twice those of a road), the hour

@@ -14,7 +14,7 @@
 // it changes ('way'), the stage ('ph') and an 'at' only when its real car parts from the rule (Lock.reckon); the others draw a car of the same
 // seed on the rider (Taxi.view, Taxi.follow). With somebody inside, the car is that player's vehicle, which Net already shows (Net.rideNow):
 // the rider is drawn on the way there, while waiting and driving away.
-const TAXI = { rr: 5, far2: [1.5, 2, 3, 5, 1e9], avg: 58, push: 5, V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24, pass: 60, tail: 24, bend: .9, slow: 12 };   // (tail, bend: Taxi.stop)
+const TAXI = { rr: 5, far2: [1.5, 2, 3, 5, 1e9], avg: 58, push: 5, gap: 9, V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24, pass: 60, tail: 24, bend: .9, slow: 12 };   // (tail, bend: Taxi.stop)
 // the side shifts tried to go round something in the lane, smallest first: lanes are about 4 m (20 cells), so up to a whole lane over
 const TAXI_DRV = { thr: .7 }, TAXI_OWN = { thr: .7, cars: false };   // how the taxi driver works the pedals (Pilot.pedals): a little brisker than the traffic
 const TAXI_OFF = [4, -4, 7, -7, 10, -10, 14, -14, 20, -20];   // (cells to the left: round a thing through the other lane first, the kerb side second: one side of the road, 74_town_round.js)
@@ -167,6 +167,12 @@ const Taxi = {
     const g = Kin.geo(c), rv = c.v < 0, f = L.s + (rv ? g.ar : g.af), A = Navi.at(L.l, clamp(f, 0, L.l.L)), k = rv ? g.ar : g.af, x = c.x + Math.sin(c.yaw) * k - A.x, z = c.z + Math.cos(c.yaw) * k - A.z;
     const r = clamp(x * Math.cos(A.yaw) - z * Math.sin(A.yaw), -12, 12); return Math.abs(r - (o || 0)) < 1 ? o || 0 : TAXI_Q(r);
   },
+  // a car that does not give way (it stands, or waits nose to nose): after a while (c.pt, 3 s) the taxi nudges it aside at a crawl, as a player
+  // can (Drive.shove in drive0: it moves over and drives back to its lane by itself). Once that one drives on and there is room between them,
+  // there is nothing to nudge: the taxi crept on behind a motorcycle at the pace of a nudge for a whole street
+  patience(c, blk, be, dt) {
+    if (blk === 'car' && be > TAXI.gap || blk !== 'car' && blk !== 'land') c.pt = 0; else if (blk === 'car' && c.v < 2) c.pt = (c.pt || 0) + dt;
+  },
   drive0(c, dt) {
     if (this.hold) return Town.place(c, 0);   // frozen for a picture (tools/shots/269.mjs)
     const L = c.lg; if (c !== this.car || !L || !L.l) { c.v = Math.max(0, (c.v || 0) - TAXI.brk * dt); return Town.place(c, dt); }
@@ -191,9 +197,7 @@ const Taxi = {
     else if (c.hme) { lim = 0; blk = c.blk = 'me'; be = c.be = 0; }   // its body would have gone over the player last frame (below): it waits for them, honking
     c.hT = c.hit ? (c.hT || 0) + dt : 0; if (R && c.hT > 2) c.rnd = R = null;   // going round does not get it free (the body touches at every step): give it up, the stuck steps below take over   // the body itself touched a house last frame (the guard below): that is a wall too
     if ((blk === 'car' || blk === 'me') && c.v < 1) { if ((c.hk = (c.hk || 0) + dt) > 1.2 && !c.honk) { c.honk = 1; Sfx.play('honk', c); } } else { c.hk = 0; c.honk = 0; }
-    // a car that does not give way (it stands, or waits nose to nose): after a while the taxi nudges it aside at a crawl, as a player can
-    // (Drive.shove below: it moves over and drives back to its lane by itself)
-    if (blk === 'car' && c.v < 2) c.pt = (c.pt || 0) + dt; else if (blk !== 'car' && blk !== 'land') c.pt = 0;
+    this.patience(c, blk, be, dt);
     if (c.pt > 3) { lim = Math.min(TAXI.push, A({ off: c.lo || 0, cars: false })); blk = c.blk; be = c.be; }
     if (c.pt > 9 && c.bo) { const q = c.bo; c.wbk = [Math.floor(q.x), 0, Math.floor(q.z)]; blk = 'wall'; }   // it would not move even when nudged (a bus, a lorry): as a wall
     // a wall on the way (a fence, a parked trailer, something built on the street): round it on the other side if that is free, decided while

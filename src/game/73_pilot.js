@@ -24,6 +24,7 @@ const PILOT_TR = { thr: .5 }, PILOT_GO = { thr: 1 };   // a driver of the traffi
 const PILOT_BEND = [6, 14, 26, 44, 70, 110, 170, 260, 400];   // how far ahead the bends are looked at (Pilot.bend): the first four always, the rest within the stopping distance
 // the weights of the wheel (see steer): the winner of the cone course
 const PILOT_CTL = { pp: 1.37, a: 2.49, b: .257, lo: 4.94, w: .293, ff: 0, fj: 15.3, fo: 0, st: 0, k: 3.64, ks: .815, hr: 1.16, m1: .11, m2: .67, mla: 1 };   // the winner of the race of 2026-12-02 (pursuit, 458.1 over 4 starts × 8 generations)
+const PILOT_CUT = [[1, 0], [1.5, 0], [1, 1], [1, -1], [1.5, 1], [1.5, -1], [2, 0], [1.5, 2], [1.5, -2], [2, 1], [2, -1], [2, 2], [2, -2], [2, 3], [2, -3], [.6, 0]];   // where the wheel aims (Pilot.wall): × the look, cells to the side of the way; the first is the way itself, the others are for where the body would touch a wall, the least change first
 // the numbers of the pace and the caution of a driver, bred in the arena with the weights of the wheel (tools/arena.mjs train; the genes and
 // their bounds: tools/arena.genes.mjs). One set for every driver of every kind of vehicle: the traits (below) move a driver about it.
 //   ba, ag — the sideways pull taken in a bend: the caller's A × ba × (.8 + aggr · ag); bb — the share of the brakes braked with for a bend
@@ -39,7 +40,8 @@ const PILOT_CTL = { pp: 1.37, a: 2.49, b: .257, lo: 4.94, w: .293, ff: 0, fj: 15
 //     beside the place one on the move will be over than beside one that is there now (so one that stopped to wait is not in the way);
 //     cs — the share of the two half widths kept free of one that stands (one parked at the kerb is passed close, the corridor of
 //     Town.ahead: asking for more, the driver stood behind it for ever while nobody above it saw a thing to go round)
-const PILOT_PACE = { ba: 1, ag: .4, bb: .6, lk: .95, lb: .25, pg: 5, wr: .3, wb: .6, wm: 4, wg: 2, eb: .45, lf: .55, la: 14, lt: .6, lg: 2.5, lw: .8, cl: 2, ch: .6, cf: .55, cg: 3, ca: 14, cw: .3, ct: .5, cm: 2, cs: .85 };
+//   kl, km — the look for a wall to steer past (Pilot.wall): body lengths further than the stop, cells kept beside it
+const PILOT_PACE = { ba: 1, ag: .4, bb: .6, lk: .95, lb: .25, pg: 5, wr: .3, wb: .6, wm: 4, wg: 2, eb: .45, lf: .55, la: 14, lt: .6, lg: 2.5, lw: .8, cl: 2, ch: .6, cf: .55, cg: 3, ca: 14, cw: .3, ct: .5, cm: 2, cs: .85, kl: 1.3, km: 1 };
 // the tiers of a manoeuvre (see plan): arc — cells a move of the search, lock — share of full lock, margin — room kept (cells: 1.45 a whole
 // cell, .85 / .5 none past the body), sp — outline points every sp cells, cell / nh — the grid of poses, max — poses looked at
 // shuffle: the K-turn (Plan.shuffle) and a short search on from its end (PILOT_LINK)
@@ -64,7 +66,7 @@ const PILOT_KIND = {
   bus: { skill: .9, aggr: .25, care: .8, patience: .75, back: .3, courtesy: .85 },
 };
 const Pilot = {
-  _R: null, rays: new Map(), ctl: PILOT_CTL, pace: PILOT_PACE, algo: null,   // algo: other tiers for the manoeuvres of unbox (the benchmark, tools/escape.mjs)
+  _R: null, rays: new Map(), ctl: PILOT_CTL, pace: PILOT_PACE, cuts: PILOT_CUT, algo: null,   // algo: other tiers for the manoeuvres of unbox (the benchmark, tools/escape.mjs)
   get R() { return this._R != null ? this._R : typeof Vis !== 'undefined' && Vis.far ? Math.min(PILOT_R, Vis.far(1)) : PILOT_R; },
   set R(v) { this._R = v; },
   // ways: L, at(s) → [x, z, yaw]; beyond the ends a way goes straight on
@@ -97,14 +99,15 @@ const Pilot = {
   //  - the bend ahead fed forward (ff): δ = atan(wb·κ), κ — how fast the way turns a little ahead;
   //  - Stanley (st): the leading axle (the front one, the rear one backing up) onto its nearest point of the way: δ = heading error +
   //    atan(k·e / (ks + v)).
+  // Where the body would touch a wall so, the driver aims elsewhere: further along the way and to a side of it (c.cut, PILOT_CUT, wall).
   // A driver's traits (c.drv, Pilot.trait) make the same rule sloppier: less skill looks further and reacts later.
   steer(c, W, s, rev, Cx) {
     const C = Cx || this.ctl, T = this.trait(c), g = Kin.geo(c), K = Vcls.get(c), v = Math.abs(c.v), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), sg = rev ? -1 : 1;
     let wa = 0;
     const loose = 1 + (1 - T.skill) * .8;
     if (C.pp) {
-      const rx = c.x + fx * g.ar, rz = c.z + fz * g.ar, look = (Math.min(26, Math.max(C.lo, C.a + v * C.b)) + g.wb * C.w) * loose, q = W.at(s + g.ar + sg * look);
-      const dx = q[0] - rx, dz = q[1] - rz, D = Math.max(1, Math.hypot(dx, dz)), al = _wrap(Math.atan2(dx, dz) - c.yaw - (rev ? Math.PI : 0));
+      const rx = c.x + fx * g.ar, rz = c.z + fz * g.ar, [lk, sd] = this.cuts[rev || Cx ? 0 : c.cut | 0], look = (Math.min(26, Math.max(C.lo, C.a + v * C.b)) + g.wb * C.w) * loose * lk, q = W.at(s + g.ar + sg * look);
+      const dx = q[0] + Math.cos(q[2]) * sd - rx, dz = q[1] - Math.sin(q[2]) * sd - rz, D = Math.max(1, Math.hypot(dx, dz)), al = _wrap(Math.atan2(dx, dz) - c.yaw - (rev ? Math.PI : 0));
       wa += C.pp * Math.atan(2 * g.wb * Math.sin(al) / D) * sg;
     }
     if (C.ff) { const j = Math.max(2, C.fj + v * .2), k = _wrap(W.at(s + sg * (j + C.fo))[2] - W.at(s + sg * C.fo)[2]) / j; wa += C.ff * Math.atan(g.wb * k); }
@@ -362,11 +365,31 @@ const Pilot = {
   // brakes take off in that room: the assured clear distance ahead of the traffic law, so in a tight place a driver slows by itself, and a
   // wall across its way it meets at a crawl (PILOT_CRAWL), where the blow breaks nothing. Looked at every fourth frame (the answer is
   // kept, less the way rolled since): a look costs about a thousand cells. As far as the way goes: where it ends the driver stops by itself.
+  // Forward the look goes a body's length further and keeps a cell of room (PILOT_PACE.kl, km), and a wall there is steered past: the same
+  // wheel rule with its aim further along the way and up to 3 cells to a side of it, the one it has or the first of PILOT_CUT that
+  // rolls free with that room, else the one that gets furthest (c.cut, as long as it takes). A line that rolls free with half a cell is kept:
+  // between two kerbs close by, asking for more there made the driver weave and brush them. The middle of a car can be on its line to a tenth of a cell
+  // while the outer corner of its nose sweeps half its length wide of it in a tight bend: a taxi caught a lamp post at every ride there and
+  // pressed on against it. (Sampling a few ways of driving on, throwing out those that touch, the least change first: the lattice of
+  // Werling et al. 2010, the dynamic window of Fox et al. 1997.)
   wall(c, W, s, sg, ctl, vt) {
     if ((c.wfn = (c.wfn || 0) + 1) & 3 && c.wfs === sg) return (c.wf -= Math.abs(c.v) / 60);
-    c.wfs = sg; if (Math.abs(c.v) < PILOT_CRAWL && Math.abs(vt || 0) < PILOT_CRAWL) return (c.wf = 1e9); if (!Walk.w || !Drive.wheels(c) || c.air > .05 || c.rl) return (c.wf = 1e9);
-    if (this.into(c, c.x, c.z, c.yaw, c.y, 0)) return (c.wf = this.pace.wg);   // (already in one: no room, so it goes on at a crawl, as the physics lets it, and no faster: with "free" it pulled away along the wall and broke its next block)
-    const K = Vcls.get(c), g = Kin.geo(c), v0 = Math.max(2, Math.abs(c.v)), N = this.pace, D = v0 * N.wr + v0 * v0 / (2 * K.brk * N.wb) + N.wm, q = Object.create(c), ds = 2, rev = sg < 0; let v = v0;
+    c.wfs = sg; if (!c.cut && Math.abs(c.v) < PILOT_CRAWL && Math.abs(vt || 0) < PILOT_CRAWL) return (c.wf = 1e9); if (!Walk.w || !Drive.wheels(c) || c.air > .05 || c.rl) return (c.wf = 1e9);
+    const K = Vcls.get(c), v0 = Math.max(2, Math.abs(c.v)), N = this.pace, D = v0 * N.wr + v0 * v0 / (2 * K.brk * N.wb) + N.wm, was = c.cut | 0, aim = sg > 0 && !ctl;
+    const look = (k, inf) => { c.cut = k; return this.reach(c, W, s, sg, null, vt, D + c.len * N.kl, inf); }, ks = [was, ...this.cuts.keys()].filter((k, i) => k && (!i || k !== was)), free = inf => ks.find(k => look(k, inf) > 1e8);
+    // already in one: no room, so it goes on at a crawl, as the physics lets it, and no faster (with "free" it pulled away along the wall and
+    // broke its next block), and aims where its body, a little slimmer, comes off it
+    if (this.into(c, c.x, c.z, c.yaw, c.y, 0)) { if (aim) { const k = look(0, -.6) > 1e8 ? 0 : free(-.6) || 0; c.cut = k; } return (c.wf = N.wg); }
+    if (aim) {
+      let cut = 0, best = look(0, was ? N.km : .5); if (best > 1e8) return (c.wf = 1e9);   // free along the way as it is, and a body's length further: free (back to it only with the room to spare)
+      cut = free(N.km) || free(.5) || free(.1) || 0; if (!cut) for (const k of ks) { const r = look(k, .5); if (r > best + 1) { best = r; cut = k; } }
+      c.cut = cut;
+    }
+    return (c.wf = this.reach(c, W, s, sg, ctl, vt, D, .5));
+  },
+  // how far (cells, up to D) the car gets, rolled forward so, before its body, inf bigger all round, stands in a wall; 1e9: free
+  reach(c, W, s, sg, ctl, vt, D, inf) {
+    const K = Vcls.get(c), g = Kin.geo(c), v0 = Math.max(2, Math.abs(c.v)), q = Object.create(c), ds = 2, rev = sg < 0; let v = v0;
     q.x = c.x; q.z = c.z; q.yaw = c.yaw; q.v = v * sg; q.wa = c.wa || 0;
     let y = c.y, sq = s;
     const end = (rev ? s : W.L - s) + .5;
@@ -375,9 +398,9 @@ const Pilot = {
       const t = -this.steer(q, W, sq, rev, ctl) * K.sa / (1 + Math.max(0, v - 12) / 22); q.wa += (t - q.wa) * (1 - Math.exp(-8 * ds / v));
       const tn = Math.tan(q.wa), b = Math.atan(-g.ar * tn / g.wb); q.yaw += sg * ds * Math.cos(b) * tn / g.wb; q.x += Math.sin(q.yaw + b) * ds * sg; q.z += Math.cos(q.yaw + b) * ds * sg;
       sq = this.proj(W, q.x, q.z, sq + ds * sg, 3, 3); y = this.under(q.x, q.z, y);
-      if (this.into(c, q.x, q.z, q.yaw, y, .5)) return (c.wf = e - ds);
+      if (this.into(c, q.x, q.z, q.yaw, y, inf)) return e - ds;
     }
-    return (c.wf = 1e9);
+    return 1e9;
   },
   // would the body at a pose (the ground about y there) stand in a wall: along its outline, pushed out a little, a column that rises more
   // than a step of the wheels (DRIVE_STEP) over the line from the ground under its tail to the ground under its nose. So a hill, a ramp, a
@@ -455,8 +478,8 @@ const Pilot = {
     vt = Math.min(vt, lv);
     const ns = this.drive(c, G.W, G.s, vt, dt, G.o || PILOT_TR);
     if (ns != null) G.s = ns; else { this.speed(c, vt, dt, G.o); G.s += c.v * dt; }
-    const yld = this.waits(c, dt) && Math.abs(c.cwt.v || 0) > .3, stall = vt > 1 && Math.abs(c.v) < .4 && !yld;   // pressing on and not moving: against something (not: waiting for a vehicle on the move to pass)
-    G.wait = (!free || stall || still) && !yld && Math.abs(c.v) < .6 && rest > 1 ? (G.wait || 0) + dt : 0;
+    const held = this.still(c, dt, vt > 1) > 1, yld = this.waits(c, 0) && Math.abs(c.cwt.v || 0) > .3, stall = vt > 1 && (Math.abs(c.v) < .4 || held) && !yld;   // pressing on and not moving: against something (not: waiting for a vehicle on the move to pass), though it shakes there at 3 cells a second
+    G.wait = (!free || stall || still) && !yld && (Math.abs(c.v) < .6 || held) && rest > 1 ? (G.wait || 0) + dt : 0;
     if (G.wait > 1.5 + T.patience * 5 && (G.retry = (G.retry || 0) - dt) <= 0) {
       G.retry = 2;
       const room = Plan.around(c, G.W, G.s, 90), dk = Plan.discs(c), g = Kin.geo(c);
@@ -606,6 +629,7 @@ const Pilot = {
   clear(c, W, s, rev) {
     const K = Vcls.get(c), w = Walk.w, look = c.v * c.v / (2 * K.brk) + this.pace.cl + this.trait(c).care * 2, hl = c.len / 2, hw = (c.wid || 6) / 2 + .4, sg = rev ? -1 : 1;
     if (W.rough && w) return this.rough(c, W, s, sg, look, hl, hw);
+    if (!rev && c.cut && c.wf > 1e8) return true;   // it steers past what stands on the way (wall): its body rolls free there
     let y0 = null; const fw = rev ? s : W.L - s;   // (as far as the way goes: the car never stands beyond its end, whatever is there)
     if (w) for (let e = 0; e <= Math.min(look, fw); e += 1) {
       const q = W.at(s + sg * (hl + e)), nx = Math.cos(q[2]), nz = -Math.sin(q[2]), fx = Math.sin(q[2]) * sg, fz = Math.cos(q[2]) * sg; let up = 0;
