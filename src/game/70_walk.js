@@ -592,7 +592,7 @@ const Walk = {
       Under.tick(dt, p); Town.update(dt, p); RdFar.frame(p, dt); Arm.tick(dt, p); Fest.tick(dt, p);
       Sport.tick(dt, p); Ball.tick(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p);
       if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); Quake.update(dt, p, w); }
-      Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Cruise.tick(dt, p); Film.tick(dt); Fix.update(dt, p);
+      Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Cruise.tick(dt, p); Film.tick(dt, p); Fix.update(dt, p);
       Ice.tick(dt, p); Grass.tick(dt, w); Till.tick(dt, w); Relax.tick(dt, p, w);
       Law.mind(); Nav.keep(dt);
     }

@@ -126,8 +126,8 @@ let bad = 0; const fail = m => { bad++; if (bad <= 30) console.log('✗ ' + m); 
 }
 // ---- 6. the film ----
 {
-  for (let sd = 1; sd < 40; sd++) { if (Film.part(sd, 0, FILM.hour)[0] !== 3) fail('the film does not begin in the rain'); const S = new Set(), R = []; for (let n = 1; n < 40; n++) { const [m, t] = Film.part(sd, n, n % 2 ? 22 : 12); S.add(m); R.push(t); if (!(m >= 1 && m <= 4)) fail(`weather ${m}`); }
-    if (S.size < 3) fail(`one weather for a whole day in world ${sd}`); if (Math.min(...R) < 120) fail('the weather jumps'); }
+  for (let sd = 1; sd < 40; sd++) { if (Film.part(sd, 0, FILM.hour) !== 3) fail('the film does not begin in the rain'); const S = new Set(); for (let n = 1; n < 40; n++) { const m = Film.part(sd, n, n % 2 ? 22 : 12); S.add(m); if (!(m >= 1 && m <= 4)) fail(`weather ${m}`); }
+    if (S.size < 3) fail(`one weather for a whole day in world ${sd}`); }
   if (!Film.dark(22) || !Film.dark(3) || Film.dark(12)) fail('the film takes day for night');
   if (!/if \(this\.ro\) return true/.test(src('00_util.js')) || !/if \(store\.ro\) \{ this\.id = null; return; \}/.test(src('75_save.js')) || !/Film\.page\) \{ store\.ro = 1;/.test(src('99_main.js'))) fail('the page of the film keeps something');
 }

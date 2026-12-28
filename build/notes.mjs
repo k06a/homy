@@ -7,10 +7,12 @@ export const NOTES = {
     ru: [
       "👆 В режиме ?drive можно осмотреться: крутите камеру вокруг машины пальцем или мышкой, приближайте двумя пальцами или колесом. Тап или клик включает следующий вид",
       "🥽 Поездку ?drive можно смотреть в VR-шлеме: вы летите над крышей машины и смотрите куда хотите",
+      "🚗 Поездка ?drive теперь одна на всех: кто бы и когда её ни открыл, он сидит в той же машине, на той же дороге, под тем же дождём. Каждые 20 минут новая машина и новые места",
     ],
     en: [
       "👆 Look around in the ?drive mode: turn the camera round the car with a finger or the mouse, bring it nearer with two fingers or the wheel. A tap or a click is the next view",
       "🥽 Watch the ?drive ride in a VR headset: you fly over the roof of the car and look wherever you like",
+      "🚗 The ?drive ride is now one for all: whoever opens it, whenever, sits in the same car on the same road in the same rain. Every 20 minutes there is another car and another country",
     ],
   },
   770: {

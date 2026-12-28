@@ -65,7 +65,7 @@ export const HZ_LIB = `(()=>{ const W = G.Walk, w = W.w, R = G.Render, gl = docu
 // draws a frame in a second, so a wait by the clock on the wall is a handful of frames and every picture is the first view: the wait here is
 // secs of the shot itself (at a standing one: till the vehicle is so many cells away), undrawn, and then the world stands still for the picture.
 // at: the clock of the day in seconds, 0 at seven in the morning; when: a condition for the start (as others close by), waited for 90 s of the game at most.
-export const RIDE = ['wait:3000', `setTimeout(() => { location.search = '?drive'; }, 50); 1`, 'wait:4000', READY, 'until:!!(G.Cruise.on && G.Cine.shot)', 'wait:15000'];
+export const RIDE = ['wait:3000', `setTimeout(() => { location.search = '?drive&t=0'; }, 50); 1`, 'wait:4000', READY, 'until:!!(G.Cruise.on && G.Cine.shot)', 'if (G.Tour) G.Tour.hold = 1; 1', 'wait:15000'];
 export const ride = (id, secs, at, when = 'true') => [NODRAW, `(()=>{ const W = G.Walk, C = G.Cine, D = G.CINE_SHOTS['${id}'], up = W._up || (W._up = W.update); let mine = null, w = 0; window.RODE = 0; ${at == null ? '' : `W.dayT = ${at}; `}W.update = function (dt) {
   const r = up.call(W, dt), c = G.Taxi.car; if (!c || !c.lg) return r;
   if (!mine || C.shot !== mine) { if ((w += dt) < 90 && !(${when})) return r; let S = { id: '${id}', D, a: [1, .4, .6, .5], T: 30 }; if (D.at) S = C.stand(c, S, .1, C.env(c)); if (S) { C.take(S, c); mine = C.shot; mine.cut = true; mine.T = 60; } return r; }
