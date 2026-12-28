@@ -12,6 +12,8 @@
 //    and so is one whose car has slid off the way of the move, though it rolls;
 //  - a driver that lets another vehicle go first is not stuck (Pilot.waits), unless that one does not get on for good;
 //  - a vehicle that pushes at a corner and shakes there stands, whatever its speed says (Pilot.still);
+//  - one that comes behind me along the same way is never waited for, however sharply the way turns ahead of me: it follows;
+//  - one the physics does not take this step goes on along its way all the same (Pilot.roll), whoever drives it;
 //  - one that is through before I can get there, and one that only comes after my tail has left: free (a gap is taken).
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -77,7 +79,7 @@ const N = way(0, 0, 0);   // my way: north along x = 0
   Object.assign(Pilot, P0); D.phys = () => {}; delete Town.place; }
 // two cars driven on by what they see (the brakes and the pull of their class, a thirtieth of a second a step): [touched, both through, least gap]
 const drive = (A, B, T, vmA, vmB, step) => {
-  let touched = false, gap = 1e9; const dt = 1 / 30, mv = (c, vm, o) => { const u = Math.min(vm, look(c, [o])), K = c.vc; c.v = u < c.v ? Math.max(u, c.v - K.brk * dt) : Math.min(u, c.v + K.acc * dt); c.ls += c.v * dt; const a = c.W.at(c.ls); c.x = a[0]; c.z = a[1]; };
+  let touched = false, gap = 1e9; const dt = 1 / 30, mv = (c, vm, o) => { const u = Math.min(vm, look(c, [o])), K = c.vc; c.v = u < c.v ? Math.max(u, c.v - K.brk * dt) : Math.min(u, c.v + K.acc * dt); c.ls += c.v * dt; const a = c.W.at(c.ls); c.x = a[0]; c.z = a[1]; c.yaw = a[2]; };
   for (let t = 0; t < T; t += dt) { if (step) step(t); mv(A, vmA, B); mv(B, vmB, A);
     const sa = Math.sin(A.yaw), ca = Math.cos(A.yaw), dx = B.x - A.x, dz = B.z - A.z, al = Math.abs(dx * sa + dz * ca), lt = Math.abs(dx * ca - dz * sa), par = Math.abs(Math.sin(A.yaw - B.yaw)) < .1;
     const ga = al - A.len / 2 - (par ? B.len : B.wid) / 2, gl = lt - A.wid / 2 - (par ? B.wid : B.len) / 2, g = Math.max(ga, gl); gap = Math.min(gap, g); if (g < 0) touched = true; }
@@ -106,6 +108,15 @@ for (const k of ['car', 'bus']) for (const ko of ['car', 'bus', 'tractor']) for 
 // ---- from the left, but in the place already; from the left, too fast to stop ----
 { const me = car(N, 150, 20), inPlace = car(way(-200, 200, H), 200, 4, 'bus'); ok(look(me, [inPlace]) < 1e8, 'one from the left that is in the place already is not waited for');
   const fast = car(way(-200, 200, H), 180, 40); ok(look(car(N, 172, 12), [fast]) < 1e8, 'one from the left too fast to stop is not waited for'); }
+// ---- a sharp bend: whoever comes behind me along the same way follows me, whatever way the bend turns; it is not one that crosses ----
+{ const corner = (sd, R = 10, A = 1.6, S = 200, L = 700) => ({ L, at(s) { if (s <= S) return [0, s, 0]; const u = Math.min(A, (s - S) / R), o = Math.max(0, s - S - A * R); return [sd * R * (1 - Math.cos(u)) + Math.sin(sd * u) * o, S + R * Math.sin(u) + Math.cos(u) * o, sd * u]; } });
+  for (const sd of [1, -1]) for (const s0 of [180, 188, 196, 204]) for (const back of [40, 90, 150]) for (const vq of [10, 25, 44]) for (const v of [0, 8]) {
+    const W = corner(sd), me = car(W, s0, v), q = car(W, s0 - back, vq), how = `${v} at ${s0 - 200} of a bend to the ${sd > 0 ? 'left' : 'right'}, the other ${back} behind at ${vq}`;
+    ok(look(me, [q]) > 1e8, 'waits for one behind it: ' + how); }
+  for (const sd of [1, -1]) { const W = corner(sd), me = car(W, 150, 12), q = car(W, 80, 30); let least = 1e9; const [hit] = drive(me, q, 40, 12, 44, () => { if (me.ls < 330) least = Math.min(least, me.v); });
+    ok(!hit && me.ls > 400 && least > 5, `round the bend to the ${sd > 0 ? 'left' : 'right'} with one behind: slowest ${least.toFixed(1)}, at ${me.ls.toFixed(0)}${hit ? ', touched' : ''}`); }
+  // and one that does cross from the right, or stands round the corner, is still seen there
+  const W = corner(1), me = car(W, 188, 0); ok(look(me, [car(way(-200, 212, H), 160, 20), car(way(200, 212, -H), 160, 20)]) < 1e8, 'nobody is let go at the bend any more'); ok(look(car(W, 170, 20), [car(W, 214, 0)]) < 1e8, 'one that stands round the corner is not seen'); }
 // ---- gaps: through before I can be there; coming only after I have left ----
 { ok(look(car(N, 60, 6), [car(way(200, 200, -H), 185, 30)]) > 1e8, 'one that is through long before me is waited for');
   ok(look(car(N, 170, 30), [car(way(200, 200, -H), 20, 6)]) > 1e8, 'one that comes long after me is waited for'); }
@@ -129,4 +140,10 @@ for (const k of ['car', 'bus']) for (const ko of ['car', 'bus', 'tractor']) for 
     for (let i = 0; i < 150; i++) { q.x += i % 2 ? .3 : -.3; Pilot.man(a, M, 1 / 30); } ok(asked > 1, 'one shakes on the spot: the manoeuvre goes on (' + asked + ')');
     Object.assign(Pilot, { cars: c0, life: l0, near: n0, drive: d0, speed: s0 }); }
   me.cwt = null; me.stl = 0; for (let i = 0; i < 60; i++) t = Pilot.still(me, 1 / 30, 1); ok(t > 1.9, 'nobody to wait for: held by something: ' + t); }
+// ---- a vehicle the physics does not take this step (just put somewhere, too far, no land ahead) still goes on along its way (Pilot.roll) ----
+{ const P0 = { near: Pilot.near, speed: Pilot.speed }, W = way(0, 0, 0), run = v => { const c = car(W, 100, v); c.x = 2; c.phy = 0; Pilot.near = () => false; Pilot.speed = (c, vt) => { c.v = vt; }; let s = c.ls; for (let i = 0; i < 60; i++) s = Pilot.roll(c, W, s, 12, 1 / 30); Object.assign(Pilot, P0); return [c, s]; };
+  const [c, s] = run(0); ok(Math.abs(s - 124) < .01 && Math.abs(c.z - 124) < .1, 'two seconds at 12 cells/s: 24 cells on, not ' + (c.z - 100).toFixed(1)); ok(Math.abs(c.x) < .2, 'and back on its way: ' + c.x.toFixed(2) + ' cells beside it');
+  // nobody throws away the answer of Pilot.drive: null means that the caller has to move the vehicle, or it stands there with the speed it had
+  const dir = new URL('../src/game/', import.meta.url), bare = []; for (const f of fs.readdirSync(dir)) fs.readFileSync(new URL(f, dir), 'utf8').split('\n').forEach((l, i) => { if (!/^\s*\/\//.test(l) && /(^|[;{}])\s*Pilot\.drive\(/.test(l)) bare.push(f + ':' + (i + 1)); });
+  ok(!bare.length, 'the answer of Pilot.drive is thrown away (use Pilot.roll): ' + bare.join(', ')); }
 console.log(bad ? `FAIL (${bad} of ${n})` : `ok: pilotcars, ${n} checks, ${met} crossings`); process.exit(bad ? 1 : 0);

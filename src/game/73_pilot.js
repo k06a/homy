@@ -145,6 +145,13 @@ const Pilot = {
     else thr = v > .05 ? Math.max(-1, a / K.brk) : Math.max(-hard, a / (K.acc * .6 * f));
     return Math.abs(thr) < .06 ? Math.sign(thr) * .06 : thr;   // (a touch of the pedal: let go it would roll on the drag)
   },
+  // drive() for a caller that has no placing of its own: a step the physics does not take (just put somewhere, too far, no land ahead) is
+  // rolled along the way with the same pedals, easing onto it. Without it the vehicle stood there with the speed it had, for everybody to wait for
+  roll(c, W, s, vt, dt, o) {
+    const ns = this.drive(c, W, s, vt, dt, o); if (ns != null || !(dt > 0)) return ns;
+    this.speed(c, vt, dt, o); const q = s + c.v * dt, a = W.at(s), b = W.at(q), k = Math.max(0, 1 - dt * 4);
+    c.x = b[0] + (c.x - a[0]) * k; c.z = b[1] + (c.z - a[1]) * k; c.yaw += Math.atan2(Math.sin(b[2] - c.yaw), Math.cos(b[2] - c.yaw)) * (1 - k); c.dist = (c.dist || 0) + c.v * dt; return q;
+  },
   // the speed of a car that is too far to be driven through the physics: the same pedals, nothing else
   speed(c, vt, dt, o) { Drive.pedal(c, Vcls.get(c), this.pedals(c, vt, o && o.thr || .5), dt); },
   // for how long (seconds) a vehicle asked to go has not got out of a circle of a few cells. Speed does not tell it: a car that pushes at a
@@ -484,6 +491,7 @@ const Pilot = {
   //  - one going my way (a leader) is followed at the safe speed of Krauss (1998; the car-following model of SUMO): the speed from which I
   //    still stop behind it if it brakes as hard as it can, v = −b·τ + √(b²·τ² + v_l² + 2·b·gap), τ the headway ch;
   //  - one that stands in my way, or comes the other way in it, I stop short of (cg cells);
+  //  - one behind me whose way comes over my body first follows me: it stops for me, I never for it;
   //  - one whose way crosses mine: the one on the right goes first (the rule of the road: SUMO's right-before-left junction), so of the
   //    two one goes and one waits, and which is which does not change while they brake (a rule by who is there first does: each slows
   //    for the other, then both go). One from my left is waited for all the same when it is in the place already, or comes too fast to
@@ -495,18 +503,22 @@ const Pilot = {
     c.cwt = null; const near = this._nearC || (this._nearC = []); near.length = 0;
     for (const q of Town.cars) { if (q === c || !q || q.hid || q.alt > 0 || mov && Math.abs(q.v || 0) < .3 || Occ.linked(c, q)) continue; const dx = q.x - c.x, dz = q.z - c.z, R = look + hl + (q.len || 10) + Math.abs(q.v || 0) * 4 + 8; if (dx * dx + dz * dz < R * R && this.level(c, q, 6)) near.push(q); }
     if (!near.length) return 1e9;
-    const vs = Math.max(v, 3), TH = (look + c.len) / vs + N.ct, B = this._cs || (this._cs = new Float64Array(5 * 96)); let lim = 1e9;
+    const vs = Math.max(v, 3), TH = (look + c.len) / vs + N.ct, B = this._cs || (this._cs = new Float64Array(5 * 96)), mx = Math.sin(c.yaw || 0), mz = Math.cos(c.yaw || 0); let lim = 1e9;
     for (const q of near) {
       // the places its body is over from now on: [x, z, from, till, cells its front has to go to it] every body's half width of its way, as far as it gets while I pass
       const qv = q.v || 0, av = Math.abs(qv), mv = av >= .3, sg = qv < 0 ? -1 : 1, ql = (q.len || 10) / 2, qr = (q.wid || 6) / 2, rs = mv ? hw + qr : (hw - N.cw + qr) * N.cs, R2 = rs * rs, R2m = (hw + qr + N.cm) * (hw + qr + N.cm);
       const qw = q.lw && q.phy ? q.lw : null, sy = Math.sin(q.yaw || 0), cy = Math.cos(q.yaw || 0), QK = Vcls.get(q), qa = Math.max(1, QK.acc);   // (it comes over a place at the soonest pulling away as hard as it can, and has left at the latest at the pace it has now)
       const qe = Math.max(0, ql - qr), end = qe + (mv ? Math.min(av * TH, 260) : 0), st = Math.max(2, qr, (end + qe) / 95); let n = 0;   // (discs of its half width: the first and the last a half width inside its ends)
       for (let o = -qe; n < 96; o += st) { const g = Math.min(o, end), a = qw ? qw.at(q.ls + sg * g) : null; B[n * 5] = a ? a[0] : q.x + sy * sg * g; B[n * 5 + 1] = a ? a[1] : q.z + cy * sg * g; B[n * 5 + 2] = mv && g > qe ? (-av + Math.sqrt(av * av + 2 * qa * (g - qe))) / qa : 0; B[n * 5 + 3] = mv ? (g + qe) / av : 1e9; B[n * 5 + 4] = g - qe; n++; if (o >= end) break; }
+      // does its way come over my body first, going my way there? Then it follows me and stops behind me (fo: how far it has to go to my body);
+      // what its way does further on, round a bend that my front is at already, is no crossing: compared by the heading alone, it was one
+      let fo = 1e9; if (mv && qv >= 0) for (let k = 0; k < n; k++) { const g = B[k * 5 + 4]; if (g <= 0) continue; const ex = B[k * 5] - c.x, ez = B[k * 5 + 1] - c.z; if (Math.abs(ex * mz - ez * mx) > hw + qr || Math.abs(ex * mx + ez * mz) > hl) continue;
+        const yw = qw ? qw.at(q.ls + g + qe)[2] : q.yaw || 0; if (Math.sin(yw) * mx + Math.cos(yw) * mz > .5) { fo = g; break; } }
       const stop = av * av / (QK.brk * 1.6) + av * .3 + 1;   // cells from a place within which it can no longer stop short of it
       for (let e = 0; e <= look; e += 2) {
         const a = W.at(s + hl + e), ta = (-v + Math.sqrt(v * v + 2 * K.acc * e)) / K.acc - N.ct, tb = (e + c.len) / vs + N.ct;
         let now = false, t1 = 1e9, d1 = 0; for (let k = 0; k < n; k++) { const ex = B[k * 5] - a[0], ez = B[k * 5 + 1] - a[1], d2 = ex * ex + ez * ez; if (d2 >= R2m) continue; const ti = B[k * 5 + 2]; if (ti <= 0) { if (d2 >= R2) continue; now = true; break; } if (ti <= tb && B[k * 5 + 3] >= ta && ti < t1) { t1 = ti; d1 = B[k * 5 + 4]; } }
-        if (!now && t1 > 1e8) continue;
+        if (!now && (t1 > 1e8 || d1 > fo)) continue;
         const hd = sy * Math.sin(a[2]) + cy * Math.cos(a[2]), hr = sy * Math.cos(a[2]) - cy * Math.sin(a[2]); let u;
         if (hd > .5 && qv >= 0) { if (!now) continue; const g = Math.max(0, e - N.cg), bt = brk * N.ch; u = Math.max(0, -bt + Math.sqrt(bt * bt + qv * qv + 2 * brk * g)); }   // a leader: where it is now
         else { if (!now && hr > .2 && d1 > stop) continue; u = Math.sqrt(2 * brk * Math.max(0, e - N.cg)); }   // (from my left and not there yet: it is the one to wait)

@@ -1,8 +1,10 @@
-// Build 776: the driver steers the body of its car past a wall (Pilot.wall, PILOT_CUT): the bend of a town with a lamp post on its outer side
-// (seed 20261139 at 2386,830), seen from above, with the taxi past the post.
-import { game, TOWN, view } from './lib.mjs';
-const LOOK = `G => [2392, 836, 118, 0, -1.5]`;
+// Build 776: a driver at a sharp bend does not wait for those behind it (Pilot.cars), tools/pilotcars.test.mjs. The place: the square of the town
+// where the vehicle of the ride stood before the bend near (15717, -18218) (ride 95 of the week, from 535 s on).
+import { READY, ride } from './lib.mjs';
 export default {
-  start: game(TOWN, 20261139),
-  shots: [{ name: 'lamp', note: 1, title: '🚕 The bend with the lamp post every taxi ran into', steps: view(LOOK, 20) }],
+  start: ['wait:3000', `setTimeout(() => { location.search = '?drive&t=114505'; }, 50); 1`, 'wait:4000', READY, 'until:!!(G.Cruise.on && G.Cine.shot)', 'wait:8000'],
+  shots: [
+    { name: 'bend-behind', note: 1, title: '🚗 Through the town, towards the sharp bend', steps: ride('chase', 12, 600) },
+    { name: 'bend-high', note: 1, title: '🚗 The square before the bend', steps: ride('high', 6, 600) },
+  ],
 };

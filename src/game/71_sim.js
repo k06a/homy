@@ -35,6 +35,9 @@ const Sim = {
     const vf = typeof Vis !== 'undefined' && Vis.far ? Vis.far(s) : s * 420;
     return Math.min(vf + k * SIM_RING, this.R * k);
   },
+  // the speed of a body that a plan places: the way of this step over its time. Further than it could have gone (top: its fastest), it was put
+  // there (the clock moved, it was late), and that is no speed: it keeps the one it had
+  pace(step, dt, top, was) { const u = step / Math.max(dt, .001); return u > top * 2 ? Math.min(Math.abs(was || 0), top) : u; },
   // shared standing height lookup routed through 71_ground.js
   floor(x, z, y, o) { return typeof Ground !== 'undefined' && Ground.at ? Ground.at(x, z, y, o) : null; },
   // shared leg physics for walkers (people, animals, legends) steered by their agent ('life' or 'etho')
