@@ -758,7 +758,7 @@ const Fix = {
         car.dr = 1;
         const W = Pilot.navi(R), sp = Pilot.proj(W, car.x, car.z, qS, 16, 20);
         const vt = clamp(FIX.V + (qS - sp) * 1.5, 0, FIX.V * 1.25);
-        Pilot.drive(car, W, sp, vt, sdt);
+        Pilot.roll(car, W, sp, vt, sdt);
       },
     };
     Sim.step(c, [typeof PILOT_R !== 'undefined' ? PILOT_R : Sim.R, FIX.near], kit, s.t, dt);

@@ -467,7 +467,7 @@ Object.assign(Folk, {
         plan: car => {
           const sg = stNow.rev ? -1 : 1, step = Math.hypot(stNow.x - car.x, stNow.z - car.z), y0 = car.yaw;
           if (stNow.mv) {
-            car.dist += step * sg; car.yaw = step > 3 + 60 * dt ? stNow.yaw : _turn(car.yaw, stNow.yaw, dt * 8); car.v = step / Math.max(dt, .001) * sg;
+            car.dist += step * sg; car.yaw = step > 3 + 60 * dt ? stNow.yaw : _turn(car.yaw, stNow.yaw, dt * 8); car.v = Sim.pace(step, dt, car.vmax || 24, car.v) * sg;
             let dy = (car.yaw - y0) % TAU; if (dy > Math.PI) dy -= TAU; else if (dy < -Math.PI) dy += TAU;
             car.steer = clamp(car.steer + (clamp(dy / Math.max(dt, .001) * .7 * sg, -1, 1) - car.steer) * Math.min(1, dt * 6), -1, 1);
             car.x = stNow.x; car.z = stNow.z;
@@ -483,7 +483,7 @@ Object.assign(Folk, {
           if (!tp || !tp.r2 || Math.hypot(stNow.x - car.x, stNow.z - car.z) > 18) return kit.plan(car);
           const W = this.carWay(tp.r2), sProj = Pilot.proj(W, car.x, car.z, stNow.d || 0, 14, 18);
           const errS = (stNow.d || 0) - sProj, vt = clamp(16 + errS * 2.2, 0, car.vmax || 24);
-          Pilot.drive(car, W, sProj, vt, sdt);
+          Pilot.roll(car, W, sProj, vt, sdt);
         },
       };
       Sim.step(c, FOLK_CAR_R, kit, h, dt);

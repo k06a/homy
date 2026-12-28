@@ -1717,6 +1717,14 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
   a passenger and a town count: finished, people run over, vehicles run into, walls touched, time, time off the way, time in the air, jolts. Turning round and parking have
   their own courses (`tools/escape.mjs`, `tools/cones.mjs`). The numbers of the driver of the game are a ratchet
   (`tools/arena.limits.json`): a change to `Pilot` may lower them, never raise them. Test: `tools/arena.test.mjs`.
+- **Who comes behind me follows me; I never wait for it.** One whose way comes over my body first, going my way there, stops behind me
+  (`fo` in `Pilot.cars`). Where a sharp bend lies between us the two headings alone say "from the right", and a driver at such a bend
+  stood for everybody who came up behind it on its own street. Test: `tools/pilotcars.test.mjs` (a bend each way, others behind).
+- **The answer of `Pilot.drive` is never thrown away.** Null means that the physics did not take the step, so the caller places the
+  vehicle; a caller with no placing of its own asks `Pilot.roll`, which rolls it on along the way. Test: the same file reads the sources.
+- **A jump is no speed** (`Sim.pace`). A body that a plan places has the speed of the way it covered, unless it could not have covered it:
+  then it was put there, and it keeps the speed it had. A resident's car put on its plan had 1000 cells/s, kept it while it stood, and
+  the drivers near it gave way to it. Test: `tools/carheld.test.mjs` (the clock moved).
 - **A driver sees the people and the vehicles, whoever called it.** The look at who is on the way is in the one step every caller goes
   through, `Pilot.drive`, like the wall: people and animals by `Pilot.life` (a caller that looked itself this step, with a skip of its
   own, is not asked twice), every other vehicle of `Town.cars` by `Pilot.cars`. Before, each caller had eyes of its own or none
