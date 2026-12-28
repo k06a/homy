@@ -4,7 +4,8 @@
 //  2. a driver who keeps to the timetable (Tour.pace) hunts about it, does not catch up after a stop, or drives far from the usual pace of a ride;
 //  3. the ride worked out at one go up to a moment (Cruise.wind) is another than the one driven there leg by leg (Cruise.add at other places of the line);
 //  3b. the time gone (Cruise.gone) jumps when the driver draws the way anew from where the car stands (round something in the way, by another street): the viewer was seated anew;
-//  3c. the viewer is seated in a bend (Tour.straight; the car joined at full speed met the wall of the corner), or far from the timetable for no reason (a straight road just behind passed over for one far ahead: a car that is early in a town cannot wait it off);
+//  3c. the viewer is seated in a bend (Tour.straight; the car joined at full speed met the wall of the corner), or far from the timetable for no reason (a straight road just behind passed over for one far ahead: a car that is early in a town cannot wait it off;
+//      or a long straight road looked for among the streets of a town, where a car goes slowly and a short one will do: seated 28 s early);
 //  3e. the hours of the world (Life.T) fall behind the programme in a page that was held up, and stay there: two viewers, two hours;
 //  3d. the way behind the place of a viewer is cut off up to beyond it, so that they are seated early (one who came in the first minutes, by up to 40 s); an early car is
 //  no slower than the timetable, and stays early;
@@ -47,6 +48,11 @@ Tour.from(50); { const a = Tour.now(); if (Math.abs(a - 50) > 1) fail('a moment 
   for (let s = 0; s < l.L - 700; s += 7) { const q = Tour.straight(l, s), r = Tour.straight(l, Math.max(0, 2 * s - q)); if (q < 0 || Math.abs(q - s) > TOUR.look) fail(`at ${s}: seated at ${q}`); if (Math.abs(r - s) < Math.abs(q - s) - 20) fail(`at ${s}: seated at ${q}, and the road is straight nearer, at ${r}`); for (let d = -TOUR.clear[0]; d <= TOUR.clear[1]; d += 5) if (q + d > 0 && Math.abs(Math.sin(yaw(q + d) - yaw(q))) > .1) { fail(`at ${s}: seated in a bend, at ${q}`); break; } }
   if (Tour.straight(l, 1180) > 1180) fail(`just past a straight road the seat is far ahead of the timetable, at ${Tour.straight(l, 1180)}`);
   if (Tour.straight(l, 100) !== 100) fail('a straight road, and the seat is elsewhere');
+  // (the streets of a town: a corner every 100 cells, then a long road. The way there goes at half the pace of a road, so 500 cells are half a minute)
+  const P = [[0, 0]]; for (let i = 0; i < 14; i++) { const q = P[P.length - 1]; P.push(i & 1 ? [q[0], q[1] + 100] : [q[0] + 100, q[1]]); } const e = P[P.length - 1]; P.push([e[0], e[1] + 1500]);
+  const m = Navi.line(P), n = Math.ceil(m.L / CRUISE.cell), T = m.ct = new Float64Array(n + 1); for (let i = 0; i < n; i++) T[i + 1] = T[i] + Math.min(CRUISE.cell, m.L - i * CRUISE.cell) / CRUISE.sec[i * CRUISE.cell < 1400 ? 1 : 0];
+  for (let s = 0; s < 1300; s += 7) { const q = Tour.straight(m, s), dt = Cruise.secs(m, q) - Cruise.secs(m, s); if (Math.abs(dt) > 4) { fail(`in the streets of a town, at ${s}: seated ${dt.toFixed(0)} s from the timetable`); break; } if (q > 20 && Math.abs(Math.sin(Navi.at(m, q + 25).yaw - Navi.at(m, q).yaw)) > .1) { fail(`in the streets of a town, at ${s}: a corner within 25 cells ahead of the seat at ${q}`); break; } }
+  if (Tour.speed && (Tour.speed(m, 700) !== CRUISE.sec[1] || Tour.speed(m, 2000) !== CRUISE.sec[0])) fail(`joined at ${Tour.speed(m, 700)} cells/s in a town and at ${Tour.speed(m, 2000)} on a road`);
 }
 // ---- 3e ----
 {
@@ -75,7 +81,7 @@ async function open(at) {
   await p.goto(url); p.up = () => p.waitForFunction(() => window.G && G.Film.up && G.Cine.shot && G.Taxi.car, { timeout: 900000, polling: 200 }); await p.up(); p.t1 = (Date.now() - real) / 1000; return p;
 }
 const look = p => p.evaluate(() => { const c = G.Taxi.car, T = G.Tour; return { t: T.now(), x: c.x, z: c.z, kind: c.units[0].type || c.kind || '', sd: G.Cruise.sd, legs: G.Cruise.legs, n: T.n, late: T.late, s: T.gone + G.Cruise.gone(c.lg), h: G.Life.h, T: G.Life.T, wx: G.Wx.mode, v: c.v }; });
-const N0 = 95, T0 = TOUR.len * N0 + +(process.env.AT || 700), A = await open(T0);   // (at 500 the way goes round a street corner tighter than the lock of a car, and who is held up there is not where the others are)
+const N0 = 95, T0 = TOUR.len * N0 + +(process.env.AT || 500), A = await open(T0);   // (500: in the streets of a town. Not 700 yet: there the way goes round a corner near (16485, -16162) that holds every car up for some 15 s, so who has passed it is not where the others are)
 // ---- 3 ----
 {
   const r = await A.evaluate(async () => { const C = G.Cruise, S = 700, sd = 77, w = G.Walk.w, end = r => { const e = r.l.pts[r.l.pts.length - 1]; return [e[0], e[1], r.legs, r.sd]; }, at = await new Promise(f => { const P = C.places(3000, -9000); C.begin([P[3].x, P[3].z], sd, r => f(r && P[3])); }); if (!at) return null;

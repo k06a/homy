@@ -18,9 +18,11 @@ const Tour = {
   off(late) { return Math.abs(late) > TOUR.lost; },
   // where on line l to join a ride that is at s now: the place nearest to that, ahead or behind, where the road runs straight, TOUR.clear cells behind
   // and ahead (a car put into a bend at full speed meets its wall). Not only ahead: in the streets of a town that is far off, and a car that is early
-  // there cannot wait it off, the streets are no quicker than the timetable
+  // there cannot wait it off, the streets are no quicker than the timetable. The car is joined at the pace the timetable has there (speed), and
+  // the slower that is the less room it takes: among the streets of a town no road is as straight as one is joined on at the pace of a road
+  speed(l, s) { const T = Cruise.times(l), i = clamp(Math.floor(s / CRUISE.cell), 0, Math.max(0, T.length - 3)); return Math.round(CRUISE.cell / (T[i + 1] - T[i])); },   // (cells a second; the last piece of a way is a short one)
   straight(l, s) {
-    const [b, f] = TOUR.clear, ok = q => { if (q < 0 || q + f >= l.L) return false; const y = Navi.at(l, q).yaw; for (let d = -b; d <= f; d += 5) if (q + d > 0 && Math.abs(_wrap(Navi.at(l, q + d).yaw - y)) >= .1) return false; return true; };
+    const ok = q => { if (q < 0) return false; const k = this.speed(l, q) / CRUISE.sec[0], b = TOUR.clear[0] * k, f = TOUR.clear[1] * k ** 1.5; if (q + f >= l.L) return false; const y = Navi.at(l, q).yaw; for (let d = -b; d <= f; d += 5) if (q + d > 0 && Math.abs(_wrap(Navi.at(l, q + d).yaw - y)) >= .1) return false; return true; };
     for (let d = 0; d <= TOUR.look; d += 10) { if (ok(s + d)) return s + d; if (ok(s - d)) return s - d; } return s;
   },
   // where try k to begin ride n is: a point of the world, far from the last ones
@@ -47,7 +49,7 @@ const Tour = {
     const s = this.straight(q.r.l, Math.min(Cruise.reach(q.r.l, this.at(this.now()).t - q.gone - q.r.t0), q.r.l.L - 60)), a = Navi.at(q.r.l, s); p.fly = true; p.x = a.x; p.z = a.z; p.y = TOUR.up; p.vx = p.vy = p.vz = 0; q.t += dt;
     const here = () => { for (let d = 0; d <= 120; d += 12) { const b = Navi.at(q.r.l, s + d); if (!w.cols.has(ckey(Math.floor(b.x) >> 4, Math.floor(b.z) >> 4))) return false; } return true; };
     if (q.t < TOUR.wait && !(q.t > .5 && here())) return;
-    this.seat = null; this.gone = q.gone; Cruise.board(q.r, { s, v: CRUISE.sec[0] });
+    this.seat = null; this.gone = q.gone; Cruise.board(q.r, { s, v: this.speed(q.r.l, s) });
   },
   tick(dt, p) {
     if (this.hold) { Cruise.k = 1; return; } if (this.n < 0) return; if (this.seat) return this.sit(dt, p);

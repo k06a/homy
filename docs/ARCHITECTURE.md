@@ -2023,7 +2023,9 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
   there; the joint of two ways is looked at the same (`Cruise.join`). A dead end is met `CRUISE.lead` seconds before the car, from further and further back, so that the ride turns off at a junction and is
   not begun anew more often than it must. Tests: `tools/cruise.test.mjs`.
 - **A viewer is seated where the timetable is, not where it was convenient.** The way behind a viewer is cut off only behind the place they
-  come to (`Cruise.wind`, `at`), the straight stretch to join at is the nearest one, ahead or behind (`Tour.straight`), and a car that is early drives
+  come to (`Cruise.wind`, `at`), the straight stretch to join at is the nearest one, ahead or behind (`Tour.straight`). The car is joined at the
+  pace the timetable has there (`Tour.speed`), and the slower that is the shorter the stretch may be: with the room of a fast road asked for in
+  a town, the seat was the next road out of it, half a minute early. And a car that is early drives
   slower than the timetable on an open road too (`TOUR.k`), or it would stay early. The hours since the first morning (`Life.T`) go with the
   time of day (`Film.sky`), whatever frames a held up page missed. Tests: `tools/tour.test.mjs`.
 - **A camera that looks for a view is a director with a table, not a script.** `Cine` (`79_cine.js`) has idioms (behind, drifting round, from
