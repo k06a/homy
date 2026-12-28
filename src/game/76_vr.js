@@ -266,8 +266,8 @@ const VR = {
     if (!this.mode) return;
     if (this.mode === 'xr') this.xrPose();
     const t = now(), dt = Math.min(.05, (t - this.padT) / 1000); this.padT = t;
-    this.pads(p, dt);
-    if (this.mode === 'xr') { this.joints(); this.handsTick(p, dt); this.steer(p, dt); }
+    if (!Cine.on) this.pads(p, dt);   // (in a film the viewer only looks: no stick, hand or tap acts in the world)
+    if (this.mode === 'xr') { this.joints(); if (!Cine.on) { this.handsTick(p, dt); this.steer(p, dt); } }
     if (this.two) {   // a finger (or a pinch) held down walks where the eyes look; while flying, looking up or down climbs or sinks
       const go = this.held && t - this.pt > 300, k = Walk.keys;
       if (go) { Walk.joy[0] = 0; Walk.joy[1] = -1; k.hold_up = p.fly && p.pitch > .45; k.hold_down = p.fly && p.pitch < -.45; this.going = true; }
@@ -366,6 +366,7 @@ const VR = {
   //   both hands: pinch and move them apart / together — the world grows / shrinks (the player becomes a child … a giant)
   // Bare hands hold no tools: building and digging in VR need controllers (see pads)
   grab(hd, src, frame, kind) {
+    if (Cine.on) return;
     if (this.hands[hd]) this.lose(hd);
     const h = this.hands[hd] = { hand: hd, kind: kind || 'pinch', ctl: kind === 'grip', src }, D = this.dbg;
     this.gestures().down(h);
@@ -514,6 +515,7 @@ const VR = {
   },
   // the sign: the suggested action of two quick pinches (a vehicle within reach, the door when seated) or the latest change (tool, flying…)
   drawSign(cam, e) {
+    if (Cine.on) return;   // (nothing to do in a film, so no sign of it)
     const f = this.fl, t = now(); let em = f && t - f.t < 1600 ? f.e : this.ctxEmo(), n = f && em === f.e ? f.n : 0; if (!em || !this.hp) return;
     const key = em + (n || ''), S = this.signs || (this.signs = new Map()); let tex = S.get(key);
     if (!this.PS) this.PS = compile(`#version 300 es
@@ -569,6 +571,7 @@ void main(){ vec4 c = texture(uTex, vUV); if (c.a < .5) discard; o = vec4(c.rgb,
     Walk.cam = c; try { Build.tap(Walk.pick(innerWidth / 2, innerHeight / 2, true)); } finally { Walk.cam = c0; }
   },
   press(down) {
+    if (Cine.on) return;
     const t = now();
     if (down) { this.pt = t; this.held = true; return; }
     if (!this.held) return; this.held = false;
@@ -622,6 +625,7 @@ void main(){ vec4 c = texture(uTex, vUV); if (c.a < .5) discard; o = vec4(c.rgb,
       gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]); gl.enable(gl.SCISSOR_TEST);
       Render.sky(cam); scene(cam);
       if (this.mode === 'xr') { this.drawHands(cam, e); this.drawSign(cam, e); }
+      if (Cine.on) continue;
       gl.disable(gl.DEPTH_TEST); Render.box(cam, e[0] + f[0] * d - ds, e[1] + f[1] * d - ds, e[2] + f[2] * d - ds, ds * 2, ds * 2, ds * 2, [1, 1, 1, .9]); gl.enable(gl.DEPTH_TEST);
     }
     ro.pc = null;

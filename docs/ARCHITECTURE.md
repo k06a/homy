@@ -1956,7 +1956,11 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
   following shots the camera flies (critically damped springs, the same at any frame rate); a standing camera comes and goes by a cut, and never stands on
   a carriageway. It flies where others drive: whoever comes between it and the vehicle, now or in the next second, it rises over like a crane
   (`Cine.over`: how high the eye must be for the line to the roof to pass over every body), and in dense traffic the shots close to the road
-  are taken less. A shot ends where a phrase of the music begins (`Music.at`), and at once when the vehicle is lost from sight.
+  are taken less. The viewer may take the camera (`Cine.turn`, `Cine.zoom`: a finger, the mouse, two fingers, the wheel) from where it is, and
+  `CINE.back` seconds after the last touch the director has it again. On the head (a headset, a phone in a viewer, the gyroscope) there are no
+  shots and no cuts: the eye rides a little over the roof of the vehicle at an even height, and nothing but the head turns the view. In a film the
+  viewer only looks: no hand, stick or tap acts in the world, and no sign or dot of the game hangs in the view (`tools/ridelook.test.mjs`, with
+  a made-up headset in a real page). A shot ends where a phrase of the music begins (`Music.at`), and at once when the vehicle is lost from sight.
 - **A puddle is a look of the ground, not water of the world.** Rain puts no water into the world (above), so where a puddle lies is a function of
   the place and the rain, the same in the shader and in the game (`Puddle.at`, `PUD_GLSL`, whole-number hashes): it stands on hard level ground under
   the open sky, grows with the rain and dries with it, and nothing of it is saved or sent. What stands in it is the picture itself, mirrored

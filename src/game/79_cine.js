@@ -13,8 +13,13 @@
 // Other vehicles: the camera flies in the lanes beside the vehicle, where others drive. It rises over them in time, like a crane (Cine.over: how
 // high the eye must be for the line to the roof to pass over every body on it, now and in the next second), and sinks again behind them. In dense
 // traffic the shots close to the road are liked less (`busy`), and one that stays hidden is given up like any that lost sight.
+// In the viewer's hands: a drag or a pinch takes the camera from where it is (Cine.turn, Cine.zoom) round the vehicle, and CINE.back seconds after
+// the last touch the director has it again. On the head (VR.mode: a headset, a viewer for a phone, the gyroscope): no shots and no cuts. The eye goes with
+// the vehicle a little over its roof, where nothing stands in its way, at an even height, and only the head turns it: a camera that turns by itself or
+// jolts makes people sick, and a vehicle seen under one tells the turns ahead (Meta, "Locomotion comfort and usability").
 // When: a shot ends on the beat, where a phrase of the music starts (Music.at), once its least time is over; at once when it lost sight of the vehicle.
-const CINE = { w: 1.1, wq: 7, wide: 1.2, lost: .8, near: 5, probe: 7, vis: .78, plan: 2.5, clear: 1.1, phrase: 7, body: 5, lift: 24, soon: [0, .35, .8] };   // body: cells kept free between the eye and another vehicle; lift: the most the eye rises over one; soon: the moments looked at (s)
+// body: cells kept free between the eye and another vehicle; lift: the most the eye rises over one; soon: the moments looked at (s); back: seconds the viewer keeps the camera; zoom: how near and how far they may put it
+const CINE = { w: 1.1, wq: 7, wide: 1.2, lost: .8, near: 5, probe: 7, vis: .78, plan: 2.5, clear: 1.1, phrase: 7, body: 5, lift: 24, soon: [0, .35, .8], back: 20, zoom: [15, 110] };
 // T: the least and the most seconds; gap: seconds before the idiom may come again; w: how much it is liked as such; rain, night, town, bend, open: what
 // raises it, busy: what traffic takes off. rig(o, k, a): the numbers of a following shot k of the way through (a: chances of this take, 0..1); at: a standing one
 const CINE_SHOTS = {
@@ -28,7 +33,13 @@ const CINE_SHOTS = {
   puddle: { w: 0, wet: 1.6, T: [7, 14], gap: 45, at: 1, y: [.9, 1.3], d: [8, 15], fov: [56, 46] },
   rise: { w: .35, bend: .6, open: .4, T: [9, 18], gap: 120, at: 1, y: [16, 30], d: [24, 44], fov: [44, 34] },
 };
+// the views that are no shots: the camera held by the viewer and the one on the head. k: the rate of the springs
+const CINE_HELD = {
+  own: { k: 7, rig: o => { const h = Cine.hold; o.az = h.az; o.r = h.r * Math.cos(h.el); o.h = 3 + h.r * Math.sin(h.el); o.lead = 0; o.up = 4; o.fov = 56; } },
+  head: { k: 1.1, rig: o => { o.az = 0; o.r = 8; o.h = 13; o.lead = 30; o.up = 6; o.fov = 70; } },
+};
 const Cine = {
+  hold: { az: 0, el: .3, r: 34 },
   up: 0, uv: [0], on: 0, shot: null, next: null, seen: {}, t: 0, st: null, sp: null, q: null, n: 0, lost: 0, vt: 0, log: [], pull: 1,
   // one step of a critically damped spring: x to `to`, V[i] its speed, w its rate
   spring(x, to, V, i, w, dt) { const d = x - to, e = Math.exp(-w * dt), j = (V[i] + w * d) * dt; V[i] = (V[i] - w * j) * e; return to + (d + j) * e; },
@@ -149,12 +160,25 @@ const Cine = {
     const was = this.shot; this.shot = { ...S, t: 0, cut: !was || !!S.D.at || !!(was && was.D.at) }; this.seen[S.id] = this.t; this.n++; this.lost = 0; this.next = this.job = null; this.nextT = 0;
     this.log.push([+this.t.toFixed(1), S.id]); if (this.log.length > 60) this.log.shift();
   },
+  // the viewer takes the camera: from where it is now. false: there is none to take
+  grab() {
+    const S = this.shot, u = Walk.ride, c = u && u.car, E = this.E, h = this.hold; if (!this.on || !S || !c || !E || VR.mode) return false;
+    if (S.id !== 'own') {
+      const dx = E[0] - c.x, dz = E[2] - c.z, y = E[1] - c.y - 3, sn = Math.sin(c.yaw), cs = Math.cos(c.yaw), d = Math.hypot(dx, dz); h.az = Math.atan2(dz * sn - dx * cs, -(dx * sn + dz * cs));
+      h.el = clamp(Math.atan2(y, d), .02, 1.4); h.r = clamp(Math.hypot(d, y), CINE.zoom[0], CINE.zoom[1]); this.take({ id: 'own', D: CINE_HELD.own, a: [], T: 0 }, c);
+    }
+    this.shot.T = this.shot.t + CINE.back; return true;
+  },
+  turn(ax, ay) { if (!this.grab()) return false; const h = this.hold; h.az = _wrap(h.az - ax); h.el = clamp(h.el + ay, .02, 1.4); return true; },   // the scene goes with the finger: ax to the right, ay down (radians)
+  zoom(k) { if (!this.grab()) return false; this.hold.r = clamp(this.hold.r * k, CINE.zoom[0], CINE.zoom[1]); return true; },
   // the viewer asks for another view: the next one comes as soon as it is planned
-  skip() { const S = this.shot; if (S) S.T = Math.min(S.T, S.t); },
+  skip() { const S = this.shot; if (S && S.id !== 'head') S.T = Math.min(S.T, S.t); },
   // ---- every frame ----
   frame(cam, dt) {
     const u = Walk.ride, c = u && u.car; if (!c) return false;
     this.t += dt; const beat = this.beat(dt); let S = this.shot; if (!S) { this.take({ id: 'chase', D: CINE_SHOTS.chase, a: [.5, .5, .3, .5], T: 14 }, c); S = this.shot; }
+    const head = !!VR.mode;
+    if (head !== (S.id === 'head')) { this.take(head ? { id: 'head', D: CINE_HELD.head, a: [], T: 1e9 } : { id: 'chase', D: CINE_SHOTS.chase, a: [.5, .4, .1, .5], T: 12 }, c); S = this.shot; S.cut = true; }
     S.t += dt; const D = S.D, q = this.pose(c, this.q || (this.q = {})), e = cam.eye, f = cam.f, E = this.E || (this.E = [0, 0, 0]), F = this.F || (this.F = [0, 0, 0]);
     // the plan of the next shot is made in the last seconds of this one, a slice of a millisecond a frame
     const left = S.T - S.t; if (!this.job && !this.next && left < CINE.plan) this.job = this.seek(c, Math.max(.3, left * .5));
@@ -171,17 +195,18 @@ const Cine = {
       const o = this.o || (this.o = {}), K = ['az', 'r', 'h', 'lead', 'up', 'fov']; D.rig(o, clamp(S.t / S.T, 0, 1), S.a);
       if (!this.st || S.cut) { this.st = K.map(k => o[k]); this.sp = K.map(() => 0); this.yw = q.yaw; this.yv = [0, 0]; this.sy = q.y; S.cut = false; this.pull = 1; this.up = 0; this.uv[0] = 0; }
       const st = this.st, P = this.p || (this.p = {}); st[0] = o.az + _wrap(st[0] - o.az);
-      for (let i = 0; i < 6; i++) P[K[i]] = st[i] = this.spring(st[i], o[K[i]], this.sp, i, CINE.w, dt);
+      for (let i = 0; i < 6; i++) P[K[i]] = st[i] = this.spring(st[i], o[K[i]], this.sp, i, D.k || CINE.w, dt);
       // the heading and the height the camera goes by are those of the vehicle, calmer: a bump or a jerk of the wheel does not shake the picture
       this.yw = q.yaw + _wrap(this.yw - q.yaw); this.yw = this.spring(this.yw, q.yaw, this.yv, 0, 2.2, dt); this.sy = this.spring(this.sy, q.y, this.yv, 1, 5, dt);
       q.yaw = this.yw; q.y = this.sy; this.place(P, q, E, F);
       // something stands between: the camera comes nearer along its ray, at once, and goes back slowly
-      const fr = this.free(q, E, c.ht); this.pull = fr < this.pull ? Math.max(fr, this.pull - dt * 5) : Math.min(fr, this.pull + dt * .35); see = fr > .55 ? 1 : 0;
+      const fr = head ? 1 : this.free(q, E, c.ht); this.pull = fr < this.pull ? Math.max(fr, this.pull - dt * 5) : Math.min(fr, this.pull + dt * .35); see = fr > .55 ? 1 : 0;
       const k = Math.min(this.pull, fr < .999 ? fr : 1), y = q.y + (c.ht || 8) * .8 + 1; E[0] = q.x + (E[0] - q.x) * k; E[1] = y + (E[1] - y) * k; E[2] = q.z + (E[2] - q.z) * k; cam.fov = P.fov * Math.PI / 180;
       // somebody else drives where the line of sight or the eye is: over them
-      const R = [q.x, y, q.z]; let up = 0; for (const t of CINE.soon) up = Math.max(up, this.over(R, E, this.others(c, t)) - E[1]); if (up > CINE.lift) { up = CINE.lift; if (this.over(R, [E[0], E[1] + this.up, E[2]], this.others(c, 0)) > E[1] + this.up + 1) see = 0; }
+      const R = [q.x, y, q.z]; let up = 0; if (!head) for (const t of CINE.soon) up = Math.max(up, this.over(R, E, this.others(c, t)) - E[1]); if (up > CINE.lift) { up = CINE.lift; if (this.over(R, [E[0], E[1] + this.up, E[2]], this.others(c, 0)) > E[1] + this.up + 1) see = 0; }
       this.up = this.spring(this.up, up, this.uv, 0, up > this.up ? 5 : 1.4, dt); if (this.up > .05) { const Y = E[1]; E[1] += this.up; if (this.free(q, E, c.ht) < .99) E[1] = Y; }
     }
+    if (head) { const p = Walk.p, a = Math.cos(p.pitch); F[0] = E[0] + a * Math.sin(p.yaw); F[1] = E[1] + Math.sin(p.pitch); F[2] = E[2] + a * Math.cos(p.yaw); } else if (S.id === 'own') see = 1;   // (the head looks for itself; the viewer sees what hides the vehicle)
     this.lost = see ? Math.max(0, this.lost - dt * 2) : this.lost + dt;
     const dx = F[0] - E[0], dy = F[1] - E[1], dz = F[2] - E[2], l = Math.hypot(dx, dy, dz) || 1; e[0] = E[0]; e[1] = E[1]; e[2] = E[2]; f[0] = dx / l; f[1] = dy / l; f[2] = dz / l; cam.roll = 0;
     if (S.t >= S.T && (beat || S.t > S.T + 8 || D.at) || this.lost > CINE.lost) {
