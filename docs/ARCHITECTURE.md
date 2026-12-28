@@ -1715,7 +1715,7 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
   (`PILOT_CUT`: further along the way and up to 3 cells to a side of it, the least change that rolls free, held as long as it takes; a line that is free by half a cell is kept).
   This is for every driver, in the one place all of them go through. A taxi caught the lamp post at the corner of a street at every ride
   there, its middle dead on its line, and pressed on against it for a minute. Test: `tools/pilotcut.test.mjs` (that bend, and a post at
-  168 places beside it: 65 of them stop a driver who holds the line, none stops this one);
+  168 places beside it: 66 of them stop a driver who holds the line, none stops this one);
   `tools/arena.test.mjs`: with walls close by on both sides (`street`, `esses`, `house`) the driver of the wheel alone touches a kerb a sixth
   as often as before and gets round the corner of the house, where it used to stand for good.
 - **A nudge ends when the one ahead drives on.** A taxi nudges a vehicle that does not give way (`Taxi.patience`); as soon as there is
