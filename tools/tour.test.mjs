@@ -3,7 +3,7 @@
 //  1. the clock of the programme (Film.clock) jumps, runs back, does not begin at FILM.hour, is not slow in the dark, or its day, its hours and Life.hourOf disagree;
 //  2. a driver who keeps to the timetable (Tour.pace) hunts about it, does not catch up after a stop, or drives far from the usual pace of a ride;
 //  3. the ride worked out at one go up to a moment (Cruise.wind) is another than the one driven there leg by leg (Cruise.add at other places of the line);
-//  3b. the distance gone (Cruise.gone) jumps when the driver draws the way anew from where the car stands (round something in the way, by another street): the viewer was seated anew;
+//  3b. the time gone (Cruise.gone) jumps when the driver draws the way anew from where the car stands (round something in the way, by another street): the viewer was seated anew;
 //  3c. the viewer is seated in a bend (Tour.straight; the car joined at full speed met the wall of the corner), or far from the timetable for no reason;
 //  4. two pages opened at different moments do not sit in the same car, at the same place of the same way, at the same hour and in the same weather;
 //  5. a page that slept is not seated anew where the ride is now, or the next ride does not begin on time.
@@ -20,20 +20,22 @@ const W = await game(), { Tour, TOUR, Cruise, CRUISE, Film, FILM, Life, Navi } =
   }
   if (slow / all < .6) fail(`dark for ${(slow / all * 100).toFixed(0)} % of the film`); for (let h = 0; h < 24; h += .25) if (Math.abs(Life.hourOf(Film.dayAt(h)) - h) > .001) fail(`dayAt(${h})`);
 }
-// ---- 2 ---- (a car whose mean speed is `m` at the pace 1, 25 to 45 as measured in towns and on roads, and that stands for 15 s now and then)
+// ---- 2 ---- (a car whose mean speed is `m` at the pace 1 where the timetable has 30, and that stands for 15 s now and then)
 for (const m of [28, 34, 40, 45]) {
   let late = 0, k = 1, worst = 0, end = 0, sw = 0, up = 0; for (let t = 0; t < 1800; t += .1) {
-    k = Tour.pace(late); const stop = t % 300 < 15 && t > 60; late += (TOUR.V - (stop ? 0 : m * k)) * .1; if (t > 200) worst = Math.max(worst, Math.abs(late)); if (t % 300 > 290) end = Math.max(end, Math.abs(late)); if (!stop) { const d = Math.sign(Tour.pace(late) - k); if (d && d !== up && up) sw++; if (d) up = d; }
+    k = Tour.pace(late); const stop = t % 300 < 15 && t > 60; late += (1 - (stop ? 0 : m * k / 30)) * .1; if (t > 200) worst = Math.max(worst, Math.abs(late)); if (t % 300 > 290) end = Math.max(end, Math.abs(late)); if (!stop) { const d = Math.sign(Tour.pace(late) - k); if (d && d !== up && up) sw++; if (d) up = d; }
   }
-  if (Tour.off(worst)) fail(`mean ${m}: ${worst.toFixed(0)} cells off the timetable`); if (sw > 14) fail(`mean ${m}: the pace hunts (${sw} turns)`);
+  if (Tour.off(worst)) fail(`mean ${m}: ${worst.toFixed(0)} s off the timetable`); if (sw > 14) fail(`mean ${m}: the pace hunts (${sw} turns)`);
 }
 for (const l of [-1e5, 0, 1e5]) if (Tour.pace(l) < .3 || Tour.pace(l) > 1.5) fail(`pace ${Tour.pace(l)}`);
-if (Tour.at(0).s !== CRUISE.first || Tour.at(TOUR.len + 10).n !== 1 || Tour.at(TOUR.len + 10).s !== CRUISE.first + 10 * TOUR.V) fail('the timetable of the hours'); if (TOUR.week % TOUR.len) fail('the week ends amid a ride');
+if (!(Tour.at(0).t > 0) || Tour.at(TOUR.len + 10).n !== 1 || Tour.at(TOUR.len + 10).t !== Tour.at(10).t) fail('the timetable of the hours'); if (TOUR.week % TOUR.len) fail('the week ends amid a ride');
+{ const on = Cruise.on; Cruise.on = 1; Cruise.c = {}; Cruise.lost = 0; Tour.n = Tour.at(Tour.now()).n; Tour.late = Tour.st = 0; if (Tour.over()) fail('seated anew for nothing'); Tour.st = TOUR.still + 1; if (!Tour.over()) fail('a car that stands for good keeps its viewer'); Tour.st = 0; Tour.late = TOUR.lost + 1; if (!Tour.over()) fail('far off the timetable, and not seated anew'); Tour.n = -1; Tour.late = 0; Cruise.c = null; Cruise.on = on; }
 Tour.from(50); { const a = Tour.now(); if (Math.abs(a - 50) > 1) fail('a moment of one\'s own'); } Tour.t0 = null;
 // ---- 3b ----
 {
-  const l = Navi.line([[0, 0], [0, 500], [300, 900], [300, 2000]]), far = 9000; Cruise.far = far; const a = Cruise.gone({ l, s: 700 }), q = Navi.at(l, 700), n = Navi.line([[q.x, q.z], [q.x + 8, q.z + 12], ...l.pts.slice(q.i + 1)]), c = Cruise.gone({ l: n, s: 0 });
-  if (Math.abs(a - (far - l.L + 700)) > .01 || Math.abs(a - c) > 25) fail(`the distance gone jumps from ${a.toFixed(0)} to ${c.toFixed(0)} when the way is drawn anew`); Cruise.far = 0;
+  const l = Navi.line([[0, 0], [0, 500], [300, 900], [300, 2000]]), far = 900, all = Cruise.secs(l, l.L); Cruise.far = far; const a = Cruise.gone({ l, s: 700 }), q = Navi.at(l, 700), n = Navi.line([[q.x, q.z], [q.x + 8, q.z + 12], ...l.pts.slice(q.i + 1)]), c = Cruise.gone({ l: n, s: 0 });
+  if (Math.abs(a - (far - all + Cruise.secs(l, 700))) > .01 || Math.abs(a - c) > 1) fail(`the time gone jumps from ${a.toFixed(1)} to ${c.toFixed(1)} s when the way is drawn anew`); Cruise.far = 0;
+  for (let s = 0; s <= l.L; s += 13) if (Math.abs(Cruise.reach(l, Cruise.secs(l, s)) - s) > .5) fail(`the place at the time of place ${s} is ${Cruise.reach(l, Cruise.secs(l, s)).toFixed(0)}`); if (!(all > l.L / CRUISE.sec[0] - .1 && all < l.L / CRUISE.sec[1] + .1)) fail(`${all} s for ${l.L} cells`);
 }
 // ---- 3c ----
 {
@@ -55,11 +57,11 @@ const look = p => p.evaluate(() => { const c = G.Taxi.car, T = G.Tour; return { 
 const N0 = 95, T0 = TOUR.len * N0 + +(process.env.AT || 500), A = await open(T0);
 // ---- 3 ----
 {
-  const r = await A.evaluate(async () => { const C = G.Cruise, S = 24000, sd = 77, w = G.Walk.w, end = r => { const e = r.l.pts[r.l.pts.length - 1]; return [e[0], e[1], r.legs, r.sd]; }, at = await new Promise(f => { const P = C.places(3000, -9000); C.begin([P[3].x, P[3].z], sd, r => f(r && P[3])); }); if (!at) return null;
+  const r = await A.evaluate(async () => { const C = G.Cruise, S = 700, sd = 77, w = G.Walk.w, end = r => { const e = r.l.pts[r.l.pts.length - 1]; return [e[0], e[1], r.legs, r.sd]; }, at = await new Promise(f => { const P = C.places(3000, -9000); C.begin([P[3].x, P[3].z], sd, r => f(r && P[3])); }); if (!at) return null;
     const one = await new Promise(f => C.begin([at.x, at.z], sd, r => C.wind(r, S, f))), two = await new Promise(f => C.begin([at.x, at.z], sd, f));
     for (let i = 0; two.legs < one.legs && i < 30; i++) { const s1 = Math.max(0, two.l.L - 2500 + (i * 397) % 900), q = await new Promise(f => C.follow(two, f)); if (!q) break; C.add(two, q, s1); }
-    return { one: end(one), two: end(two), a: one.s0 + one.l.L, b: two.s0 + two.l.L }; });
-  if (!r) console.log('     no way from the place of part 3'); else if (Math.hypot(r.one[0] - r.two[0], r.one[1] - r.two[1]) > .5 || Math.abs(r.a - r.b) > 30) fail(`worked out at one go and leg by leg: ${JSON.stringify(r)}`); else console.log(`ok   one way however it is worked out: ${r.one[2]} legs, ${r.a.toFixed(0)} and ${r.b.toFixed(0)} cells`);
+    return { one: end(one), two: end(two), a: one.t0 + C.secs(one.l, one.l.L), b: two.t0 + C.secs(two.l, two.l.L) }; });
+  if (!r) console.log('     no way from the place of part 3'); else if (Math.hypot(r.one[0] - r.two[0], r.one[1] - r.two[1]) > .5 || Math.abs(r.a - r.b) > 4) fail(`worked out at one go and leg by leg: ${JSON.stringify(r)}`); else console.log(`ok   one way however it is worked out: ${r.one[2]} legs, ${r.a.toFixed(0)} and ${r.b.toFixed(0)} s`);
 }
 // ---- 4 ----
 const B = await open(T0), same = async (what, gap) => {

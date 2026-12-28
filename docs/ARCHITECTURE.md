@@ -1950,12 +1950,13 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
   chords that stay near it, Imai and Iri 1988), before `Kin.round` rounds it. In nine ways of each of three worlds the places that turn by more than
   100° within 12 cells fell from 84 to 7. It stands in `Navi.carWay`, so it holds for everybody who drives.
 - **Everybody who watches is in the same car, and no server says where it is.** The ride is a train and its place a timetable (`79_tour.js`): a new
-  ride with another car in another country every `TOUR.len` seconds of the week, the distance gone is the time gone by one speed, the hour
+  ride with another car in another country every `TOUR.len` seconds of the week, every piece of a way
+  has its seconds (`Cruise.secs`: a street of a settlement twice those of a road), the hour
   (`Film.clock`) and the weather (`Film.part`) follow from the same clock. Whoever opens the page works the way out up to now, waits behind the
   curtain till the land is made, and joins the car at full speed on a straight stretch; the driver then keeps to the timetable by his pace alone
   (`Tour.pace`). For this the way must not depend on who asks: it is searched with the plans of all settlements on it made first (`Navi.way`,
   `full`; with a guess through a town whose plan was not there yet two pages drove two ways, and both into walls), it goes on from the road
-  before a settlement and, where that is a dead end, from further back (`Cruise.follow`), and the distance gone is counted from the end of
+  before a settlement and, where that is a dead end, from further back (`Cruise.follow`), and the time gone is counted from the end of
   the line (`Cruise.gone`), for a driver who goes round something draws the line anew from where the car is.
 - **A camera that looks for a view is a director with a table, not a script.** `Cine` (`79_cine.js`) has idioms (behind, drifting round, from
   the side, low at a wheel, ahead, high, waiting in the grass, at a puddle, on a rise), each with the time it may last and the pause before it

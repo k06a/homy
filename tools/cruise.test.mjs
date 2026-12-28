@@ -46,7 +46,7 @@ let bad = 0; const fail = m => { bad++; if (bad <= 30) console.log('✗ ' + m); 
     for (let k = 1; k < J.pts.length; k++) if (Math.hypot(J.pts[k][0] - J.pts[k - 1][0], J.pts[k][1] - J.pts[k - 1][1]) > 11) { fail('a jump in the joined line'); break; }
     if (!near(q.L, l.L - J.cut + m.L, 1)) fail('the joined line is not as long as its parts'); most = Math.max(most, J.pts.length); l = q;
   }
-  if (most > 700) fail(`the line grows with the ride: ${most} points`);
+  if (most > (2 * CRUISE.ahead + CRUISE.keep) / 10 + 60) fail(`the line grows with the ride: ${most} points`);
   const e = Navi.at(l, l.L); if (Cruise.join(l, line(e.x, e.z, e.yaw + Math.PI, 100), s)) fail('join takes a way that turns back'); if (Cruise.join(l, line(e.x + 60, e.z, e.yaw, 100), s)) fail('join takes a way that begins elsewhere');
 }
 // ---- 2b. a corner a car can take ----
