@@ -1,6 +1,7 @@
 // A long ride in the taxi (src/game/79_taxi.js), measured: does it get on for ten minutes in a row, and what holds it when it does not.
 //   node tools/taxi.ride.mjs                      — ten minutes of the game from the house of a town world, from settlement to settlement
 //   SEED=777 MIN=10 HTML=/path/index.html node tools/taxi.ride.mjs
+//   AT=x,z,yaw TO=x,z: one place again: the ride starts there and goes to TO first
 //   TRACE=1: a line of the car every 5 s · JSON=file: the whole record
 // The player calls the taxi by the button of a mark, gets in at the back and rides. Nothing is drawn; land comes from the workers of the
 // game and other cars live as they do for a player. FAST=4: up to four seconds of the game in one of the clock. When the taxi arrives before
@@ -55,13 +56,17 @@ await page.evaluate(seed => {
 }, SEED);
 const have = await page.evaluate(() => ({ s: !!G.Settle, c: !!G.Cruise, day: G.Walk.dayT, dl: G.DAY_LEN }));
 if (!have.s || !have.c) { console.log('the page does not show what the ride needs', have); await browser.close(); process.exit(2); }
-const go = await page.evaluate(() => { const n = NEXT(); if (!n) return null; const B = G.BigMap, w = G.Walk.w; B.open(); const i = G.Navi.add(w, Math.round(n.x), Math.round(n.z)); B.edit(i); document.querySelector('#bmap [data-bm=taxi]').click(); return { ...n, st: G.Taxi.st }; });
+const AT = env.AT && env.AT.split(',').map(Number), TO = env.TO && env.TO.split(',').map(Number);
+if (AT) { await page.evaluate(([x, z]) => { const p = G.Walk.p; p.x = x; p.z = z + 14; p.y = G.Walk.w.T.at(x, z) + 40; p.fly = true; }, AT); await page.waitForFunction(([x, z]) => G.Town.loaded(x, z) && G.Town.loaded(x + 60, z) && G.Town.loaded(x - 60, z), { timeout: 0, polling: 500 }, AT); await sleep(6000);
+  await page.evaluate(([x, z]) => { const s = G.Occ.stand(x, G.Walk.w.T.at(x, z + 14) + 2, z + 14, 12), p = G.Walk.p; p.fly = false; if (s) { p.x = s.x ?? s[0]; p.y = s.y ?? s[1]; p.z = s.z ?? s[2]; } }, AT); }
+const go = await page.evaluate(TO => { const n = TO ? { x: TO[0], z: TO[1] } : NEXT(); if (!n) return null; const B = G.BigMap, w = G.Walk.w; B.open(); const i = G.Navi.add(w, Math.round(n.x), Math.round(n.z)); B.edit(i); document.querySelector('#bmap [data-bm=taxi]').click(); return { ...n, st: G.Taxi.st }; }, TO);
 console.log('seed', SEED, 'to', JSON.stringify(go), JSON.stringify(have));
 if (!go || go.st !== 1) { console.log('no taxi came'); await browser.close(); process.exit(1); }
 await page.waitForFunction('G.Taxi.st !== 1', { timeout: 300000, polling: 200 }).catch(() => {});
 if (await page.evaluate(() => G.Taxi.st) !== 2) { console.log('the taxi did not arrive'); await browser.close(); process.exit(1); }
 await page.evaluate(() => { const T = G.Taxi, c = T.car, u = c.units[0], p = G.Walk.p, D = G.Drive, [a, b] = D.seatAB(u, 2), [x, z] = D.world(u, a, Math.sign(b) * (u.wid / 2 + 1.5)); p.x = x; p.z = z; p.y = c.y + 1; p.fly = false; const n = D.find(p); D.near = n; G.Walk.act('ride'); });
 await page.waitForFunction('G.Taxi.st === 3', { timeout: 30000, polling: 100 }).catch(() => {});
+if (AT) await page.evaluate(([x, z, yaw], [tx, tz]) => { const c = G.Taxi.car; c.x = x; c.z = z; c.yaw = yaw; c.v = 0; G.Kin.sync(c, false); G.Town.place(c, 0); G.Taxi.call(tx, tz); }, AT, TO);
 // the frames of the walk without the renderer from here on: steps of 1/30 s of the game, as fast as the machine goes but no faster than FAST
 // times the clock (land comes from workers, and they answer only between the steps). FAST=0: the page runs by its own frames, in real time
 await page.evaluate(FAST => { if (!FAST) return; window.requestAnimationFrame = () => 0; const W = G.Walk, w = W.w, t0 = performance.now(); let n = 0; window.OFF = 0;
