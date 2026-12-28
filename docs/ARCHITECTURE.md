@@ -1977,6 +1977,15 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
   `full`; with a guess through a town whose plan was not there yet two pages drove two ways, and both into walls), it goes on from the road
   before a settlement and, where that is a dead end, from further back (`Cruise.follow`), and the time gone is counted from the end of
   the line (`Cruise.gone`), for a driver who goes round something draws the line anew from where the car is.
+- **A way that a car cannot turn along is no way.** Where two roads meet at a sharp fork the search over the network may turn back on the spot:
+  right for a point, but a car swings out over the edge of the road and ends up on the slope or under a bridge. `Cruise.fold` finds a
+  turn of more than `CRUISE.fold` within 30 cells, `Cruise.whole` takes such a way as far as a little before it, and the ride goes on elsewhere from
+  there; the joint of two ways is looked at the same (`Cruise.join`). A dead end is met `CRUISE.lead` seconds before the car, from further and further back, so that the ride turns off at a junction and is
+  not begun anew more often than it must. Tests: `tools/cruise.test.mjs`.
+- **A viewer is seated where the timetable is, not where it was convenient.** The way behind a viewer is cut off only behind the place they
+  come to (`Cruise.wind`, `at`), the straight stretch to join at is the nearest one, ahead or behind (`Tour.straight`), and a car that is early drives
+  slower than the timetable on an open road too (`TOUR.k`), or it would stay early. The hours since the first morning (`Life.T`) go with the
+  time of day (`Film.sky`), whatever frames a held up page missed. Tests: `tools/tour.test.mjs`.
 - **A camera that looks for a view is a director with a table, not a script.** `Cine` (`79_cine.js`) has idioms (behind, drifting round, from
   the side, low at a wheel, ahead, high, waiting in the grass, at a puddle, on a rise), each with the time it may last and the pause before it
   comes again. A shot is tried before it is shown: rays from the vehicle to the camera at moments of the shot to come, on the way the car

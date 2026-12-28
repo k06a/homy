@@ -47,6 +47,15 @@ let bad = 0; const fail = m => { bad++; if (bad <= 30) console.log('✗ ' + m); 
     if (!near(q.L, l.L - J.cut + m.L, 1)) fail('the joined line is not as long as its parts'); most = Math.max(most, J.pts.length); l = q;
   }
   if (most > (2 * CRUISE.ahead + CRUISE.keep) / 10 + 60) fail(`the line grows with the ride: ${most} points`);
+  // a way that turns back on the spot, a hairpin of a mountain road (12 cells across the middle of each half) and a crossroads
+  { const arc = R => { const o = []; for (let i = 0; i <= 200; i += 5) o.push([0, i]); for (let a = 5; a < 180; a += 5) o.push([R - R * Math.cos(a * Math.PI / 180), 200 + R * Math.sin(a * Math.PI / 180)]); for (let i = 200; i >= 0; i -= 5) o.push([2 * R, i]); return Navi.line(o); };
+    const F = Cruise.fold(arc(3)); if (Math.abs(F - 200) > 25) fail('a way that turns back on the spot is not known: ' + F); if (Cruise.fold(arc(24)) >= 0) fail('a hairpin of a road is taken for a way that turns back');
+    { const p = []; for (let i = 0; i < 1500; i += 10) p.push([0, i]); const q = Navi.line([...p, ...arc(3).pts.map(v => [v[0], v[1] + 1500])]), h = Cruise.whole(q); if (!h || Cruise.fold(h) >= 0 || h.L < 1500 || h.L > 1700) fail('a way that turns back far on is not taken up to there'); if (Cruise.whole(arc(3)) !== null) fail('a way that turns back at once is taken'); }
+    { const e = Navi.at(l, l.L); if (!Cruise.join(l, line(e.x, e.z, e.yaw + 1.55, 420, 0), s)) fail('join refuses to turn at a crossroads'); }
+    // (two bends the same way, one at the joint and one a few cells after it, are one turn on the spot)
+    { const e = Navi.at(l, l.L), P = [[e.x, e.z]]; let y = e.yaw + 1.5, x = e.x, z = e.z; for (let i = 0; i < 60; i++) { if (i === 2) y += 1.3; x += Math.sin(y) * 10; z += Math.cos(y) * 10; P.push([x, z]); } if (Cruise.join(l, Navi.line(P), s)) fail('join makes a way that turns back at the joint'); }
+    const c = []; for (let i = 0; i <= 200; i += 5) c.push([0, i]); for (let i = 5; i <= 200; i += 5) c.push([i, 200]); if (Cruise.fold(Navi.line(c)) >= 0) fail('a crossroads is taken for a way that turns back');
+    const e = Navi.at(l, l.L), t = arc(3); if (Cruise.join(l, Navi.line(t.pts.map(p => [e.x + (p[0] * Math.cos(e.yaw) + p[1] * Math.sin(e.yaw)), e.z + (-p[0] * Math.sin(e.yaw) + p[1] * Math.cos(e.yaw))])), s)) fail('join takes a way that turns back further on'); }
   const e = Navi.at(l, l.L); if (Cruise.join(l, line(e.x, e.z, e.yaw + Math.PI, 100), s)) fail('join takes a way that turns back'); if (Cruise.join(l, line(e.x + 60, e.z, e.yaw, 100), s)) fail('join takes a way that begins elsewhere');
 }
 // ---- 2b. a corner a car can take ----
