@@ -123,7 +123,7 @@ const Span = {
     for (const e of [0, n - 1]) if (br[e] && !isNaN(pin[e]) && !(r.fo && r.fo[e]) && !(sb && sb.c[e])) br[e] = 0;   // (a deck forced by a junction or copied from the road alongside stays)
     if (NX.length && this.navCheck(r, NX)) { r.hy = null; r.isl = isl0; return this.prof(T, N, r); }
     this.runs(T, r);
-    if (op) Tunnel.mark(r, gn, pin, H);   // where the land stays far over the road: a tunnel (never where a bridge is)
+    if (op) Tunnel.mark(r, gn, pin, H, T.gw >= TN_COVER_GW);   // where the land stays far over the road: a tunnel (never where a bridge is)
     return r;
   },
   // two roads of one settlement that leave it the same way (a road and a track to places in one direction, a road that runs on along the

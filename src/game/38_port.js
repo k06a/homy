@@ -23,6 +23,8 @@ const PORT_ROUND = 260;   // the radius of the turn of a home voyage round its g
 // in cells, tools/idle.test.mjs holds it to the catalog), and a tour of its home ship has water (Port.tour).
 // PORT_BM, PORT_LM: the beam of the widest and the length of the longest ship a pier of each kind serves (cells; tools/voyage.test.mjs).
 // PORT_TOUR: what a tour of the home ship is tried with, the longest first: [the share of the length drawn for it, the radius of its turn].
+// PORT_OWN_GW: the tour of a port keeps clear of the lanes of the other harbours (Port.others), by PORT_OWN cells and the water either hull sweeps.
+const PORT_OWN_GW = 152, PORT_OWN = 60;
 const PORT_SM = [[100, 27], [100, 27], [170, 58]], PORT_TOUR = [[1, 260], [.7, 260], [.5, 260], [.5, 180], [.35, 180], [.25, 130]];
 const PORT_ALONG = [0, 360, -360, 720, -720, 1080, -1080], PORT_BM = [90, 140, 180], PORT_LM = [340, 800, 995], PORT_STEP = 12;   // (STEP: no bridge is narrower than what a grid of 12 cells finds: a footbridge with its margin is 21 across)
 // the ships of each kind of place (ids of SHIP in build/items/72_ships.mjs): [what sails a line, what stays at home]
@@ -356,14 +358,29 @@ const Port = {
   // turning to the other side, then shorter and with a tighter turn (PORT_TOUR), so the trawler of a small bay goes round its bay
   // and the one of an open coast as far out as it always did. (Before, a tour was 1400 to 3000 cells out or none at all: in 40 worlds
   // 6 ports of 109 had water for a ship and no voyage.) Pure: the field of the coasts and Port.clear. → the lane or null
+  // The timetables of one harbour are made as one (Ships.slot), and those of two harbours know nothing of each other: the tours of two ports of
+  // one coast crossed, and a destroyer went through a ferry (seed 8, tools/harbour.test.mjs). So the lanes are parted, as the routeing of
+  // ships parts them at sea (COLREG rule 10): a port keeps its tour clear of the lines of the other harbours round it and of the tours of the ports
+  // that come before it (Port.rank: nobody waits for anybody in a ring). How far (r.M) goes by the longest ships of the two: half the beam, and in a
+  // bend the bow and the stern stand out from the track by the sagitta, L² / 8R. One that finds no such water keeps clear by half as much,
+  // and at the worst sails where there is water, as before.
+  others(T, P) {
+    if (T.gw < PORT_OWN_GW) return null; const k = q => this.rank(T, q.gx, q.gz, q), me = k(P), W = [], sweep = q => PORT_BM[q.kind] / 2 + PORT_LM[q.kind] * PORT_LM[q.kind] / 8 / PORT_ROUND, add = (V, Q) => W.push({ M: PORT_OWN + sweep(P) + sweep(Q), n: V.length / 2, px: V.filter((v, i) => !(i & 1)), pz: V.filter((v, i) => i & 1) });
+    for (const Q of this.around(T, P.gx, P.gz, 4)) {
+      if (Q.key === P.key) continue; const l = this.line(T, Q); if (l && l.A.key === Q.key && l.B.key !== P.key) add(l.V, l.A.kind > l.B.kind ? l.A : l.B);
+      if (k(Q) > me) { const V = this.loop(T, Q); if (V) add(V, Q); }
+    }
+    return W.length ? W : null;
+  },
   tour(T, P, only, off) {
     const [ax, az] = this.off(P), h = hash2(P.gx, P.gz, T.s + 4715), out = new Map();
     // (the tours are tried against the plans of the ways: a road over the tour becomes a bridge that lets the ship
     // through, high or opening (38_seaway.js); a railway or a footpath often cannot, so first the tours that cross the plan of neither,
     // then any. only 1: just the first kind (where a port may stand, Port.leaves); only 2: just the tours that cross the plan of no
     // way at all (the other way round the bay of a ship whose bridge cannot let it through, Ships.final). off: how far it keeps from them, PORT_OFF)
+    const Wo = only === 1 ? null : this.others(T, P);   // (where a port may stand is asked before its neighbours are known)
     const Wa = this.plans(T, ax, az, 3000 * PORT_TOUR[0][0] + 600), Wb = Wa && only !== 2 ? Wa.filter(r => r.rail || r.cls === 5) : Wa;
-    for (const W of !Wa ? [null] : only ? [Wb] : [Wb, null]) for (let n = 0; n < PORT_TOUR.length; n++) for (const sd of [1, -1]) for (let j = 0; j < 6; j++) {
+    for (const f of Wo ? [1, .5, 0] : [0]) for (const W of !Wa ? [null] : only ? [Wb] : [Wb, null]) for (let n = 0; n < PORT_TOUR.length; n++) for (const sd of [1, -1]) for (let j = 0; j < 6; j++) {
       const kD = PORT_TOUR[n][0], r = PORT_TOUR[n][1];
       const a = (h - .5) * 1.6 + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * .45, D = (1400 + hash2(P.gx, P.gz, T.s + 4716 + j) * 1600) * kD, c = Math.cos(a), s = Math.sin(a);
       const dx = P.nx * c - P.ux * s, dz = P.nz * c - P.uz * s, fx = ax + dx * D, fz = az + dz * D, key = j + ':' + kD;
@@ -375,7 +392,7 @@ const Port = {
       for (let i = 0; i <= 8; i++) { const t = i * Math.PI / 8; V.push(cx - px * r * Math.cos(t) + dx * r * Math.sin(t), cz - pz * r * Math.cos(t) + dz * r * Math.sin(t)); }
       V.push(ax, az);
       ok = true; for (let i = 2; i + 3 < V.length && ok; i += 2) ok = this.clear(T, V[i], V[i + 1], V[i + 2], V[i + 3], 0, i + 4 >= V.length ? 120 : 0);   // the turn round the ground and the way home too
-      if (ok && !(W && W.length && this.crossed(W, V, off))) return V;
+      if (ok && !(W && W.length && this.crossed(W, V, off)) && !(f && Wo.some(r => this.crossed([r], V, r.M * f)))) return V;
     }
     return null;
   },

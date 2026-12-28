@@ -39,7 +39,7 @@ const MEET4_GW = 127;
 const MEET5_GW = 129;
 // since MEET6_GW the houses of a place meet each other: a wall and what stands before it (Meet.walls), a lot and its neighbours along
 // the street (Settle.plan, place1: joined or a yard apart, never a crack between two windows)
-const MEET6_GW = 130;
+const MEET6_GW = 130, MEET_ROOM_GW = 152, MEET_ROOM = 8;
 const Meet = {
   on(T) { return (T.gw | 0) >= MEET_GW; },
   settle(A, B, ok) {

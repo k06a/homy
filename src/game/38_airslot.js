@@ -19,9 +19,11 @@
 // mod 4. A route is at most AIR_HOP = 3 regions long, so two routes of one kind that meet at an airport never have the same rank, and
 // a route waits only for neighbours of a lower rank (before): the chain of what must be known first ends within three airports along
 // its row or column, for every seed.
+// Where the ground of a busy airport is given out nearly whole, a route that finds no start in steps of AIR_SLOT looks again in steps of
+// AIR_FINE (AIR_FINE_GW), as the ships of a harbour do that go between trains (SHIP_FINE): the gaps left over are shorter than AIR_SLOT.
 // A route that finds no start at all is not flown (out: 1; tools/airground.test.mjs counts them and holds a floor on what flies).
 // The parked aircraft of the pilots (AIR_PU) stand still for ever and are part of every profile's check (park).
-const AIR_P0 = 900, AIR_GMIN = AIR_GATE, AIR_SLOT = 5, AIR_GAP = 5, AIR_RWB = 10, AIR_RWA = 6, AIR_HOLD = 5;
+const AIR_P0 = 900, AIR_GMIN = AIR_GATE, AIR_SLOT = 5, AIR_GAP = 5, AIR_RWB = 10, AIR_RWA = 6, AIR_HOLD = 5, AIR_FINE = 1, AIR_FINE_GW = 152;
 Object.assign(Air, {
   rank(R) { return R.k ? 4 + ((R.A.rz % 4) + 4) % 4 : ((R.A.rx % 4) + 4) % 4; },
   // the routes of airport X, with or without their place in the timetable (the facts: Air.raw)
@@ -149,10 +151,10 @@ Object.assign(Air, {
   // the place of route R in the timetable of its two airports, among the routes put in before it (put): its start ph and what it
   // stays longer at B than at A (g: the nearest to none first, the gate of either airport never shorter than AIR_GMIN)
   slot(T, R, put) {
-    const H = R.P / 2, n = Math.round(H / AIR_SLOT), m0 = Math.floor(hash2(R.A.rx * 2 + R.k, R.A.rz, T.s + 931) * n), gm = Math.floor((R.G - AIR_GMIN) / AIR_SLOT / 2);
-    if (this.roomy(R)) for (let j = 0; j <= gm * 2; j++) {
-      const g = j ? (j & 1 ? (j + 1) / 2 : -j / 2) * AIR_SLOT * 2 : 0; if (!this.alone(R, g)) continue;
-      for (let m = 0; m < n; m++) { const ph = (m0 + m) % n * AIR_SLOT; if (put.every(D => this.clear(R, ph, g, D))) { R.ph = ph; R.g = g; return R; } }
+    const H = R.P / 2, h = hash2(R.A.rx * 2 + R.k, R.A.rz, T.s + 931), gm = Math.floor((R.G - AIR_GMIN) / AIR_SLOT / 2);
+    if (this.roomy(R)) for (const st of T.gw >= AIR_FINE_GW ? [AIR_SLOT, AIR_FINE] : [AIR_SLOT]) for (let j = 0; j <= gm * 2; j++) {
+      const n = Math.round(H / st), m0 = Math.floor(h * n), g = j ? (j & 1 ? (j + 1) / 2 : -j / 2) * AIR_SLOT * 2 : 0; if (!this.alone(R, g)) continue;
+      for (let m = 0; m < n; m++) { const ph = (m0 + m) % n * st; if (put.every(D => this.clear(R, ph, g, D))) { R.ph = ph; R.g = g; return R; } }
     }
     R.out = 1; return R;
   },

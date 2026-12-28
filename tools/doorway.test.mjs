@@ -36,8 +36,11 @@ const seeds = (process.env.SEEDS || '20261139,20261140,7,123456,99,20261133,4242
 // the share of the doors of each kind of settlement that may fail each check (what is left is named in the architecture; they only fall)
 // (measured at the gate over the 12 worlds: ahead 9 / 11 / 6, way 1 / 0 / 0, front 4 / 10 / 6 of 758 / 1477 / 959 doors; worlds made before
 // the gate are only measured: GW=100 shows 13 % and 20 % of the doors of towns and cities with something across the way)
-const MAX = { step: [0, 0, 0], ahead: [.004, .005, .004], way: [0, 0, 0], front: [.006, .005, .007] };   // (gw 139: ahead 2 / 7 / 1, way none, front 4 / 7 / 3 doors of 707 / 1688 / 519)
-const n = [0, 0, 0], bad = { step: [0, 0, 0], ahead: [0, 0, 0], way: [0, 0, 0], front: [0, 0, 0] }, by = {}, own = {}, t0 = performance.now(); let towns = 0, pics = 0;
+const MAX = { step: [0, 0, 0], ahead: [.004, .005, .004], way: [0, 0, 0], front: [.006, .001, .002] };   // (gw 139: ahead 2 / 7 / 1, way none, front 4 / 7 / 3 doors of 707 / 1688 / 519; gw 152: front 4 / 0 / 0, the forecourts apart)
+// a place with a forecourt of its own (cars stand, are filled or wait there) has its door on the forecourt, whichever side the street is nearest to: held apart,
+// as a share of the doors of these kinds (gw 152: 9 of 88 in the 12 seeds)
+const FORE = /^shop:(fire|dealer|service|fuel|motel)$/, FORE_MAX = .12;
+const n = [0, 0, 0], bad = { step: [0, 0, 0], ahead: [0, 0, 0], way: [0, 0, 0], front: [0, 0, 0] }, by = {}, own = {}, fore = [0, 0], t0 = performance.now(); let towns = 0, pics = 0;
 // The whole run is a quarter of an hour of one core on a runner, and a slow one once took longer than a job may (25 minutes). So the worlds
 // are dealt to HANDS processes (HAND=k takes every HANDS-th world from k on), each counts its doors, and the shares are judged over all of
 // them together as before: a share of one hand's few doors would say nothing. One world asked for by name, a list or a map stays here.
@@ -47,6 +50,7 @@ if (deal) for (const r of await Promise.all(Array.from({ length: HANDS }, (_, k)
   c.stdout.on('data', d => { o += d; }); c.on('error', rej); c.on('close', code => { const l = o.split('\n').find(l => l.startsWith('HAND ')); if (code || !l) rej(new Error(`the worlds of hand ${k} were not looked at (exit ${code}): ${o.slice(-600)}`)); else res(JSON.parse(l.slice(5))); });
 })))) {
   towns += r.towns; r.n.forEach((c, k) => { n[k] += c; }); for (const c in bad) r.bad[c].forEach((a, k) => { bad[c][k] += a; });
+  fore[0] += r.fore[0]; fore[1] += r.fore[1];
   for (const [to, from] of [[by, r.by], [own, r.own]]) for (const k in from) to[k] = (to[k] || 0) + from[k];
 }
 for (const [i, seed] of seeds.entries()) {
@@ -73,7 +77,7 @@ for (const [i, seed] of seeds.entries()) {
       const pt = (u, w) => d === 0 ? [v.x0 + u, v.z0 + w] : d === 1 ? [v.x1 - w, v.z0 + u] : d === 2 ? [v.x0 + u, v.z1 - w] : [v.x0 + w, v.z0 + u];
       const at = w => { const [x, z] = pt(mid, w), [x2, z2] = pt(mid - 1, w - 1); return [Math.min(x, x2) - ox, Math.min(z, z2) - oz]; };   // the walker's corner, its body on the line of the door, w cells out
       const [dx, dz] = pt(mid, 0), ds = look(v), near = Math.min(...ds); if (near > FAR) continue;   // (no street near it at all: a hut in the fields, a building of an estate)
-      n[K]++; const fails = [];
+      n[K]++; const fails = [], fc = K > 0 && FORE.test(what(X, b)); if (fc) fore[0]++;
       let w0 = 0, y0 = -1; for (const w of [-1, -2, -3]) { const [lx, lz] = at(w); y0 = foot(lx, lz, gy + v.y0 - YB); if (y0 >= 0) { w0 = w; break; } }
       if (y0 < 0) fails.push('step');
       else {
@@ -93,7 +97,7 @@ for (const [i, seed] of seeds.entries()) {
         for (let st = 1; st <= LIM && got < 0 && Q.length; st++) { const N = []; for (const [lx, lz, yy] of Q) { for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const qx = lx + ax, qz = lz + az, ny = foot(qx, qz, yy); if (ny < 0) continue; const key = (qz * S + qx) * HY + ny; if (seen.has(key)) continue; seen.set(key, st); if (onSt(qx, qz)) { got = st; break; } N.push([qx, qz, ny]); } if (got >= 0) break; } Q = N; }
         if (got < 0) fails.push(`way: no street within ${LIM} steps (the nearest is ${Math.round(d0)} cells off)`);
       }
-      if (ds[d] > near + SLACK) fails.push(`front: the street is ${ds.map(q => q > FAR ? '-' : q).join(' / ')} cells ahead of sides 0..3`);
+      if (ds[d] > near + SLACK && fc) fore[1]++; else if (ds[d] > near + SLACK) fails.push(`front: the street is ${ds.map(q => q > FAR ? '-' : q).join(' / ')} cells ahead of sides 0..3`);
       for (const f of fails) if (f.startsWith('ahead')) { const o = b.arb ? 'an arbour of an allotment (its gate is before its door)' : what(X, b) === 'shop:wash' && f.includes('no ground') ? 'a car wash (a floor before its bay)' : what(X, b) === 'shop:warehouse' && f.includes('a block') ? 'a warehouse (its stacks and its lorry keep off its door)' : ''; if (o) own[o] = (own[o] || 0) + 1; }
       for (const f of fails) { const k = f.split(':')[0]; bad[k][K]++; const kk = KIND[K] + ' ' + what(X, b) + ' ' + f.replace(/ \d+ cells out| within.*|: the street.*/, ''); by[kk] = (by[kk] || 0) + 1; }
       if (fails.length && cmd === 'list') console.log(`  seed ${seed} ${site} ${KIND[K]} ${s.name}: ${what(X, b)} at ${v.x0},${v.z0}..${v.x1},${v.z1} door to side ${d} at ${dx},${dz}: ${fails.join('; ')}${b.src ? ' ' + b.src : ''}`);
@@ -103,7 +107,7 @@ for (const [i, seed] of seeds.entries()) {
     }
   }
 }
-if (HAND >= 0) { console.log('HAND ' + JSON.stringify({ towns, n, bad, by, own })); process.exit(0); }
+if (HAND >= 0) { console.log('HAND ' + JSON.stringify({ towns, n, bad, by, own, fore })); process.exit(0); }
 let fail = 0;
 // the ground kept free of trees before a door (Settle.doorRect) lies on the side the door is on, before its middle
 if (GW >= 147) for (let d = 0; d < 4; d++) {
@@ -114,9 +118,11 @@ if (GW >= 147) for (let d = 0; d < 4; d++) {
 for (const [k, c] of Object.entries(own)) if (GW >= 139) { fail++; console.log(`✗ ${c} doors of ${k} have something of their own lot across the way out`); }
 const pc = (a, k) => (a / (n[k] || 1) * 100).toFixed(1) + ' %';
 for (const c of ['step', 'ahead', 'way', 'front']) for (let k = 0; k < 3; k++) if (bad[c][k] > MAX[c][k] * n[k]) { fail++; console.log(`✗ ${KIND[k]}: ${bad[c][k]} of ${n[k]} doors fail "${c}" (${pc(bad[c][k], k)}, at most ${(MAX[c][k] * 100).toFixed(1)} %)`); }
+if (fore[1] > fore[0] * FORE_MAX) { fail++; console.log(`✗ ${fore[1]} of ${fore[0]} places with a forecourt have the street nearer to another side (at most ${FORE_MAX * 100} %)`); }
 if (process.env.BY || cmd === 'list') for (const [k, c] of Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 40)) console.log(String(c).padStart(6), k);
 console.log(`gw ${GW}: ${towns} settlements, doors ${n.map((c, k) => c + ' ' + KIND[k]).join(', ')}`);
 for (const c of ['step', 'ahead', 'way', 'front']) console.log(`  ${c.padEnd(6)} ${bad[c].map((a, k) => `${KIND[k]} ${a} (${pc(a, k)})`).join(' · ')}`);
+console.log(`  places with a forecourt: ${fore[1]} of ${fore[0]} with the street nearer to another side`);
 if (n[0] + n[1] + n[2] < 2500 && !process.env.SEEDS) { fail++; console.log(`✗ only ${n[0] + n[1] + n[2]} doors looked at: the test has lost its towns`); }
 console.log((fail ? 'FAILED' : 'ok') + ': a door opens onto its street', Math.round((performance.now() - t0) / 1000) + ' s');
 process.exit(fail ? 1 : 0);

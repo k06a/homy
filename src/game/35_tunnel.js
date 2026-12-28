@@ -18,6 +18,10 @@ const TN_WIN = [0, 0, 30, 46, 46, 0, 0], TN_PIT = 2, TN_CUT = 22, TN_DEEP = 34, 
 const TN_SLAB = 4;
 // A tunnel begins outside the junction of its road (Tunnel.mark): a road has no tunnel point inside what a junction at its level holds
 // of it (Xing.holds: the junction with its flat, a point more); a road that passes another in its tunnel with no junction (far) keeps its tunnel.
+// A tunnel does not come out under the way that passes over it (TN_COVER_GW): the cutting before its portal is as wide as the road, and where the
+// upper way crosses at a slant one of its edges lay over that cutting with no bridge under it (seed 4242 at -4241,-2854: the edge of a road 38
+// cells over the motorway, tools/drive.test.mjs). So the bore goes on past the upper way as far as the land still covers it (cut and cover).
+const TN_COVER_GW = 152, TN_LID = 1;   // LID: the least land over the crown (cells)
 const _tn = new Float32Array(18 * 18), _tnl = new Float32Array(18 * 18), _tnt = new Float32Array(18 * 18), _tnc = new Float32Array(18 * 18), _tnr = new Array(18 * 18).fill(null);
 const Tunnel = {
   // the land the road follows: g with the narrow ridges taken off where that cuts deeper than TN_CUT (null: this road has no tunnels)
@@ -37,12 +41,19 @@ const Tunnel = {
   },
   // the tunnel points of a laid road: r.tn (0/1 per point), r.tns its runs [{ i0, i1 }], r.tni the run of each point (-1 none)
   // (H: the holds of the road's junctions: no tunnel point inside a junction at the road's level)
-  mark(r, gn, pin, H) {
+  // (cover: the world is one of TN_COVER_GW)
+  mark(r, gn, pin, H, cover) {
     const n = r.n, hy = r.hy, br = r.br, tn = new Uint8Array(n); let any = 0, jn = null;
     if (H) for (const h of H) { if (!h.j || h.j.far || h.j.up >= 0) continue; if (!jn) jn = new Uint8Array(n); for (let i = Math.max(0, Math.ceil(h.c - h.k - 1)); i <= Math.min(n - 1, Math.floor(h.c + h.k + 1)); i++) jn[i] = 1; }
     for (let i = 0; i < n; i++) if (!br[i] && isNaN(pin[i]) && gn[i] - hy[i] > TN_DEEP && !(jn && jn[i])) { tn[i] = 1; any = 1; }
     if (!any) return;
     for (let i = 1; i < n - 1; i++) if (!tn[i] && tn[i - 1]) { let j = i; while (j < n && !tn[j] && j - i < 3) j++; if (j < n && tn[j] && !br.subarray(i, j).some(v => v) && !(jn && jn.subarray(i, j).some(v => v))) for (let q = i; q < j; q++) tn[q] = 1; }   // short gaps close
+    if (cover && H) for (const h of H) {
+      const j = h.j; if (!j || j.up < 0) continue; const O = j.up ? j.B : j.A; if (O === r || !O.px) continue;
+      const w = RD_CLS[r.cls].w + (O.rail ? RL_W : RD_CLS[O.ring ? 3 : O.cls].w) + RD_STEP / 2;
+      const under = i => { for (let q = 0; q < O.n; q++) if (Math.abs(O.px[q] - r.px[i]) < w && Math.hypot(O.px[q] - r.px[i], O.pz[q] - r.pz[i]) < w) return true; return false; };
+      for (const d of [1, -1]) for (let i = d > 0 ? 1 : n - 2; i > 0 && i < n - 1; i += d) if (!tn[i] && tn[i - d] && !br[i] && isNaN(pin[i]) && !(jn && jn[i]) && gn[i] - hy[i] > TN_HS + TN_HC + TN_LID && Math.abs(i - h.c) < 40 && under(i)) tn[i] = 1;
+    }
     const tns = [], tni = new Int16Array(n).fill(-1);
     for (let i = 0; i < n; i++) if (tn[i]) { let j = i; while (j + 1 < n && tn[j + 1]) j++; if (j - i + 1 < TN_MIN) { for (let q = i; q <= j; q++) tn[q] = 0; } else { for (let q = i; q <= j; q++) tni[q] = tns.length; tns.push({ i0: i, i1: j, L: (j - i + 1) * RD_STEP }); } i = j; }
     if (tns.length) { r.tn = tn; r.tns = tns; r.tni = tni; }

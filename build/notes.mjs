@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  771: {
+    ru: [
+      "🚢 В новых мирах корабли соседних портов обходят друг друга, а у загруженных аэропортов больше рейсов",
+      "🚇 Тоннель шоссе уходит под дорогу над ним целиком: край верхней дороги больше не висит над выемкой",
+      "🚪 Дверь, упёртая в стену или забор, теперь выходит на другую сторону дома",
+    ],
+    en: [
+      "🚢 In new worlds ships of neighbouring ports keep clear of one another, and busy airports have more flights",
+      "🚇 A highway tunnel goes all the way under the road above it: the edge of the upper road no longer hangs over the cutting",
+      "🚪 A door that faced a wall or a fence now opens on another side of the house",
+    ],
+  },
   770: {
     ru: [
       "🚦 В городах стало меньше пробок: машины пропускают друг друга там, где полосы сходятся, не ждут припаркованных и не едут туда, где и так стоят",

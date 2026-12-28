@@ -1533,6 +1533,11 @@ the ring. `Tunnel.mark` leaves no tunnel point inside what a junction at the roa
 stands past the junction and the road between is in the cutting the junction is in. A road that passes another in its tunnel
 with no junction keeps its tunnel.
 
+A tunnel does not come out under the way that passes over it (`TN_COVER_GW`). The cutting before a portal is as wide as the road and has
+the walls of the land on both sides; where the upper way crosses at a slant its bridge ends before the cutting does, and the edge of
+its carriageway hung in the air 38 cells over a motorway (seed 4242 at -4241,-2854). `Tunnel.mark` goes on past the upper way as far as the
+land still covers the bore, the way a road is roofed where another crosses its cutting (cut and cover).
+
 A junction asked while it is planned is planned then and there (every world, no gate: such a place threw). The heights of a
 junction wait for the railways beside it (`Rail.meet`), a railway for the sea lanes over its line (`Seaway.lift`), a lane for its
 harbour, and a harbour reads the footpaths round it (`Port.plans`), whose lines go round the islands of the junctions
@@ -2072,6 +2077,8 @@ t (a pure function of the seed and the clock), and an agent steers the mover's o
     every other stand and the pilots' own by the hangar counted as standing there always; and the runway holds one aircraft at a
     time, from ten seconds before a touchdown until it is back on the taxi line, from leaving the taxi line to line up until it has
     lifted off (the runway separation of ICAO Doc 4444, 7.10). A route that finds no place is not flown.
+    A field full of routes is looked through twice (`AIR_FINE_GW`): in steps of 5 s, and where no start is free, second by second.
+    A free place 4 s wide is a place; longer stays at the gate would give none, for the ground repeats with the period anyway.
   The airports are endless and every route shares its fields with up to six others, so *the order of putting in must end near*:
   a route along a row of regions has the rank of its western end's column mod 4, one along a column 4 + its northern end's row
   mod 4; a route is three regions long at most, so two routes of one kind at one field never share a rank, and a route waits only
@@ -2098,6 +2105,11 @@ t (a pure function of the seed and the clock), and an agent steers the mover's o
   - *the use* (`Port.tour`, every world): the tour of a home ship is as long as its water: the length drawn for it first, then
     turning to the other side, then shorter with a tighter turn (`PORT_TOUR`). The first try is the tour as it always was, so no
     voyage that sailed has changed, and the piers of the worlds made before that stand in a bay sail too.
+  - *the water between harbours* (`Port.others`, `PORT_OWN_GW`): two ports a bay apart each made their own timetable over the same
+    water, and a tour of one crossed the lane of the other with nobody to give way. A tour keeps clear of the lanes of the other
+    harbours and of the tours of ports of a higher rank by what both hulls sweep as they turn (half the beam and L² / 8R), the way
+    a vessel not using a traffic lane keeps clear of it (COLREG rule 10). Where the water has no room for the whole of it the tour asks for half, then for none: it is
+    never lost to the rule
   Generalisation: *a generator that places a thing and a system that uses it ask the world one question, through one function; two
   rules for one fact drift apart, and what falls between them is a thing that stands and can never work* (the same shape as the
   pier under a bridge above: there the place did not ask what was built, here it did not ask whether a ship gets out). What the
@@ -4888,7 +4900,11 @@ where they touch, its door on its street, a lot as wide as its type. Two steps, 
   nearer than its light is short: an open meeting in `P.meet.walls` (`{ wall, whole, party, opened, short }`).
 In the 24 places (`tools/meet.test.mjs`, `PART=houses`, measured from the buildings, ceiling `SHORT`): 23 walls kept windows
 against a neighbour they touch and 50 were blind before open air, now none; walls short of light 310 → 110 of 2446; homes 411 →
-405 (lots moved, the greedy order after them changed). Open: the backs and corners of lots (back yards as one green, a court),
+405 (lots moved, the greedy order after them changed). With the larger cities the price grew to one house in forty, for the places the
+streets are asked at are fixed and the room had moved: since `MEET_ROOM_GW` a lot of a town that does not fit slides along its street to
+the room, up to `MEET_ROOM` cells, and stays only if its front keeps the most street and its sides and its back are whole. The light of a side is asked along its whole length
+(three places of it missed the corner of a neighbour: 120 of 171 short walls were sides): in 24 worlds one house in fifty more, and
+walls short of light 5.4 % → 4.2 %. Open: the backs and corners of lots (back yards as one green, a court),
 a window into a window, the sun side.
 
 **Tests.** `node tools/test.mjs meet`: `seek` (a third variant is found where the stem's place alone has none; leximin; the order
@@ -5046,6 +5062,9 @@ that stands already than that house's own street. The turn of a door above stays
    its shelter out of the strip of `DOOR_WAY` cells before every door of its street; a stop of an avenue, set with its bays before
    the houses, is left a sign on its post where a door came to open onto it (a shelter stood in the gate of a village house, its
    glass across the door).
+9. A door with a wall right before it is shut, whatever else is good about its side (`DOOR_SHUT_GW`). The turn of a door looks for a side
+   with a street and with as many homes behind it as before; a door nobody can walk out of turns to any side that opens, even where
+   the house then holds a home less.
 
 **Tests.** `tools/doorway.test.mjs` draws every settlement of 12 worlds as the game draws it and looks out of every door: a place to
 stand (`step`), nothing across the way for 1.6 m (`ahead`), a walk to a street that is not round the block (`way`), the side of the

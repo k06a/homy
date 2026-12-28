@@ -8,7 +8,8 @@
 // stands between places a road can stand on: the land goes on past the ends, a rift one sample wide is no foot, Tunnel.open feet).
 // A road in its tunnel passes under a road on the mountain with no junction (Xplan.base), or the junction lifts it to the summit.
 //   1. the census: in the worlds of the list no point of a road under a ridge its tunnel takes off lies more than a bridge height
-//      (SP_BRH) over the land, and the list has such ridges;
+//      (SP_BRH) over the land, and the list has such ridges (but where it passes over another way on a bridge: there it is as high as
+//      the clearance asks, and comes down from it at the slope of its class: seed 4242 at 4426,-98, two motorways, 20 cells apart);
 //   2. the named roads: the motorways of seeds 880612074 and 4242 nowhere climb steeper than their class with a quarter to spare;
 //   3. the named rift: the road of seed 880612074 at 1993,1600 crosses its rift on a deck over the rims, not under the water in it.
 //   4. two held heights the slope of the class cannot join are joined by one even grade from flat to flat (Span.hold since SP_EVEN_GW):
@@ -17,7 +18,7 @@
 // Knobs: V=1 lists every finding, GW=<n> another world version (the rule holds since TN_GORGE_GW: before it the test only counts).
 import { game } from './gen/load.mjs';
 import { world, forget } from './critics/lib.mjs';
-const W = await game(), { Roads, Span, Tunnel, RD_CLS } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = true;
+const W = await game(), { Roads, Span, Tunnel, Xing, RD_CLS } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = true;
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); }, miss = m => { if (ON) fail(m); else if (V) console.log('  (old world) ' + m); };
 const R = 5000, BRH = 9, NAMED = { 880612074: 'e2147516412:2147516415', 4242: 'e2147647486:2147713024' }, RIFT = [880612074, 'e2147581952:2147450882', 1999, 1595];
 let under = 0, over = 0;
@@ -26,7 +27,9 @@ for (const seed of [880612074, 4242, 20261129, 1767951604]) {
   for (const r of Roads.all(T, N, -R, -R, R, R).roads) { if (r.cls > 4 || r.rail || r.ramp || r.ring) continue;
     const g = Span.land(T, r).g, op = Tunnel.open(g, r, ON), sl = RD_CLS[r.cls].sl;
     // 1. under a ridge the road is in the rock or on the land, never on a deck over it
-    if (op) for (let i = 0; i < r.n; i++) { if (!(op[i] < g[i] - 1)) continue; u++; if (r.hy[i] > g[i] + BRH) { o++; if (!first) first = `road ${r.key} (class ${r.cls}) at ${Math.round(r.px[i])},${Math.round(r.pz[i])}: the road at ${r.hy[i].toFixed(0)}, the land at ${g[i].toFixed(0)}, the floor under the ridge at ${op[i].toFixed(0)}`; } }
+    // (the bridges of this road over another way: the least height they leave it at point i)
+    const ups = op ? Xing.holds(T, N, r).filter(h => h.j && h.j.up >= 0 && (h.j.up ? h.j.B : h.j.A) === r) : [], bridge = i => Math.max(-1e9, ...ups.map(h => h.y - Math.max(0, Math.abs(i - h.c) - h.k) * sl * 16));
+    if (op) for (let i = 0; i < r.n; i++) { if (!(op[i] < g[i] - 1)) continue; u++; if (r.hy[i] > Math.max(g[i] + BRH, bridge(i) + 1)) { o++; if (!first) first = `road ${r.key} (class ${r.cls}) at ${Math.round(r.px[i])},${Math.round(r.pz[i])}: the road at ${r.hy[i].toFixed(0)}, the land at ${g[i].toFixed(0)}, the floor under the ridge at ${op[i].toFixed(0)}`; } }
     // 2. the named motorway keeps the slope of its class
     if (r.key === NAMED[seed]) { named = true; let st = 0, w = 0, wi = 0; for (let i = 0; i + 1 < r.n; i++) { const d = Math.abs(r.hy[i + 1] - r.hy[i]) / 16; if (d > sl * 1.25) st++; if (d > w) { w = d; wi = i; } }
       if (st) miss(`seed ${seed}: the road ${r.key} (class ${r.cls}) is steeper than its class at ${st} of its ${r.n} points, 1 in ${(1 / w).toFixed(1)} at ${Math.round(r.px[wi])},${Math.round(r.pz[wi])} (the class climbs 1 in ${Math.round(1 / sl)})`);

@@ -31,6 +31,7 @@ const LVL_K = .85, LVL_FAR = 320, LVL_BED = 100, LVL_BIG = 465;
 const DOOR_SEE = 8, DOOR_GATE = 3, DOOR_PATH = 200;
 // worlds where a house of a village opens to the way that passes nearest straight before it (Settle.plan, doorsG): DOOR_LANE: how far a way
 // is looked for, DOOR_NEAR: how much nearer it must be than the one the door looks at for the door to be put on its side
+const DOOR_SHUT_GW = 152;   // a door with a wall right before it turns to a side that is open, whatever fits behind it
 const DOOR_TURN_GW = 143, DOOR_LANE = 50, DOOR_NEAR = 10;
 // worlds where the leaves of a tree planted in the land of mushrooms are foliage in the colours of the caps (B.cap3), not the hard block of a
 // cap: a crown is passed through, and the walking grid of the residents (Folk.nav) counts the trunk alone as a wall
