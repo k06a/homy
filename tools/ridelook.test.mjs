@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), SHOTS = process.env.SHOTS;
-const b = await puppeteer.launch({ executablePath: process.env.CHROME, headless: 'new', args: ['--ignore-gpu-blocklist', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--allow-file-access-from-files', '--window-size=960,540'] });
+const b = await puppeteer.launch({ executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0, args: ['--ignore-gpu-blocklist', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--allow-file-access-from-files', '--window-size=960,540'] });
 const fails = [], ok = (v, m) => { console.log(v ? 'ok  ' : 'FAIL', m); if (!v) fails.push(m); }, sleep = ms => new Promise(r => setTimeout(r, ms));
 // a headset that is not there: the parts of WebXR 76_vr.js asks for
 const XR = `(() => { const S = window.HEAD = { yaw: 0, pitch: 0, on: 0, ls: {} };

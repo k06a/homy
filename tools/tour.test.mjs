@@ -46,7 +46,7 @@ Tour.from(50); { const a = Tour.now(); if (Math.abs(a - 50) > 1) fail('a moment 
 console.log(bad ? '' : 'ok   the clock, the pace and the hours'); if (process.env.PURE) { console.log(bad ? `tour: ${bad} failures` : 'tour: all ok'); process.exit(bad ? 1 : 0); }
 
 await import('./chrome.mjs'); const path = (await import('node:path')).default, { default: puppeteer } = await import('puppeteer-core'), { ROOT } = await import('./gen/load.mjs');
-const b = await puppeteer.launch({ executablePath: process.env.CHROME, headless: 'new', protocolTimeout: 0, args: ['--ignore-gpu-blocklist', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--allow-file-access-from-files', '--window-size=640,360'] }), sleep = ms => new Promise(r => setTimeout(r, ms));
+const b = await puppeteer.launch({ executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0, args: ['--ignore-gpu-blocklist', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--allow-file-access-from-files', '--window-size=640,360'] }), sleep = ms => new Promise(r => setTimeout(r, ms));
 const url = 'file://' + (process.env.HTML || path.join(ROOT, 'index.html')) + '?drive', real = Date.now();
 // a page of its own window (a tab behind another one is not drawn), whose clock says `at` seconds of the week now
 async function open(at) {
