@@ -116,7 +116,7 @@ for (const k of ['car', 'bus']) for (const ko of ['car', 'bus', 'tractor']) for 
   let top = 0; for (let i = 0; i < 300; i++) { me.z += .1; top = Math.max(top, i > 20 ? Pilot.still(me, 1 / 30, 1) : 0); } ok(top < .7, 'at a walk it makes its way: ' + top); }
 // ---- one that lets another go first is held by nothing (Pilot.waits) ----
 { const me = car(N, 100, 0), W = way(-60, 140, H), q = car(W, 0, 6); let t = 0; me.cwt = q; const go = (s, v) => { for (let i = 0; i < s * 30; i++) { q.x += v / 30; t = Pilot.still(me, 1 / 30, 1); } return t; };
-  ok(go(12, 6) < .1, 'a queue goes by for 12 s: it waits, it is not stuck: ' + t); ok(go(6, 0) < .1, 'the one it lets go stops for 6 s: it waits on: ' + t);
+  ok(go(12, 6) < .1, 'a queue goes by for 12 s: it waits, it is not stuck: ' + t); ok(go(2, 0) < .1, 'the one it lets go stops for 2 s: it waits on: ' + t);
   ok(go(6, 0) > 3, 'it does not go any more: a thing in the way: ' + t); const t0 = t; ok(go(1, 6) - t0 < .1, 'it goes on: waited for again');
   for (let i = 0; i < 300; i++) { q.x += .5 * Math.sin(i); t = Pilot.still(me, 1 / 30, 1); } ok(t > t0 + 1.5, 'it shakes on the spot: a thing in the way: ' + t);
   me.cwt = null; me.stl = 0; for (let i = 0; i < 60; i++) t = Pilot.still(me, 1 / 30, 1); ok(t > 1.9, 'nobody to wait for: held by something: ' + t); }

@@ -1830,7 +1830,8 @@ one geometry of lanes, junctions, stops, doors and wheels to keep right; a secon
   roundabout by one rule, an arc on the right-hand side (`Navi.isle`); the lane comes onto the ring and leaves it by a bend that touches
   both (`RD_BEND`), as a roundabout is drawn (NCHRP Report 672, 6.4.5 and 6.4.6). Every point of a lane inside the ring used to be pushed
   out to it by itself: the two next to the middle landed on its far sides, the chord between them ran over the island, and 212 of 226 lanes
-  of one world did. Test: `tools/islandlane.test.mjs` (drawn roads of every class, and the roads of whole worlds: the body of a car clear
+  of one world did. Islands that run into each other are one island (`Navi.isles`): the way goes along the outside of them all. Taken one
+  after another, the way round the second went back over the first. Test: `tools/islandlane.test.mjs` (drawn roads of every class, and the roads of whole worlds: the body of a car clear
   of the island, on asphalt, on the right of it, no corner a car cannot follow).
 - **A way keeps right on a road however it was found.** A way has legs along the network, whose points carry the lane of their road,
   and stretches off the roads found by one search over the land, whose points carry none. That search takes the paved cells of a road
