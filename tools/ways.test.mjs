@@ -166,7 +166,7 @@ if (part('ring')) {
   for (const cls of [2, 3, 4]) {
     const C = RC[cls], l = C.md ? C.md + 1.4 + (C.w - 4 - C.md) / C.ln * (C.ln - .5) : C.w * .5, rr = C.w + 18, isl = { x: 0, z: 0, ri: rr - 8, rr, y: 0 }, seg = [];
     for (let x = -480; x <= 480; x += 16) seg.push([x, 0, l]);
-    const A = X.Navi.isle([isl], seg), B = X.Navi.lane(A), R = isl.ri + 4.5; let n = 0, worst = 0;
+    const A = X.Navi.isle([isl], seg), B = X.Navi.lane(A), R = isl.rr; let n = 0, worst = 0;
     for (let i = 1; i < A.length - 1; i++) if (Math.abs(Math.hypot(A[i][0], A[i][1]) - R) < .01) { n++; worst = Math.max(worst, Math.abs(Math.hypot(B[i][0], B[i][1]) - rr)); }
     n > 4 && worst <= RC[6].w - HW ? ok(`a class ${cls} road through a roundabout: the ${n} points of the arc within ${worst.toFixed(1)} cells of the middle of the ring`) : fail(`a class ${cls} road through a roundabout: the arc of the way is ${worst.toFixed(1)} cells off the middle of the ring road (half its width is ${RC[6].w}), ${n} points`);
   }

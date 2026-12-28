@@ -15,6 +15,7 @@
 // a straight lane), s — where the middle of the car is along it, vt — the speed the driver wants (below 0: backing up). Returns the new s when
 // the physics drove the car (it is in place, its height and tilt done), or null when the car is far: then the caller moves s by c.v·dt
 // (Pilot.speed gives c.v by the same pedals) and places the car as before. o.thr — how hard the driver presses (traffic .5, in a hurry 1).
+const PILOT_LET = 8;   // seconds: one that does not move is let go first for so long, then it is a thing in the way (Pilot.waits)
 const PILOT_STILL = 1.5;   // cells: a vehicle that stays within them stands (Pilot.still)
 const PILOT_CRAWL = 5, PILOT_R = 200;   // cells/s crawl pace against a wall; fallback cap when Vis is absent
 const PILOT_MS = 3;   // milliseconds a frame a driver may spend working out a manoeuvre (Pilot.job)
@@ -145,9 +146,17 @@ const Pilot = {
   speed(c, vt, dt, o) { Drive.pedal(c, Vcls.get(c), this.pedals(c, vt, o && o.thr || .5), dt); },
   // for how long (seconds) a vehicle asked to go has not got out of a circle of a few cells. Speed does not tell it: a car that pushes at a
   // corner shakes at 5 cells a second and stays where it is, and one that rolls back and forth covers a way with no headway at all
+  // (a driver that lets another vehicle go first, c.cwt, is held by nothing: its seconds do not count)
   still(c, dt, go) {
-    const q = c.sa; if (!q || Math.hypot(c.x - q[0], c.z - q[1]) > PILOT_STILL) { c.sa = [c.x, c.z]; return c.stl = 0; }
-    return c.stl = (c.stl || 0) + (go ? dt : 0);
+    const q = c.sa, w = this.waits(c, dt); if (!q || Math.hypot(c.x - q[0], c.z - q[1]) > PILOT_STILL) { c.sa = [c.x, c.z]; return c.stl = 0; }
+    return c.stl = (c.stl || 0) + (go && !w ? dt : 0);
+  },
+  // does the driver wait for a vehicle it lets go first (cars, below): one that gets on, or that has stood there for PILOT_LET seconds at most.
+  // By its place too: one that shakes at a corner does not get on
+  waits(c, dt) {
+    const q = c.cwt; let w = c.wt1; if (!q) { c.wt1 = null; return false; }
+    if (!w || w.q !== q || Math.hypot(q.x - w.x, q.z - w.z) > PILOT_STILL) w = c.wt1 = { q, x: q.x, z: q.z, t: 0 };
+    return (w.t += dt) < PILOT_LET;
   },
   // is the car driven through the physics this frame: near the player, on loaded land ahead of it and under it
   near(c) {

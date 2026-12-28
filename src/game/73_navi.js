@@ -431,17 +431,39 @@ const Navi = {
   },
   // the way round the island of a roundabout on the right-hand side (as Town.rdPath drives it), not across it: the points of
   // the road's axis inside the ring become an arc from where the way comes in to where it leaves, a point every 5 cells
-  isle(I, seg, l) {
+  // (re: the way comes onto the ring and leaves it by a bend of that radius, tangent to both, as the entry and the exit of a real roundabout
+  // are drawn (NCHRP Report 672, 6.4.5 and 6.4.6): radial and then along the ring is a corner no car follows)
+  isle(I, seg, l, re) {
     for (const s of I) {
-      const R = s.ri + 4.5; let i0 = -1, i1 = -1; for (let i = 0; i < seg.length; i++) if (Math.hypot(seg[i][0] - s.x, seg[i][1] - s.z) < R) { if (i0 < 0) i0 = i; i1 = i; }
+      const R = s.ri + NAVI_RING; let i0 = -1, i1 = -1; for (let i = 0; i < seg.length; i++) if (Math.hypot(seg[i][0] - s.x, seg[i][1] - s.z) < R) { if (i0 < 0) i0 = i; i1 = i; }
       if (i0 < 0) continue;
       const p = seg[Math.max(0, i0 - 1)], q = seg[Math.min(seg.length - 1, i1 + 1)], dx = q[0] - p[0], dz = q[1] - p[1], dl = Math.hypot(dx, dz) || 1;
       const a0 = Math.atan2(p[1] - s.z, p[0] - s.x), a1 = Math.atan2(q[1] - s.z, q[0] - s.x), am = Math.atan2(dx / dl, -dz / dl);   // am: the right-hand side, the way rdPath offsets a lane
-      const ccw = (((am - a0) % TAU) + TAU) % TAU <= (((a1 - a0) % TAU) + TAU) % TAU, sw = ccw ? (((a1 - a0) % TAU) + TAU) % TAU : -((((a0 - a1) % TAU) + TAU) % TAU), n = Math.max(2, Math.ceil(Math.abs(sw) * R / 5)), arc = [];
-      for (let k = 1; k < n; k++) { const a = a0 + sw * k / n; arc.push([s.x + Math.cos(a) * R, s.z + Math.sin(a) * R, l == null ? Math.min(p[2] || 0, (s.rr || R) - R) : l]); }
+      const ccw = (((am - a0) % TAU) + TAU) % TAU <= (((a1 - a0) % TAU) + TAU) % TAU, sw = ccw ? (((a1 - a0) % TAU) + TAU) % TAU : -((((a0 - a1) % TAU) + TAU) % TAU);
+      if (re && !ccw) {   // (a side too short for a bend, the road ends at the ring: straight onto it)
+        const A = this.bend(s, R, re, seg.slice(0, i0), 1) || { pts: seg.slice(0, i0), a: a0 }, B = this.bend(s, R, re, seg.slice(i1 + 1).reverse(), -1) || { pts: seg.slice(i1 + 1).reverse(), a: a1 };
+        const w = (((A.a - B.a) % TAU) + TAU) % TAU;
+        if (w <= -sw) { const n = Math.ceil(w * R / 5), arc = []; for (let k = 1; k < n; k++) arc.push([s.x + Math.cos(A.a - w * k / n) * R, s.z + Math.sin(A.a - w * k / n) * R]); seg = A.pts.concat(arc, B.pts.reverse()); continue; }
+      }
+      const n = Math.max(2, Math.ceil(Math.abs(sw) * R / 5)), arc = [], ra = l == null && s.rr ? Math.min(R, s.rr) : R;   // (a way of the navigator: the axis of the ring, and the lane as the way beside it)
+      for (let k = 1; k < n; k++) { const a = a0 + sw * k / n; arc.push([s.x + Math.cos(a) * ra, s.z + Math.sin(a) * ra, l == null ? R - ra : l]); }
       seg = seg.slice(0, i0).concat(arc, seg.slice(i1 + 1));
     }
     return seg;
+  },
+  // the line P up to the ring of radius R round s, its end cut back to where a bend of radius re to the right (sd -1: P is the way out, seen
+  // backwards) leaves it and touches the ring from outside: { pts (with the bend), a (the angle of the touch) }, null where P is too short
+  bend(s, R, re, P, sd) {
+    for (let i = P.length - 1; i > 0; i--) {
+      const a = P[i], b = P[i - 1], dx = a[0] - b[0], dz = a[1] - b[1], m = Math.hypot(dx, dz); if (m < 1e-6) continue; const nx = -dz / m * sd, nz = dx / m * sd;
+      for (let e = 0; e < m; e++) {
+        const x = a[0] - dx / m * e, z = a[1] - dz / m * e, cx = x + nx * re, cz = z + nz * re; if (Math.hypot(cx - s.x, cz - s.z) < R + re) continue;
+        const f0 = Math.atan2(-nz, -nx), f = _wrap(Math.atan2(s.z - cz, s.x - cx) - f0), n = Math.max(1, Math.ceil(Math.abs(f) * re / 5)), pts = P.slice(0, i);
+        for (let k = 0; k <= n; k++) pts.push([cx + Math.cos(f0 + f * k / n) * re, cz + Math.sin(f0 + f * k / n) * re]);
+        return { pts, a: Math.atan2(cz - s.z, cx - s.x) };
+      }
+    }
+    return null;
   },
   // the legs as one line: points that sit on top of each other dropped, the corners rounded
   join(L, road) {
@@ -904,4 +926,5 @@ const NAVI_STUB = 600;   // an end of a way this far from its road at most is dr
 const NAVI_BANM = 16;   // how far before and after a banned circle a way leaves the road to go round it (cells)
 const NAVI_RIM = 1.6;   // the cell at the edge of a road is this many times dearer than one inside it
 const NAVI_OFF = 4, NAVI_EPS = 3, NAVI_OFFN = 60000;   // open ground is this many times dearer than a road · the weight of the heuristic of the search off the roads · the cells it opens at most
+const NAVI_RING = 10;   // the way round an island: the middle of the ring's asphalt, that is one lane from the island to 20 cells out (Xing: its axis at ri + 8, 12 to a side), so no body hangs over the island (4.5 did)
 const NAVI_WET = 3, NAVI_KEEL = 2, NAVI_SEA = 480, NAVI_LANE = 5, NAVI_DIR = 6, NAVI_NEAR = 4, NAVI_RND = 10, NAVI_D8 = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1];

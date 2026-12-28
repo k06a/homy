@@ -1826,6 +1826,12 @@ one geometry of lanes, junctions, stops, doors and wheels to keep right; a secon
   Tests: `tools/navi.test.mjs` ("one lane": no point of a car's way on a road without lanes carries a shift),
   `tools/onelane.test.mjs` (the home street as a track: a car either way, a bus and a cyclist alone; a car and a car, a bus and a
   car, a tractor and a van meeting: aside in time, no touch, back in the middle).
+- **Everybody goes round an island, nobody over it.** The lane of a road (`Town.rdPath`) and a way of the navigator go round the island of a
+  roundabout by one rule, an arc on the right-hand side (`Navi.isle`); the lane comes onto the ring and leaves it by a bend that touches
+  both (`RD_BEND`), as a roundabout is drawn (NCHRP Report 672, 6.4.5 and 6.4.6). Every point of a lane inside the ring used to be pushed
+  out to it by itself: the two next to the middle landed on its far sides, the chord between them ran over the island, and 212 of 226 lanes
+  of one world did. Test: `tools/islandlane.test.mjs` (drawn roads of every class, and the roads of whole worlds: the body of a car clear
+  of the island, on asphalt, on the right of it, no corner a car cannot follow).
 - **A way keeps right on a road however it was found.** A way has legs along the network, whose points carry the lane of their road,
   and stretches off the roads found by one search over the land, whose points carry none. That search takes the paved cells of a road
   where they go its way, on whichever side of the road they lie: the last stretch of a way to a place on open land ran on along a
@@ -3106,6 +3112,11 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   nothing, so no way round was ever looked for. `Pilot.still` counts the seconds a vehicle is asked to go and does not leave a circle
   of `PILOT_STILL` cells; the taxi and the cars of the residents that come back to their lane ask it (a patrol car counts the headway
   along its way, which is the same question). Test: `tools/pilotcars.test.mjs`.
+- **Who lets another go first is not stuck.** The taxi gave way at a crossing, and after two seconds its count of standing said that it was
+  held by something: a wall at its nose, a manoeuvre of up to fourteen seconds to get round it, across the street. One to two minutes of
+  every ten went so. The seconds a driver waits for a vehicle it lets go first (`Pilot.waits`, `c.cwt`) are not counted as standing. That
+  one is told by its place too: when it has not moved for `PILOT_LET` seconds it is a thing in the way like any other. Test:
+  `tools/pilotcars.test.mjs`; measured by `tools/taxi.ride.mjs`.
 - **A road sends no more cars than its end takes in.** At the end of a road with no streets behind it every car turns round, one after
   another, slower than a wide road sends them: the row grew for as long as anybody watched, and a patrol car on a call stood in it. While
   `RD_FULL` cars wait at such an end the lane sends none (`Town.rdFull`), and neither the home street nor a town sends one on to it: the
