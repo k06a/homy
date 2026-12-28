@@ -16,6 +16,7 @@
 // the physics drove the car (it is in place, its height and tilt done), or null when the car is far: then the caller moves s by c.v·dt
 // (Pilot.speed gives c.v by the same pedals) and places the car as before. o.thr — how hard the driver presses (traffic .5, in a hurry 1).
 const PILOT_LET = 3;   // seconds: one that does not move is let go first for so long, then it is a thing in the way (Pilot.waits)
+const PILOT_TURN = 30;   // s: how long one that turns round on the road is waited for before it is nudged (Pilot.nudge)
 const PILOT_STILL = 1.5;   // cells: a vehicle that stays within them stands (Pilot.still)
 const PILOT_CRAWL = 5, PILOT_R = 200;   // cells/s crawl pace against a wall; fallback cap when Vis is absent
 const PILOT_MS = 3;   // milliseconds a frame a driver may spend working out a manoeuvre (Pilot.job)
@@ -412,6 +413,11 @@ const Pilot = {
     if ((need || c.ur) && G && !(c.uw > 0) && this.near(c)) { const q = G(); if (q) { c.uj = this.job(c, q[0], q[1], q[2], Object.assign({ R: 30 }, c.ur && c.ub > 1 && !(this.algo && this.algo.tiers) ? { tiers: PILOT_TIERS.slice(2) } : null, this.algo)); c.ur = false; return [this.pedals(c, 0, .5), 0]; } }   // (given up more than once: the finer tiers only, whose body is drawn to the half cell)
     return null;
   },
+  // is its driver at a manoeuvre of its own: working one out, driving it, or at the end of a road where it is about to turn back (Town.rdTurn)
+  turning(q) { const R = q && q.mode === 'route' && q.route, G = q && q.fg; return !!(q && (q.tm || q.tj || q.um || q.uj || G && G.M || R && (R.tb || R.dead))); },
+  // how long a driver has stood behind q, which does not give way (c.pt, seconds: after a while it nudges q aside). One that turns round is
+  // left alone for PILOT_TURN: a push throws it off its manoeuvre, and it holds the road up for longer than the turn would have
+  nudge(c, q, dt) { if (this.turning(q) && (c.ptb = (c.ptb || 0) + dt) < PILOT_TURN) return c.pt = c.pt || 0; return c.pt = (c.pt || 0) + dt; },
   // where to get back to on a way: the first pose along it from s0 on (every few cells, from a turn's length out) where the car stands free
   // of blocks and of the others. W: a Pilot way; null: nothing free within reach
   goal(c, W, s0) {

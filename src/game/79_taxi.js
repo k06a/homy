@@ -192,8 +192,8 @@ const Taxi = {
     c.hT = c.hit ? (c.hT || 0) + dt : 0; if (R && c.hT > 2) c.rnd = R = null;   // going round does not get it free (the body touches at every step): give it up, the stuck steps below take over   // the body itself touched a house last frame (the guard below): that is a wall too
     if ((blk === 'car' || blk === 'me') && c.v < 1) { if ((c.hk = (c.hk || 0) + dt) > 1.2 && !c.honk) { c.honk = 1; Sfx.play('honk', c); } } else { c.hk = 0; c.honk = 0; }
     // a car that does not give way (it stands, or waits nose to nose): after a while the taxi nudges it aside at a crawl, as a player can
-    // (Drive.shove below: it moves over and drives back to its lane by itself)
-    if (blk === 'car' && c.v < 2) c.pt = (c.pt || 0) + dt; else if (blk !== 'car' && blk !== 'land') c.pt = 0;
+    // (Drive.shove below: it moves over and drives back to its lane by itself; not one that is turning round: Pilot.nudge)
+    if (blk === 'car' && c.v < 2) Pilot.nudge(c, c.bo, dt); else if (blk !== 'car' && blk !== 'land') c.pt = c.ptb = 0;
     if (c.pt > 3) { lim = Math.min(TAXI.push, A({ off: c.lo || 0, cars: false })); blk = c.blk; be = c.be; }
     if (c.pt > 9 && c.bo) { const q = c.bo; c.wbk = [Math.floor(q.x), 0, Math.floor(q.z)]; blk = 'wall'; }   // it would not move even when nudged (a bus, a lorry): as a wall
     // a wall on the way (a fence, a parked trailer, something built on the street): round it on the other side if that is free, decided while
