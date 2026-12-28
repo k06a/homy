@@ -391,14 +391,8 @@ yield 'footpaths';
       for (let k = 0; k < slide && !clear(x0, z0, sx, sz); k++) { x0 -= FX[dir]; z0 -= FZ[dir]; }
       let slid = false;
       if (!fits(x0, z0)) {
-        // (the meeting of the walls has moved the lots before this one along the street, so the place looked at is no longer where the
-        // room is: since MEET_ROOM_GW the lot slides along its street to it, up to MEET_ROOM cells, before it is given up. What it finds
-        // there has to leave the walls of its sides and its back whole: a house is not pressed into a crack. The lots of a village have a search of their own, Vill.lots)
-        let k = 0; const ax = dir & 1 ? 0 : 1, az = dir & 1 ? 1 : 0;
-        if (WALLS && !V && L.T.gw >= MEET_ROOM_GW) for (let d = 2; d <= MEET_ROOM && !k; d += 2) k = fits(x0 + ax * d, z0 + az * d) ? d : fits(x0 - ax * d, z0 - az * d) ? -d : 0;
-        if (!k) return null; x0 += ax * k; z0 += az * k; slid = true;
-        const st = (k, b) => strip(k, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, b), v = st(dir, 34); let b = 1; while (b < 34 && !st(dir, b)) b++;
-        for (let k = 0; k < 4; k++) if (k !== dir && (st(k, 34) > v || b > 1 && st(k, b - 1))) return null;   // (its front is still the side with the most street, and with the nearest)
+        const k = WALLS && !V && L.T.gw >= MEET_ROOM_GW ? Meet.room(dir, x0, z0, sx, sz, fits, strip) : 0;   // (the lots of a village have a search of their own, Vill.lots)
+        if (!k) return null; if (dir & 1) z0 += k; else x0 += k; slid = true;
       }
       const th = Math.max(4, w >> 1); if (strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, sb + 1, sb + th) < .1 * w * th) return null;
       { const ax = dir & 1 ? 0 : -1, az = dir & 1 ? -1 : 0; let k = 0; while (k < 8 && fits(x0 + ax * (k + 1), z0 + az * (k + 1))) k++; if (k < 8) { x0 += ax * k; z0 += az * k; } }
@@ -407,30 +401,13 @@ yield 'footpaths';
         // the neighbour or a yard of light apart; a crack between two walls serves neither. The patterns: aside (the lot slides
         // along its street), join (the lot takes the crack for a room and stands wall to wall), slim (a narrower house: a truce)
         const ux = dir & 1 ? 0 : 1, uz = dir & 1 ? 1 : 0, LT = MEET.light, len = ux ? sx : sz, dep = ux ? sz : sx;
-        const air = (a, c0, sg) => {   // the cells of air from the side wall at a (along the street) to the nearest building, up to LT
-          if (L.T.gw >= MEET_ROOM_GW) {   // (the whole length of the wall, not three places of it: a corner of a neighbour shuts it as well; joined: by half its length)
-            let g = LT, on = 0, ns = 0;
-            for (let u = c0 + 1; u < c0 + dep; u += 2) { ns++; for (let d = 1; d <= LT; d++) { const x = ux ? a + sg * d : u, z = ux ? u : a + sg * d; if (x < 0 || z < 0 || x >= S || z >= S) break; if (m[z * S + x] === BLD) { if (d === 1) on++; if (d <= g) g = d - 1; break; } } }
-            return on * 2 >= ns || g >= LT ? 1 : g / LT;
-          }
-          let g = LT;
-          for (let f = 1; f < 4; f++) for (let d = 1; d <= g; d++) {
-            const x = ux ? a + sg * d : c0 + (dep * f >> 2), z = ux ? c0 + (dep * f >> 2) : a + sg * d;
-            if (x < 0 || z < 0 || x >= S || z >= S) break; if (m[z * S + x] === BLD) { g = d - 1; break; }
-          }
-          return g === 0 || g >= LT ? 1 : g / LT;
-        };
+        const all = L.T.gw >= MEET_ROOM_GW, air = (a, c0, sg) => Meet.air(P, all, ux, a, c0, dep, sg);
         const a0 = ux ? x0 : z0, c0 = ux ? z0 : x0, F = new Map();
-        const behind = (a, l) => {   // the light of the back wall of a lot that slid: no building nearer than LT behind it
-          const bk = dir === 0 ? z0 + sz : dir === 2 ? z0 - 1 : dir === 1 ? x0 - 1 : x0 + sx, sg = dir === 0 || dir === 3 ? 1 : -1;
-          for (let u = a; u < a + l; u += 3) for (let d = 0; d < LT; d++) { const x = ux ? u : bk + sg * d, z = ux ? bk + sg * d : u; if (x >= 0 && z >= 0 && x < S && z < S && m[z * S + x] === BLD) return false; }
-          return true;
-        };
         const ok = v => { const k = v[0] * 4096 + v[1] * 64 + v[2]; let r = F.get(k); if (r === undefined) { const a = a0 + v[0] - v[1], l = len + v[1] + v[2]; F.set(k, r = fits(ux ? a : c0, ux ? c0 : a, ux ? l : sx, ux ? sz : l) ? 1 : 0); } return r; };
         const lo = -Math.max(0, Math.min(LT - 1, len - Math.max(20, Math.round(len * .8))));   // (a narrower house: a truce, at most a fifth of it)
         const q = Meet.seek([0, 0, 0], [ok, v => ok(v) && air(a0 + v[0] - v[1], c0, -1), v => ok(v) && air(a0 + v[0] + len - 1 + v[2], c0, 1), v => Math.min(1, (len + v[1] + v[2]) / len)],
           [{ p: 'aside', i: 0, d: [8, 4, 2, 1], lo: -8, hi: 8 }, { p: 'join', i: 1, d: [0, 4, 2, 1], lo, hi: LT - 1 }, { p: 'join', i: 2, d: [0, 4, 2, 1], lo, hi: LT - 1 }], 80);
-        if (slid && (q.s[0] < 1 || q.s[1] < 1 || q.s[2] < 1 || !behind(a0 + q.v[0] - q.v[1], len + q.v[1] + q.v[2]))) return null;
+        if (slid && (q.s[0] < 1 || q.s[1] < 1 || q.s[2] < 1 || !Meet.lit(P, dir, ux, dir === 0 ? z0 + sz : dir === 2 ? z0 - 1 : dir === 1 ? x0 - 1 : x0 + sx, a0 + q.v[0] - q.v[1], len + q.v[1] + q.v[2]))) return null;
         if (q.s[0] >= 1 && (q.v[0] || q.v[1] || q.v[2])) {
           const a = a0 + q.v[0] - q.v[1], l = len + q.v[1] + q.v[2]; if (ux) { x0 = a; return { x0, z0, x1: x0 + l - 1, z1: z0 + sz - 1, dir }; } z0 = a; return { x0, z0, x1: x0 + sx - 1, z1: z0 + l - 1, dir };
         }

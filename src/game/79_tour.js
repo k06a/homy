@@ -6,13 +6,13 @@
 //   Tour.at(t): the ride n of the week (a new one with another car in another country every TOUR.len seconds) and the seconds t into it.
 //   Tour.pace(late): what the usual speeds of the ride are multiplied by; it settles, never hunts: a plain share of the lateness, within TOUR.k.
 //   Tour.off(late): too far off for that (a page that slept, a street closed for good, a car that stands for TOUR.still seconds): the viewer is seated anew, behind the curtain of the page.
-//   Tour.now(): seconds of the week by the clock of the device (the only thing asked of it), or from a moment of one's own on (?drive&t=<seconds>).
+//   Tour.now(): seconds of the week by the clock the players share (Radio.now, 78_radio.js), or from a moment of one's own on (?drive&t=<seconds>).
 // Here are the numbers and the seating; the way itself is of 79_cruise.js, the hours and the weather of 98_film.js. Tests: tools/tour.test.mjs.
 const TOUR = { len: 1200, least: 200, spare: 25, slice: 40, week: 604800, span: 40000, k: [.35, 1.35], mid: .85, gain: 35, lost: 80, still: 30, wait: 25, up: 160, look: 600, clear: [30, 110] };
 const Tour = {
   hold: 0, t0: null, n: -1, seat: null, late: 0, st: 0,
-  now() { return (((this.t0 != null ? this.t0 + performance.now() / 1000 : Date.now() / 1000) % TOUR.week) + TOUR.week) % TOUR.week; },
-  from(t) { this.t0 = t - performance.now() / 1000; },
+  now() { return ((((this.t0 || 0) + Radio.now()) % TOUR.week) + TOUR.week) % TOUR.week; },
+  from(t) { this.t0 = t - Radio.now(); },
   at(t) { const n = Math.floor(t / TOUR.len); return { n, t: 2 + t - n * TOUR.len }; },
   pace(late) { return clamp(TOUR.mid + late / TOUR.gain, TOUR.k[0], TOUR.k[1]); },
   off(late) { return Math.abs(late) > TOUR.lost; },
