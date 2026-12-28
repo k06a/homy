@@ -73,7 +73,9 @@ const NORM = +(process.env.NORM || .02);
 if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || '')).href) {
   const X = load(), GW = +(process.env.GW || /GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
   const ALL = [20261139, 20261140, 7, 123456, 99, 20261133, 4242, 31337, 555, 8080, 2718, 161803], SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
-  const seeds = process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : process.env.PART ? ALL.filter((_, i) => i % 4 === +process.env.PART - 1) : ALL;
+  // (the worlds of the four parts, by their places in the list: most have few shops under flats, four have 16 to 24, one of these in every part)
+  const SHARE = [[2, 3, 9], [0, 4, 5], [1, 7, 11], [6, 8, 10]];
+  const seeds = process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : process.env.PART ? SHARE[+process.env.PART - 1].map(i => ALL[i]) : ALL;
   const by = {}, picN = {}; let n = 0, badV = 0, normV = 0, famN = 0, resV = 0, flats = 0; const t0 = performance.now();
   for (const [j, seed] of seeds.entries()) for (const site of process.env.ALL ? SITES : [SITES[(ALL.includes(seed) ? ALL.indexOf(seed) : j) % SITES.length]]) {
     const T = new X.Terr(seed, 120, 124, { site, gw: GW }), L = fakeLand(X); L.T = T; L.opt = { gw: GW };
