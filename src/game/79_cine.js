@@ -177,7 +177,7 @@ const Cine = {
   frame(cam, dt) {
     const u = Walk.ride, c = u && u.car; if (!c) return false;
     this.t += dt; const beat = this.beat(dt); let S = this.shot; if (!S) { this.take({ id: 'chase', D: CINE_SHOTS.chase, a: [.5, .5, .3, .5], T: 14 }, c); S = this.shot; }
-    const head = !!VR.mode;
+    const head = !!VR.mode || Pano.on; if (Pano.on) Pano.follow(c.yaw, dt);
     if (head !== (S.id === 'head')) { this.take(head ? { id: 'head', D: CINE_HELD.head, a: [], T: 1e9 } : { id: 'chase', D: CINE_SHOTS.chase, a: [.5, .4, .1, .5], T: 12 }, c); S = this.shot; S.cut = true; }
     S.t += dt; const D = S.D, q = this.pose(c, this.q || (this.q = {})), e = cam.eye, f = cam.f, E = this.E || (this.E = [0, 0, 0]), F = this.F || (this.F = [0, 0, 0]);
     // the plan of the next shot is made in the last seconds of this one, a slice of a millisecond a frame
@@ -206,7 +206,7 @@ const Cine = {
       const R = [q.x, y, q.z]; let up = 0; if (!head) for (const t of CINE.soon) up = Math.max(up, this.over(R, E, this.others(c, t)) - E[1]); if (up > CINE.lift) { up = CINE.lift; if (this.over(R, [E[0], E[1] + this.up, E[2]], this.others(c, 0)) > E[1] + this.up + 1) see = 0; }
       this.up = this.spring(this.up, up, this.uv, 0, up > this.up ? 5 : 1.4, dt); if (this.up > .05) { const Y = E[1]; E[1] += this.up; if (this.free(q, E, c.ht) < .99) E[1] = Y; }
     }
-    if (head) { const p = Walk.p, a = Math.cos(p.pitch); F[0] = E[0] + a * Math.sin(p.yaw); F[1] = E[1] + Math.sin(p.pitch); F[2] = E[2] + a * Math.cos(p.yaw); } else if (S.id === 'own') see = 1;   // (the head looks for itself; the viewer sees what hides the vehicle)
+    if (head) { const p = Pano.on ? Pano : Walk.p, a = Math.cos(p.pitch); F[0] = E[0] + a * Math.sin(p.yaw); F[1] = E[1] + Math.sin(p.pitch); F[2] = E[2] + a * Math.cos(p.yaw); } else if (S.id === 'own') see = 1;   // (the head looks for itself; the viewer sees what hides the vehicle)
     this.lost = see ? Math.max(0, this.lost - dt * 2) : this.lost + dt;
     const dx = F[0] - E[0], dy = F[1] - E[1], dz = F[2] - E[2], l = Math.hypot(dx, dy, dz) || 1; e[0] = E[0]; e[1] = E[1]; e[2] = E[2]; f[0] = dx / l; f[1] = dy / l; f[2] = dz / l; cam.roll = 0;
     if (S.t >= S.T && (beat || S.t > S.T + 8 || D.at) || this.lost > CINE.lost) {

@@ -56,12 +56,13 @@ const Vis = {
     if (cam.sh) return d < L ? c._vs || 0 : 0;
     if (d >= L) return 0;
     let s = this.band(d, L);
-    if (cam === this.cam && c._vf !== this.fr) {
+    const own = cam === this.cam || cam.of === this.cam;   // (of: one of the views the picture is made of: an eye, a side of the panorama)
+    if (own && c._vf !== this.fr) {
       if (c._vf !== this.fr - 1) c._vb = c.whole || !this.live ? -1 : this.t;
       c._vf = this.fr; c._vd = d; this.list.push(c);
     }
     if (c._vb >= 0) { const a = (this.t - c._vb) / VIS.born; if (a < 1) s = Math.min(s, a); else c._vb = -1; }
-    if (cam === this.cam) c._vs = s;
+    if (own) c._vs = s;
     return s;
   },
   put(s, pass) {
@@ -72,15 +73,15 @@ const Vis = {
   },
   // after the makers have drawn their bodies: whoever was shown a frame ago and was not asked for dissolves where it stood
   ghosts(cam, fn) {
-    if (cam !== this.cam) return;
-    const G = this.gh, fr = this.fr;
+    if (cam !== this.cam && cam.of !== this.cam) return;
+    const G = this.gh, fr = this.fr, first = this.gf !== fr; this.gf = fr;
     const alive = c => {
       if (!c || !c.inst) return false;
       const it = c.inst.it; if (!it) return true;
       const m = '_model' in it ? it._model : it.model;
       return !m || !!(m._mesh || m.buf);
     };
-    if (this.live) for (const c of this.was) {
+    if (this.live && first) for (const c of this.was) {
       if (c._vf === fr || !(c._vs > .5) || c._vd < VIS.near || !alive(c)) continue;
       let put = false;
       for (const o of this.list) {
