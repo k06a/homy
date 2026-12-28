@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  773: {
+  775: {
     ru: [
       "🚢 В новых мирах корабли соседних портов обходят друг друга, а у загруженных аэропортов больше рейсов",
       "🌋 У самых больших вулканов тоже течёт лава: раньше она у них не появлялась",
@@ -17,6 +17,30 @@ export const NOTES = {
       "🚇 A highway tunnel goes all the way under the road above it: the edge of the upper road no longer hangs over the cutting",
       "🚪 A door that faced a wall or a fence now opens on another side of the house",
       "🏙️ Cities in new worlds are built up more densely: a second row of houses stands behind the ones along the street",
+    ],
+  },
+  774: {
+    ru: [
+      "🛣️ Поездка ?drive больше не разворачивается на острых развилках и не съезжает там с дороги",
+      "⏱️ Кто открыл поездку в её первые минуты, садится в машину вовремя, рядом со всеми",
+    ],
+    en: [
+      "🛣️ The ?drive ride no longer turns back at sharp forks and leaves the road there",
+      "⏱️ Whoever opens the ride in its first minutes is seated on time, next to everybody else",
+    ],
+  },
+  773: {
+    ru: [
+      "🔄 На круговых перекрёстках машины объезжают островок по кольцу: раньше они срезали путь прямо через него, застревали там и держали за собой всю улицу",
+      "🚕 Такси спокойно уступает дорогу на перекрёстках: раньше через две секунды ожидания оно решало, что упёрлось в стену, и разворачивалось поперёк улицы",
+      "🚕 Такси останавливается вдоль улицы, а не поперёк неё: после высадки оно сразу едет дальше и никому не загораживает дорогу",
+      "↩️ Водители разворачиваются рядом с почтовым ящиком или тележкой: раньше они ждали, что вещь сейчас пойдёт, как пешеход",
+    ],
+    en: [
+      "🔄 At roundabouts cars drive round the island: they used to cut straight across it, got stuck there and held up the whole street behind them",
+      "🚕 The taxi gives way at crossings calmly: after two seconds of waiting it used to think that it had run into a wall, and turned round across the street",
+      "🚕 The taxi stops along its street, not across it: once you are out it drives on at once and stands in nobody's way",
+      "↩️ Drivers turn round beside a post box or a cart: they used to wait for the thing to walk off as a person does",
     ],
   },
   772: {

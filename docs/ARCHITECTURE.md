@@ -1767,6 +1767,10 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
   (`DRIVE_STEP`) are no way from one to the other; the one got to later is a wall for this car. And a manoeuvre whose car has slid off
   the way of its move is given up there (`MAN_NO.off`), rolling or not. Test: `tools/planlevel.test.mjs` (rails, a bare edge, under the
   deck, a ramp), `pilotcars`, `tools/rdend.test.mjs` (a small car and a large one behind it).
+- **A thing takes the room of its body, a walker the way ahead of it too.** The planner keeps the strip before a person free, for they
+  are about to walk there. A post box or a cart of a feast is among the bodies of the street as well, and faces somewhere: ten cells of
+  open square before a post box were closed, across a taxi that stood beside it. What stands about (`e.th` of `Nav.bodies`) is a box, its
+  own length and width, as a vehicle is. Test: `tools/planlevel.test.mjs` (5).
 - **A driver's thinking is counted, not timed, and makes no litter.** A manoeuvre search (`Plan.gen`: hybrid A\* with the
   Reeds–Shepp words, 73_plan.js, 73_rs.js) took a third of the frame of a town with a taxi and made half of its garbage. Two causes,
   now rules. A search that runs in slices keeps its loop in a function of its own and the generator only hands out the slices: a
@@ -1831,6 +1835,13 @@ one geometry of lanes, junctions, stops, doors and wheels to keep right; a secon
   Tests: `tools/navi.test.mjs` ("one lane": no point of a car's way on a road without lanes carries a shift),
   `tools/onelane.test.mjs` (the home street as a track: a car either way, a bus and a cyclist alone; a car and a car, a bus and a
   car, a tractor and a van meeting: aside in time, no touch, back in the middle).
+- **Everybody goes round an island, nobody over it.** The lane of a road (`Town.rdPath`) and a way of the navigator go round the island of a
+  roundabout by one rule, an arc on the right-hand side (`Navi.isle`); the lane comes onto the ring and leaves it by a bend that touches
+  both (`RD_BEND`), as a roundabout is drawn (NCHRP Report 672, 6.4.5 and 6.4.6). Every point of a lane inside the ring used to be pushed
+  out to it by itself: the two next to the middle landed on its far sides, the chord between them ran over the island, and 212 of 226 lanes
+  of one world did. Islands that run into each other are one island (`Navi.isles`): the way goes along the outside of them all. Taken one
+  after another, the way round the second went back over the first. Test: `tools/islandlane.test.mjs` (drawn roads of every class, and the roads of whole worlds: the body of a car clear
+  of the island, on asphalt, on the right of it, no corner a car cannot follow).
 - **A way keeps right on a road however it was found.** A way has legs along the network, whose points carry the lane of their road,
   and stretches off the roads found by one search over the land, whose points carry none. That search takes the paved cells of a road
   where they go its way, on whichever side of the road they lie: the last stretch of a way to a place on open land ran on along a
@@ -1845,6 +1856,10 @@ one geometry of lanes, junctions, stops, doors and wheels to keep right; a secon
   it and every way of a car ended in a hook a lane wide. The way of a taxi to a person ends on the road (`Taxi.stop`): the piece from
   the road to the person is the walk and is never driven. Test: `tools/ways.test.mjs`, part `stop` (the ways to persons by the kerbs
   of whole towns; the old rule put back shows the hook).
+- **A car stops along its street, never across it.** The way of a taxi ends before a turn on its last cells (`TAXI.tail`, `TAXI.bend`), also
+  where that turn is no more than a right angle: the end of a side street shorter than the car is no place to stand. One way in three to
+  a person by a kerb ended so, across the lanes, the nose between the trees of a square, and the ride on from there never began. The
+  person walks `TAXI.tail` cells more at most. Test: `tools/ways.test.mjs`, part `stop`.
 - **A point of a lane is its lane's width from the whole way.** Moving every point of a way to its right gives the lane only where
   the way turns wider than the lane is far from its middle. On the inside of a tighter corner (a street corner 3 cells in radius, the
   lane 7 cells out) the moved points pass each other and stand nearer to the other arm of the corner than the lane is wide: they are
@@ -1963,6 +1978,15 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
   `full`; with a guess through a town whose plan was not there yet two pages drove two ways, and both into walls), it goes on from the road
   before a settlement and, where that is a dead end, from further back (`Cruise.follow`), and the time gone is counted from the end of
   the line (`Cruise.gone`), for a driver who goes round something draws the line anew from where the car is.
+- **A way that a car cannot turn along is no way.** Where two roads meet at a sharp fork the search over the network may turn back on the spot:
+  right for a point, but a car swings out over the edge of the road and ends up on the slope or under a bridge. `Cruise.fold` finds a
+  turn of more than `CRUISE.fold` within 30 cells, `Cruise.whole` takes such a way as far as a little before it, and the ride goes on elsewhere from
+  there; the joint of two ways is looked at the same (`Cruise.join`). A dead end is met `CRUISE.lead` seconds before the car, from further and further back, so that the ride turns off at a junction and is
+  not begun anew more often than it must. Tests: `tools/cruise.test.mjs`.
+- **A viewer is seated where the timetable is, not where it was convenient.** The way behind a viewer is cut off only behind the place they
+  come to (`Cruise.wind`, `at`), the straight stretch to join at is the nearest one, ahead or behind (`Tour.straight`), and a car that is early drives
+  slower than the timetable on an open road too (`TOUR.k`), or it would stay early. The hours since the first morning (`Life.T`) go with the
+  time of day (`Film.sky`), whatever frames a held up page missed. Tests: `tools/tour.test.mjs`.
 - **A camera that looks for a view is a director with a table, not a script.** `Cine` (`79_cine.js`) has idioms (behind, drifting round, from
   the side, low at a wheel, ahead, high, waiting in the grass, at a puddle, on a rise), each with the time it may last and the pause before it
   comes again. A shot is tried before it is shown: rays from the vehicle to the camera at moments of the shot to come, on the way the car
@@ -3144,6 +3168,13 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   nothing, so no way round was ever looked for. `Pilot.still` counts the seconds a vehicle is asked to go and does not leave a circle
   of `PILOT_STILL` cells; the taxi and the cars of the residents that come back to their lane ask it (a patrol car counts the headway
   along its way, which is the same question). Test: `tools/pilotcars.test.mjs`.
+- **Who lets another go first is not stuck.** The taxi gave way at a crossing, and after two seconds its count of standing said that it was
+  held by something: a wall at its nose, a manoeuvre of up to fourteen seconds to get round it, across the street. One to two minutes of
+  every ten went so. The seconds a driver waits for a vehicle it lets go first (`Pilot.waits`, `c.cwt`) are not counted as standing. That
+  one is told by its place too: when it has not moved for `PILOT_LET` seconds it is a thing in the way like any other, for a manoeuvre
+  (`Pilot.man`) too. Those seconds are one count from where the driver stands, whoever stood before it and however often it was lost from
+  sight: counted anew at each look they never ended, 23 and 30 s before cars that shook or stood. Test:
+  `tools/pilotcars.test.mjs`; measured by `tools/taxi.ride.mjs`.
 - **A road sends no more cars than its end takes in.** At the end of a road with no streets behind it every car turns round, one after
   another, slower than a wide road sends them: the row grew for as long as anybody watched, and a patrol car on a call stood in it. While
   `RD_FULL` cars wait at such an end the lane sends none (`Town.rdFull`), and neither the home street nor a town sends one on to it: the

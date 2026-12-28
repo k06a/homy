@@ -484,10 +484,10 @@ const Town = {
       for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2, e = u.nb || (u.nb = []), b = e[j] || (e[j] = {}); b.x = u.x + fx * o; b.z = u.z + fz * o; b.y = u.y; Nav.add(b, u.wid * .62 + .3, true, null); Nav.bodies[Nav.bn - 1].car = 1; }
     }
     if (typeof Fest !== 'undefined' && Fest.units) for (const u of Fest.units) if (this.isSolidProp(u) && Math.hypot(u.x - p.x, u.z - p.z) < 90) {
-      Nav.add(u, Math.max(u.len || 2, u.wid || 2) * .48 + .3, true, null);
+      Nav.add(u, Math.max(u.len || 2, u.wid || 2) * .48 + .3, true, null); Nav.bodies[Nav.bn - 1].th = 1;   // (a thing: a cart, a post box)
     }
     if (typeof Fix !== 'undefined' && Fix.props) for (const u of Fix.props) if (this.isSolidProp(u) && Math.hypot(u.x - p.x, u.z - p.z) < 90) {
-      Nav.add(u, Math.max(u.len || 2, u.wid || 2) * .48 + .3, true, null);
+      Nav.add(u, Math.max(u.len || 2, u.wid || 2) * .48 + .3, true, null); Nav.bodies[Nav.bn - 1].th = 1;   // (a thing: a cart, a post box)
     }
   },
   still(seed, x, z, y, yaw, kerb) {

@@ -241,7 +241,7 @@ const Nav = {
     return wN && wS;
   },
   // add(o, r, fix, mv): o — anything with x, y, z; r — its radius in cells; fix — it does not give way; mv(o, dx, dz) moves it if it may go there
-  add(o, r, fix, mv) { const B = this.bodies, e = B[this.bn] || (B[this.bn] = {}); this.bn++; e.o = o; e.x = o.x; e.z = o.z; e.y = o.y; e.r = r; e.fix = fix; e.mv = mv; e.car = 0; },
+  add(o, r, fix, mv) { const B = this.bodies, e = B[this.bn] || (B[this.bn] = {}); this.bn++; e.o = o; e.x = o.x; e.z = o.z; e.y = o.y; e.r = r; e.fix = fix; e.mv = mv; e.car = 0; e.th = 0; },
   crowd(dt) {
     const B = this.bodies; B.length = this.bn; this.bn = 0; this.left = NAV_PER; this.fms = 0; if (!(dt > 0)) return; this.t += dt;
     for (const e of B) {

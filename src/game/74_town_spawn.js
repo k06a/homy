@@ -2,6 +2,7 @@
 // Extends Town (74_town.js) with route paths, inter-settlement road traffic streams (rdTraffic), urban visitor routing (roadIn / roam / rdTurn),
 // and bus stop door boarding via Drive.board / Drive.through.
 const RD_STUB = 160;   // a road shorter than this (cells) joins two others and has no traffic of its own: the cars of a road came out of nowhere on it, one after the other
+const RD_BEND = 45;   // the radius of the bend by which a lane comes onto the ring of a roundabout and leaves it (cells, 9 m: Navi.isle)
 const RM_OUT = 1e5, RM_ON = 34;   // Town.leave: the numbers of the ways out among those of roaming; where on the lane of the road the way joins it
 Object.assign(Town, {
   net() {
@@ -174,13 +175,12 @@ Object.assign(Town, {
     const C = RD_CLS[r.cls], off = C.md ? C.md + 1.4 + (C.w - 4 - C.md) / C.ln * (lane + .5) : C.ln ? C.w * .5 : 0, V = [], n = r.n;
     for (let j = 0; j < n; j += 2) {
       const i = dir ? n - 1 - j : j, a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), sg = dir ? -1 : 1, dx = (r.px[b] - r.px[a]) * sg, dz = (r.pz[b] - r.pz[a]) * sg, l = Math.hypot(dx, dz) || 1;
-      V.push(r.px[i] - dz / l * off, r.pz[i] + dx / l * off);
+      V.push([r.px[i] - dz / l * off, r.pz[i] + dx / l * off]);
     }
-    const T = this.w.T, I = Xing.isls(T, T._rn || Roads.init(T), r);
-    for (let q = 0; q < V.length; q += 2) for (const s of I) {
-      const dx = V[q] - s.x, dz = V[q + 1] - s.z, d = Math.hypot(dx, dz), R = s.ri + 4.5; if (d < R && d > .01) { V[q] = s.x + dx / d * R; V[q + 1] = s.z + dz / d * R; }
-    }
-    const P = tp[k] = this.pathOf(V); P.rd = r; P.vl = RD_CLS[r.cls].vl; P.one = !C.ln; if (r.cls > 2) for (let i = 0; i < P.n; i++) P.vm[i] *= 1.5; return P;
+    // round the island of a roundabout on the right-hand side, by an arc (Navi.isle: one way round it for whoever drives). Pushing each point of
+    // the lane out to the ring was not enough: the points next to the middle land on its far sides, and the chord between them ran over the island
+    const T = this.w.T, W = Navi.isle(Xing.isls(T, T._rn || Roads.init(T), r), V, null, RD_BEND);
+    const P = tp[k] = this.pathOf(W.flatMap(p => [p[0], p[1]])); P.rd = r; P.vl = RD_CLS[r.cls].vl; P.one = !C.ln; if (r.cls > 2) for (let i = 0; i < P.n; i++) P.vm[i] *= 1.5; return P;
   },
   rdTraffic(p) {
     const T = this.w.T; if (!Roads.ok(T)) return;

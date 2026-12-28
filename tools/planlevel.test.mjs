@@ -6,10 +6,11 @@
 //   1. on a deck with rails, a ramp down to the ground at one end: no pose crosses a rail, though the ground beyond it and under it is reached;
 //   2. the same bank without rails: its edge is no way either (a drop is not a step);
 //   3. from the ground: under the deck and out of it again is one floor, and room;
-//   4. a slope of a cell in a cell, a kerb and the ramp stay a way: nothing is lost that the wheels climb.
+//   4. a slope of a cell in a cell, a kerb and the ramp stay a way: nothing is lost that the wheels climb;
+//   5. a thing that stands about is its body, not a person about to walk the way it faces.
 const { load } = await import('./city.mjs');
 const WALK = { w: null };
-const X = load(['10_shape', '71_ground', '73_plan'], { Walk: WALK, Town: { cars: [] }, Nav: { bodies: [] }, DRIVE_STEP: 2 }, 'X.Plan = Plan;');
+const X = load(['10_shape', '71_ground', '73_plan'], { Walk: WALK, Town: { cars: [] }, Nav: { bodies: [] }, DRIVE_STEP: 2 }, 'X.Plan = Plan; X.Nav = Nav;');
 const { Plan } = X, bad = []; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad.push(m); };
 const H = 9;   // the deck: a slab with its top at H, x -40..40, |z| <= 8; the ramp from x 41 down
 const world = rails => {
@@ -30,4 +31,11 @@ const out = R => { let n = 0; for (const s of [-1, 1]) for (let x = -30; x <= 36
 { world(true); const R = room(0, H); let n = 0; for (let x = 0; x < 100; x++) if (at(R, x, 0)) n++; ok(n === 100, `down the ramp: ${n} of 100 columns are room`);
   WALK.w = { solid: (x, y, z) => y < (x < 0 ? 0 : x < 12 ? x : 12) + (z > 5 ? 1 : 0), transp: new Uint8Array(4), get(x, y, z) { return this.solid(x, y, z) ? 1 : 0; }, cols: { get: () => ({ ready: true }) } };
   const S = Plan.room(-30, -30, 40, 30, 0, null, { x: -10, y: 0, z: 0, units: [] }); let k = 0; for (let x = -28; x < 38; x++) for (let z = -28; z < 28; z++) if (at(S, x, z)) k++; ok(k === 66 * 56, `a slope of one in one and a kerb of one along it: ${k} of ${66 * 56} columns are room`); }
+// 5. who stands by the car: a thing (a post box, a cart of a feast) is its body, and nothing before it; a person keeps the way ahead free
+{ WALK.w = { solid: (x, y, z) => y < 0, transp: new Uint8Array(4), get(x, y, z) { return y < 0 ? 1 : 0; }, cols: { get: () => ({ ready: true }) } };
+  const taken = (o, th) => { X.Nav.bodies = [{ o: { x: 0, y: 0, z: 0, yaw: -.6, ...o }, th }]; const S = Plan.room(-30, -30, 40, 30, 0, null, { x: 20, y: 0, z: 10, units: [] }); X.Nav.bodies = []; let n = 0, far = 0; for (let x = -28; x < 38; x++) for (let z = -28; z < 28; z++) if (!at(S, x, z)) { n++; far = Math.max(far, Math.hypot(x + .5, z + .5)); } return [n, far]; };
+  const [n, far] = taken({ len: 3, wid: 3 }, 1), [c, cf] = taken({ len: 12, wid: 6 }, 1), [p, pf] = taken({}, 0);
+  ok(n > 4 && far < 4, `a post box takes ${n} cells, the farthest ${far.toFixed(1)} from its middle: no way ahead of it is kept free`);
+  ok(c > 60 && cf > 5 && cf < 8, `a cart of 12 by 6 takes ${c} cells up to ${cf.toFixed(1)} from its middle: its whole body`);
+  ok(p > n && pf > 6, `a person keeps the way ahead: ${p} cells, up to ${pf.toFixed(1)}`); }
 console.log(bad.length ? bad.length + ' FAILED' : 'ok'); process.exit(bad.length ? 1 : 0);

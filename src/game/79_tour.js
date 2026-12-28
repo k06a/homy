@@ -8,7 +8,7 @@
 //   Tour.off(late): too far off for that (a page that slept, a street closed for good, a car that stands for TOUR.still seconds): the viewer is seated anew, behind the curtain of the page.
 //   Tour.now(): seconds of the week by the clock of the device (the only thing asked of it), or from a moment of one's own on (?drive&t=<seconds>).
 // Here are the numbers and the seating; the way itself is of 79_cruise.js, the hours and the weather of 98_film.js. Tests: tools/tour.test.mjs.
-const TOUR = { len: 1200, least: 200, spare: 25, slice: 40, week: 604800, span: 40000, k: [.5, 1.35], mid: .85, gain: 35, lost: 80, still: 30, wait: 25, up: 160, look: 600, clear: [30, 110] };
+const TOUR = { len: 1200, least: 200, spare: 25, slice: 40, week: 604800, span: 40000, k: [.35, 1.35], mid: .85, gain: 35, lost: 80, still: 30, wait: 25, up: 160, look: 600, clear: [30, 110] };
 const Tour = {
   hold: 0, t0: null, n: -1, seat: null, late: 0, st: 0,
   now() { return (((this.t0 != null ? this.t0 + performance.now() / 1000 : Date.now() / 1000) % TOUR.week) + TOUR.week) % TOUR.week; },
@@ -16,11 +16,12 @@ const Tour = {
   at(t) { const n = Math.floor(t / TOUR.len); return { n, t: 2 + t - n * TOUR.len }; },
   pace(late) { return clamp(TOUR.mid + late / TOUR.gain, TOUR.k[0], TOUR.k[1]); },
   off(late) { return Math.abs(late) > TOUR.lost; },
-  // where on line l to join a ride that is at s now: the first place from there on where the road runs straight, TOUR.clear cells behind and ahead
-  // (a car put into a bend at full speed meets its wall); early by a little, which the pace takes back
+  // where on line l to join a ride that is at s now: the place nearest to that, ahead or behind, where the road runs straight, TOUR.clear cells behind
+  // and ahead (a car put into a bend at full speed meets its wall). Not only ahead: in the streets of a town that is far off, and a car that is early
+  // there cannot wait it off, the streets are no quicker than the timetable
   straight(l, s) {
-    const [b, f] = TOUR.clear; for (let q = s; q <= s + TOUR.look && q + f < l.L; q += 10) { const y = Navi.at(l, q).yaw; let ok = true; for (let d = -b; d <= f && ok; d += 5) if (q + d > 0) ok = Math.abs(_wrap(Navi.at(l, q + d).yaw - y)) < .1; if (ok) return q; }
-    return s;
+    const [b, f] = TOUR.clear, ok = q => { if (q < 0 || q + f >= l.L) return false; const y = Navi.at(l, q).yaw; for (let d = -b; d <= f; d += 5) if (q + d > 0 && Math.abs(_wrap(Navi.at(l, q + d).yaw - y)) >= .1) return false; return true; };
+    for (let d = 0; d <= TOUR.look; d += 10) { if (ok(s + d)) return s + d; if (ok(s - d)) return s - d; } return s;
   },
   // where try k to begin ride n is: a point of the world, far from the last ones
   place(sd, n, k) { return [Math.round((hash2(n, k, sd) * 2 - 1) * TOUR.span), Math.round((hash2(n, k, sd ^ 77) * 2 - 1) * TOUR.span)]; },
@@ -35,7 +36,7 @@ const Tour = {
         if (!r) return go(k + 1, gone);
         // (a way with no way on ends there, and the ride begins anew elsewhere: the same for everybody)
         // (one that ends within TOUR.least, on an island, is none at all)
-        Cruise.wind(r, Math.max(a.t - gone + TOUR.spare, TOUR.least), (r, end) => { const L = r.t0 + Cruise.secs(r.l, r.l.L); if (end && (L < TOUR.least || L < a.t - gone + TOUR.spare)) return go(k + 1, L < TOUR.least ? gone : gone + L); me.r = r; me.gone = gone; me.t = 0; });
+        Cruise.wind(r, Math.max(a.t - gone + TOUR.spare, TOUR.least), (r, end) => { const L = r.t0 + Cruise.secs(r.l, r.l.L); if (end && (L < TOUR.least || L < a.t - gone + TOUR.spare)) return go(k + 1, L < TOUR.least ? gone : gone + L); me.r = r; me.gone = gone; me.t = 0; }, a.t - gone);
       });
     };
     go(0, 0);
