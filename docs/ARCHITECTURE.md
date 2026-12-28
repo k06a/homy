@@ -2040,7 +2040,7 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
   navigator had known the streets of villages all along. Now one question gives the streets of any settlement, `Urban.rd(P)`, and the net, the
   crossings (`Town.crosses`), the way in and the way out (`Town.roadIn`, `leave`) all ask it. Whoever drives on streets needs what
   stands on them: `Urban.obst` knows every box the plan put up between the step wheels climb (`URB_CLIMB`) and the roof of a car
-  (`URB_ROOF`), with a cell of room, whatever its kind. Test: `tools/villthru.test.mjs` (40 villages of four worlds).
+  (`URB_ROOF`), whatever its kind: with a cell of room when it stands on the street, with none when it stands beside it (a wall at the edge closed streets of towns). Test: `tools/villthru.test.mjs` (40 villages of four worlds).
 - **Traffic divides by what the roads carry.** The way out of a place, and the way on at the end of a road, was drawn from all roads alike: one
   car in two of a highway turned into a dirt track of one lane, a hundred times its traffic, and the row before the track stood back
   through the village. `Town.rdBy` takes each road as often as it is driven (`Town.rdPeak`, the same number that makes its own stream): turns
@@ -2048,11 +2048,12 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
   seed of the driver, so every device has the same answer. Test: `tools/rdshare.test.mjs`.
 - **A flow is the flow of its narrowest place.** The road ends at a village and goes on as its one street, so its lanes bring no more than that street lets
   through (`Town.rdFlow`, `RD_VILLAGE`; the cell transmission model, Daganzo 1994). A driver who finds the next road full waits on that road while
-  its beginning is free (`Town.rdTakes`), not in the streets he came through.
+  its beginning is free (`Town.rdTakes`), not in the streets he came through. No vehicle of the widest turning circle (`RD_WIDE`) takes a road that goes on as
+  the street of a village: a limousine stood across the only crossing for half a minute. Test: `tools/rdshare.test.mjs`.
 - **Legs of one trip are one way.** A leg of the streets begins on the last cells of the leg before it (`lead`, `Town.legEnd`), as it always did behind a
   road: joined end to end every one of them had a corner at the joint. Where one ends and the next begins is asked in one place for every mode of
   driving, on the way and coming back to it (`Town.handOver`). A driver who has lost his way (`Town.astray`: `STRAY.d` cells beside it for
-  `STRAY.t` seconds) looks for it anew and does not crawl on by its last bend. A turn back is refused by the shortest one there is
+  `STRAY.t` seconds, or its wheels turn and it does not move) looks for it anew and does not crawl on by its last bend. A turn back is refused by the shortest one there is
   (Dubins 1957) between its two sides, not by one length: that took a round of a block for a turn on the spot, and a long car, with no way
   out left, turned across the street (`Town.rmSharp`). Tests: `backway`, `villthru`, `legturn`.
 - **Everybody who watches is in the same car, and no server says where it is.** The ride is a train and its place a timetable (`79_tour.js`): a new
