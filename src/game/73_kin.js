@@ -12,9 +12,9 @@
 //    the townsfolk, the works truck and the cars of other players turn their wheels with no rules of their own.
 // The ways along the roads get their corners rounded to a radius a car can drive (Kin.round, Navi.carWay).
 // API for the drivers of the game (the taxi, the police…): Kin.follow(c, line, s, dt) puts the car with its middle at s along a Navi line;
-// Kin.rmin(c) is the smallest radius it can turn; Kin.round(points, R) rounds the corners of a way; Kin.drive(c, st, dt) is one step of the
+// Kin.rmin(c) is the smallest radius it can turn; Kin.round(points, R) rounds the corners of a way, Kin.ease takes the last tight bends out; Kin.drive(c, st, dt) is one step of the
 // steering of a driven car (st: -1 … 1, the joystick) and gives the yaw rate.
-const KIN_R = 26, KIN_JOG = 3.5;
+const KIN_R = 26, KIN_JOG = 3.5, KIN_TURN = 21, KIN_STEP = 2, KIN_EASE = 400;   // KIN_TURN: no bend of a way tighter than this (a car turns in 18.6)
 const KIN_G = 49;   // gravity, cells/s² (9.8 m/s², 5 cells to the metre)   // the corners of a way along the roads: a fire engine (the widest turn of the services) still makes them
 const Kin = {
   // the axles of a model, in cells from its middle (+ ahead): wb — the wheelbase, af / ar — the front and the rear axle (rs: the other way
@@ -181,5 +181,35 @@ const Kin = {
       for (let j = 0; j <= n; j++) { const a = a0 + da * j / n; out.push([ox + Math.sin(a) * r, oz + Math.cos(a) * r]); }
     }
     out.push([P[P.length - 1][0], P[P.length - 1][1]]); return out;
+  },
+  // The last word on a way: no bend of it is tighter than R where the road has room for that. round() gives a corner no more than half of the
+  // shorter piece beside it, so where two ways are joined (a lane that steps aside, a street that meets a ring, a corner in a dozen short
+  // pieces) bends of 3 to 10 cells were left, and a car turns in 18: it ran wide there into a kerb or a post. This is the elastic band
+  // (Quinlan and Khatib 1993; with the least turning circle as a bound on each point: DL-IAPS, Zhou et al. 2020): the way in even steps, and every
+  // point where it turns more than a step of the circle does goes towards the middle of its two neighbours, which hands the turn on to
+  // them, until the turn is spread or no point may go farther, KIN_JOG from where the way was. A stretch nobody had to move stays point for point.
+  ease(P, R, J = KIN_JOG) {
+    const H = KIN_STEP, n0 = P.length; if (n0 < 3) return P; const X = [], Z = [], S = [], cum = [0]; let c = 0, at = 0;
+    for (let i = 1; i < n0; i++) { const a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); cum.push(at + l); while (c <= l) { const f = l ? c / l : 0; X.push(a[0] + (b[0] - a[0]) * f); Z.push(a[1] + (b[1] - a[1]) * f); S.push(at + c); c += H; } c -= l; at += l; }
+    const n = X.length, m = Math.ceil((J * 3 + 6) / H), lim = H / R; if (n < 7) return P;
+    // how far the way turns at a point, more than its share of the circle: 0, or the part of the step to the middle that takes the rest away
+    const over = i => { const ax = X[i] - X[i - 1], az = Z[i] - Z[i - 1], bx = X[i + 1] - X[i], bz = Z[i + 1] - Z[i], t = Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz)), k = lim * (Math.hypot(ax, az) + Math.hypot(bx, bz)) / (2 * H); return t > k * 1.02 ? (1 - k / t) * .9 : 0; };
+    const on = new Uint8Array(n), dir = i => Math.atan2(X[i + 1] - X[i], Z[i + 1] - Z[i]);
+    let act = []; for (let i = 1; i < n - 5; i++) if (Math.abs(_wrap(dir(i + 3) - dir(i))) > lim * 3.3) for (let j = i + 1; j < i + 4; j++) if (!on[j]) { on[j] = 1; act.push(j); }   // (over three steps: an arc of round() is a chain of chords, each longer than a step)
+    if (!act.length) return P;
+    const X0 = X.slice(), Z0 = Z.slice(), mv = new Uint8Array(n);
+    for (let k = 0; k < KIN_EASE && act.length; k++) {
+      const nx = [];
+      for (const i of act) {
+        on[i] = 0; const w = over(i); if (!w) continue; let x = X[i] + ((X[i - 1] + X[i + 1]) / 2 - X[i]) * w, z = Z[i] + ((Z[i - 1] + Z[i + 1]) / 2 - Z[i]) * w, bd = 1e9, qx = 0, qz = 0;
+        for (let j = Math.max(0, i - m), e = Math.min(n - 1, i + m); j < e; j++) { const ux = X0[j], uz = Z0[j], vx = X0[j + 1] - ux, vz = Z0[j + 1] - uz, L = vx * vx + vz * vz, f = L ? clamp(((x - ux) * vx + (z - uz) * vz) / L, 0, 1) : 0, dx = ux + vx * f - x, dz = uz + vz * f - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; qx = x + dx; qz = z + dz; } }
+        if (bd > J * J) { const f = J / Math.sqrt(bd); x = qx + (x - qx) * f; z = qz + (z - qz) * f; }
+        if (Math.abs(x - X[i]) + Math.abs(z - Z[i]) < 1e-3) continue; X[i] = x; Z[i] = z; mv[i] = 1; for (let j = Math.max(2, i - 1); j <= i + 1 && j < n - 2; j++) if (!on[j]) { on[j] = 1; nx.push(j); }
+      }
+      act = nx;
+    }
+    const out = []; let p = 0;
+    for (let i = 0; i < n; i++) { if (!mv[i]) continue; while (p < n0 && cum[p] < S[i - 1]) out.push(P[p++]); if (!mv[i - 1]) out.push([X[i - 1], Z[i - 1]]); out.push([X[i], Z[i]]); if (!mv[i + 1]) out.push([X[i + 1], Z[i + 1]]); while (p < n0 && cum[p] <= S[i + 1]) p++; }
+    while (p < n0) out.push(P[p++]); return out;
   },
 };

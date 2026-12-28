@@ -1987,6 +1987,11 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
   round such a corner through the points that make it smoothest, never further than `KIN_JOG` cells off the way (a shortest path over the
   chords that stay near it, Imai and Iri 1988), before `Kin.round` rounds it. In nine ways of each of three worlds the places that turn by more than
   100° within 12 cells fell from 84 to 7. It stands in `Navi.carWay`, so it holds for everybody who drives.
+  A corner that keeps short pieces beside it still gets a small arc, and a car turns in 18.6 cells: 510 bends tighter than that were left on
+  120 ways of three worlds (128 km), and a car ran wide there into a kerb or a post. `Kin.ease` is the last step: an elastic band (Quinlan and
+  Khatib 1993) with the turning circle as its bound (DL-IAPS, 2020) hands a bend tighter than `KIN_TURN` on to the points beside it, no point
+  further than `KIN_JOG` from where it was; 100 are left, corners with no room for more, which a driver takes in a manoeuvre. Whoever draws a
+  way for a vehicle ends with it, and a stretch without a tight bend stays point for point (`tools/wayease.test.mjs`).
 - **Everybody who watches is in the same car, and no server says where it is.** The ride is a train and its place a timetable (`79_tour.js`): a new
   ride with another car in another country every `TOUR.len` seconds of the week, every piece of a way
   has its seconds (`Cruise.secs`: a street of a settlement twice those of a road), the hour
