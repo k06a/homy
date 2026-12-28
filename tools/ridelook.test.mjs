@@ -32,7 +32,9 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const p = await open({}); await p.mouse.move(400, 300); await sleep(600); ok(await p.evaluate(() => { const e = document.querySelector('#rideb'); return !e.textContent; }), 'mouse: no 🥽 where there is no headset');
   await p.mouse.down(); await p.mouse.move(404, 301); const a = await p.at(); ok(a.id !== 'own', 'mouse: a hand that trembles takes nothing'); await p.mouse.move(420, 300); const c = await p.at(); await p.mouse.move(620, 360, { steps: 8 }); await p.mouse.up(); const d = await p.at();
   ok(c.id === 'own' && d.id === 'own' && wrap(d.az - c.az) < -.9 && d.el > c.el + .2, `mouse: a drag turns the camera (${c.az.toFixed(2)} to ${d.az.toFixed(2)}, up ${c.el.toFixed(2)} to ${d.el.toFixed(2)})`); ok(d.left > 15, 'mouse: the end of a drag is no click'); await sleep(1500); await p.pic('look-mouse');
-  const r0 = (await p.at()).r; await p.mouse.wheel({ deltaY: -200 }); await sleep(200); const r1 = (await p.at()).r; await p.mouse.wheel({ deltaY: 200 }); await p.mouse.wheel({ deltaY: 200 }); await sleep(200); ok(r1 < r0 && (await p.at()).r > r1, 'mouse: the wheel brings the camera nearer and further');
+  const r0 = (await p.at()).r, until = async f => { let r; for (let i = 0; i < 40 && !f(r = (await p.at()).r); i++) await sleep(100); return r; };   // (the frame that takes the wheel comes late on a busy machine)
+  await p.mouse.wheel({ deltaY: -200 }); const r1 = await until(r => r < r0 - .5); await p.mouse.wheel({ deltaY: 200 }); await p.mouse.wheel({ deltaY: 200 }); const r2 = await until(r => r > r1 + .5);
+  ok(r1 < r0 - .5 && r2 > r1 + .5, `mouse: the wheel brings the camera nearer and further (${r0.toFixed(0)}, ${r1.toFixed(0)}, ${r2.toFixed(0)})`);
   await p.mouse.click(300, 200); await sleep(200); ok((await p.at()).left <= 0 || (await p.at()).id !== 'own', 'mouse: a click asks for the next view'); ok(!p.errs.length, 'mouse: no errors ' + p.errs.slice(0, 2)); await p.close();
 }
 // ---- fingers ----
