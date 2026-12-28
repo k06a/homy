@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  772: {
+    ru: [
+      "🚕 Такси останавливается вдоль улицы, а не поперёк неё: после высадки оно сразу едет дальше и никому не загораживает дорогу",
+      "↩️ Водители разворачиваются рядом с почтовым ящиком или тележкой: раньше они ждали, что вещь сейчас пойдёт, как пешеход",
+    ],
+    en: [
+      "🚕 The taxi stops along its street, not across it: once you are out it drives on at once and stands in nobody's way",
+      "↩️ Drivers turn round beside a post box or a cart: they used to wait for the thing to walk off as a person does",
+    ],
+  },
   771: {
     ru: [
       "🔄 На круговых перекрёстках машины объезжают островок по кольцу: раньше они срезали путь прямо через него, застревали там и держали за собой всю улицу",
