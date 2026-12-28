@@ -1600,6 +1600,8 @@ crown of every tunnel and through the slabs of most bridges, and no test asked. 
 
 The test drives the train: `tools/railfit.test.mjs` takes the silhouette of the real models, sweeps it over every track of three worlds and
 asks the made land for one block inside it. A new kind of vehicle on rails joins its list, and with it the numbers are checked again.
+- *What a house hangs over the street keeps clear of the track too* (`SIGN_RAIL_GW`, gw 152): a lot stands off a railway along its street, but the
+  board of its shop reaches 9 cells out of the wall, into the way of the coaches. Where the bed with the swing of a coach is in reach there is no board.
 
 ### A road turns no tighter than a bus
 
@@ -2684,6 +2686,8 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
     longest ways to work first, from one list for first and second cars (`Folk.carPop`, `FOLK_CAR2`), and the first car of a
     household with two or more small children has three rows of seats. The stalls of a shop are the customers', except where no home
     of a town has another car park in reach: then the residents have half of them (a town of 20 homes had no car at all; `urban`).
+    Nobody takes the car to a car park nearer than `CAR_LEAST`, from home or on the way: out of a stall and into the one across the
+    street there is no way to drive, and the car turned about on the spot (`folk`, `urban`).
     **The driver decides, the others follow**: a leg the
     driver does with others of the household (the visit carries `cg`, how many ride: the child taken to the nursery, the other
     one of the pair) is driven by the rule of every driven leg, when all of them have a seat (`FOLK_SEATS`: the least look of the

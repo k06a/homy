@@ -23,6 +23,7 @@ const LOT_YAW = [0, -Math.PI / 2, Math.PI, Math.PI / 2];   // a car in a stall s
 const CAR_TOL = .25;     // hours a driven leg may come in after its hour: a driver who cannot leave any earlier is a quarter of an hour late at most
 const CAR_HOME = 1.2;     // the last way home by car may take this much longer than on foot (the car has to come home), and so may the way to one's own stall at work
 const CAR_NIGHT = 23.4;   // and is over by this hour: every car sleeps in its own stall
+const CAR_LEAST = 90;    // cells: nobody takes a car to a car park nearer than this (the one across the street: out of one stall and into the other there is no way to drive)
 const CAR_REACH = 150;    // cells from a place to the car park one leaves the car in for it (Folk.lotOf, Folk.pool)
 const CAR_WALKX = 2.6;   // the walk of a driven leg as the plan counts it: so many times the straight line and a little (Folk.carMax, Folk.walkOk)
 const CAR_TRY = 3, CAR_SAME = 40;   // a car park that is far on foot tells the same of the ones within CAR_SAME cells; after CAR_TRY such places no more are asked (Folk.nearLot)
@@ -202,8 +203,8 @@ Object.assign(Folk, {
       const out = cl !== hs, dAB = Math.hypot(A.x - B.x, A.z - B.z);
       // (a place round the corner from home: the car goes into its own stall, and the round is over)
       const tg = B === base || out && Math.hypot(hs.x - B.x, hs.z - B.z) < CAR_REACH && this.walkOk(P, hs, B) ? hs : J.st && B.sh === J.sh ? J.st : null, lot = tg ? tg.lot : this.lotOf(P, B);
-      if (!out && (A !== base || !lot || lot === hs.lot || dAB < 130)) continue;                    // the car is at home and so is the driver, and the place is not round the corner
-      if (out && tg !== hs && (!lot || lot === (cl.lot || cl) || Math.hypot(cl.x - B.x, cl.z - B.z) < 90)) continue;   // the car is out and near enough to the next place: on foot (the way home is always driven)
+      if (!out && (A !== base || !lot || lot === hs.lot || dAB < 130 || Math.hypot(hs.x - (tg || lot).x, hs.z - (tg || lot).z) < CAR_LEAST)) continue;                    // the car is at home and so is the driver, and the place is not round the corner
+      if (out && tg !== hs && (!lot || lot === (cl.lot || cl) || Math.hypot(cl.x - B.x, cl.z - B.z) < CAR_LEAST)) continue;   // the car is out and near enough to the next place: on foot (the way home is always driven)
       const est = this.carEst(P, ag, A, cl, tg || lot, B, v.w && v.w.sp);
       // with somebody along nobody is made to leave much earlier for the car than they would on foot (CAR_WITH: they are at home that long
       // before by the rule that brought them together); the first way of a morning with a child follows the rule of every driven leg

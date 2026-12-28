@@ -21,7 +21,7 @@ const { load, fakeLand, town } = await import('./city.mjs');
 const Life = { T: 12, h: 12 };
 const X = load(['71_sim', '77_folk', '77_folk_cars', '77_folk_fam', '77_folk_ways'], { Walk: { p: { x: 0, z: 0 } }, Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [] }, toast() {}, Sfx: { play() {} },
   Town: { cars: [], ready: () => true }, _turn: (a, b) => b, lifeOn: () => true, Mind: { like: () => 1 } },
-  'X.SM = SM; X.URB_HW = typeof URB_HW !== "undefined" ? URB_HW : 4.5; X.Folk = Folk; X.FLAT_DESK = FLAT_DESK; X.FOLK_CAR_R = FOLK_CAR_R; X.SIM = SIM; X.FOLK_CAP = FOLK_CAP; X.VENUES = VENUES;');
+  'X.SM = SM; X.URB_HW = typeof URB_HW !== "undefined" ? URB_HW : 4.5; X.Folk = Folk; X.FLAT_DESK = FLAT_DESK; X.FOLK_CAR_R = FOLK_CAR_R; X.SIM = SIM; X.FOLK_CAP = FOLK_CAP; X.CAR_LEAST = CAR_LEAST; X.VENUES = VENUES;');
 const { Folk, Urban, Settle, ST_LAYOUTS, VENUES } = X;
 Settle.tree = () => {};
 const setH = (D, h) => { Life.h = h; Life.T = D * 24 + h; };
@@ -65,7 +65,7 @@ for (const o of TOWNS) {
   // the lanes the cars drive keep a car's body clear of buildings, yards, parks and water (Urban.lane with the plan, Urban.hits; build 452:
   // a lane laid over a wide street ran into the corner of a kiosk built on it, and a visitor's car stood there for good)
   { const SMb = new Set([11, 10, 8, 9]), m = P.m, S = P.S; for (const ag of own.slice(0, 40)) for (const lt of lots.slice(0, 6)) {
-    const a = ag.car.st; if (lt === a.lot) continue; const b = lt.stalls.find(q => q.g), r = b && Urban.drive(P, a, b); if (!r) continue; const n = r.p.length >> 1;
+    const a = ag.car.st; if (lt === a.lot) continue; const b = lt.stalls.find(q => q.g); if (b && Math.hypot(b.x - a.x, b.z - a.z) < X.CAR_LEAST) continue; /* (nobody drives there: Folk.carDay) */ const r = b && Urban.drive(P, a, b); if (!r) continue; const n = r.p.length >> 1;
     // (a way is driven by the axles of the car on it, Urban.at2: the body begins in its stall with its nose where the stall has it and ends
     // in the other, and between them it never jumps and never spins, not where backing out ends and going on begins either)
     { const o = {}, q = {}, dt = .05, da = (u, v) => Math.abs(Math.atan2(Math.sin(u - v), Math.cos(u - v))); Urban.at2(r, 0, o); const y0 = r.rev > 0 ? Math.atan2(r.p[0] - r.p[2], r.p[1] - r.p[3]) : Math.atan2(r.p[2] - r.p[0], r.p[3] - r.p[1]);
