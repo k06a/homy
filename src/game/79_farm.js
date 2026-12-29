@@ -216,7 +216,7 @@ const Farm = {
       const [px, pz] = Field.plotOf(this.w.T, bx, bz, j), fk = this.field(px, pz); if (fk === undefined) return undefined;
       if (!ok(fk)) continue;
       const o = this.plot(this.w.T, px * 64 + 40 - Field.sh(this.w.T, pz), pz * 112 + 50, {}), A = [o.x0 + 15.5, o.z0 + G.A, 0];
-      if (last) for (const g of this.dubins(last, A, F.RT)) add(g);
+      if (last) for (const g of Kin.dubins(last, A, F.RT)) add(g);
       f.push({ j, s, o });
       add({ x: A[0], z: A[1], y: 0, k: 0, L: G.S1, on: 1 }); add({ x: A[0], z: A[1] + G.S1, y: 0, k: 1, R: 15.5, L: F.TURN, on: 1 }); add({ x: o.x0 + 46.5, z: A[1] + G.S1, y: Math.PI, k: 0, L: G.S1, on: 1 });
       last = [o.x0 + 46.5, A[1], Math.PI];
@@ -234,19 +234,6 @@ const Farm = {
     return { L, segs, at, rough: 1, on(s) { let a = 0, b = segs.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (segs[m].s0 <= s) a = m; else b = m - 1; } return !!segs[a].on; } };
   },
   arc(g, t) { const y = g.y + g.k * t / g.R, kR = g.k * g.R, cx = g.x + kR * Math.cos(g.y), cz = g.z - kR * Math.sin(g.y); return [cx - kR * Math.cos(y), cz + kR * Math.sin(y), y]; },
-  // the shortest turn – straight – turn from pose A to pose B ([x, z, yaw]) with turns of radius R: its segments
-  dubins(A, B, R) {
-    const T2 = 2 * Math.PI, md = a => (a % T2 + T2) % T2; let best = null;
-    for (const k1 of [1, -1]) for (const k2 of [1, -1]) {
-      const c1x = A[0] + k1 * R * Math.cos(A[2]), c1z = A[1] - k1 * R * Math.sin(A[2]), c2x = B[0] + k2 * R * Math.cos(B[2]), c2z = B[1] - k2 * R * Math.sin(B[2]);
-      const dx = c2x - c1x, dz = c2z - c1z, d = Math.hypot(dx, dz), ph = Math.atan2(dx, dz); let t, Ls;
-      if (k1 === k2) { t = ph; Ls = d; } else { if (d < 2 * R) continue; t = ph + Math.asin(2 * k1 * R / d); Ls = Math.sqrt(d * d - 4 * R * R); }
-      const a1 = R * md(k1 * (t - A[2])), a2 = R * md(k2 * (B[2] - t)), L = a1 + Ls + a2;
-      if (!best || L < best.L) best = { L, k1, k2, a1, a2, Ls, t };
-    }
-    const b = best, g1 = { x: A[0], z: A[1], y: A[2], k: b.k1, R, L: b.a1 }, p1 = this.arc(g1, b.a1), g2 = { x: p1[0], z: p1[1], y: b.t, k: 0, L: b.Ls };
-    return [g1, g2, { x: p1[0] + Math.sin(b.t) * b.Ls, z: p1[1] + Math.cos(b.t) * b.Ls, y: b.t, k: b.k2, R, L: b.a2 }].filter(g => g.L > 1e-6);
-  },
   // the day of the cycle the machine of block (bx, bz) sets off for operation op, as start() counts it for its plots
   base(bx, bz, op) { const F = FARM; return hash2(bx, bz, this.w.T.s + 150) * F.L + (op === 3 ? F.shift : 0) + [0, F.plough, F.sow, 0][op]; },
   // where the machine of plan P is meant to be at world time T (hours): s along its way, v its pace (cells a second of the clock), on —

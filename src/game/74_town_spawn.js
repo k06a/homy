@@ -409,7 +409,9 @@ Object.assign(Town, {
     const on = (x, z) => { x = Math.round(x); z = Math.round(z); const k = (x - P.ox) * 16384 + z - P.oz; let v = M.get(k); if (v === undefined) M.set(k, v = !!(Settle.way(P, vil, x, z) || Navi.drives(T, x, z))); return v; };   // (the same places over and over while a bend is eased)
     // may the way run through (x, z): nothing there the body would touch (null: never), and both its sides on the asphalt or (the swing) where the lane had them
     const ok = (x, z, dx, dz, off) => { if (Urban.across(P, x, z, dx, dz, h + 1)) return null; const l = Math.hypot(dx, dz) || 1, nx = -dz / l * h, nz = dx / l * h, free = (x, z) => on(x, z) || off && off([x, z]) <= h + .5; return free(x + nx, z + nz) && free(x - nx, z - nz); };
-    const W = this.pathOf(V, null, F.raw, F.r0, Q => Kin.ease(Kin.sweep(R > KIN_TURN ? Kin.sweep(Q, R, ok) : Q, KIN_TURN, ok), KIN_TURN, KIN_JOG, ok), keep);
+    // (what this car still cannot keep to at a pace, two bends too near for a swing each, is taken as one: up to KIN_BOW beside the lane, and only then)
+    const own = Kin.rmin(c) * 1.05, lay = bow => this.pathOf(V, null, F.raw, F.r0, Q => Kin.ease(Kin.sweep(R > KIN_TURN ? Kin.sweep(Q, R, ok, KIN_WIDE, bow) : Q, KIN_TURN, ok, KIN_WIDE, bow), KIN_TURN, KIN_JOG, ok), keep);
+    let W = lay(0); const n = Kin.tight(W, own); if (n) { const B = lay(KIN_BOW); if (Kin.tight(B, own) < n) W = B; }
     W.rd = { town: 1 }; W.plan = P; W.via = F.via; W.vl = F.vl; return W;
   },
   rdS0(W, F) { if (!F.tl) return 0; let b = 0, bd = 1e9; for (let i = 0, n = Math.min(W.n - 1, Math.ceil(F.tl * 3)); i <= n; i++) { const d = Math.hypot(W.x[i] - F.V[2], W.z[i] - F.V[3]); if (d < bd) { bd = d; b = i; } } return b; },
@@ -488,6 +490,16 @@ Object.assign(Town, {
     const R = c.route, P = R.path, i = clamp(R.s | 0, 0, P.n - 1), d = Math.hypot(c.x - P.x[i], c.z - P.z[i]) - Math.abs(c.lo || 0);
     const m = c.asP ? Math.hypot(c.x - c.asP[0], c.z - c.asP[1]) : 1e9; c.asP = [c.x, c.z];
     c.asT = d > STRAY.d || Math.abs(c.v) > .3 && m < Math.abs(c.v) * dt * .2 ? (c.asT || 0) + dt : 0; if (c.asT <= STRAY.t) return false; c.asT = 0; c.mode = 'back'; c.stuck = 0; c.rev = 0; c.lost = 0; return true;
+  },
+  // car c, touched by another one, is still on its way: beside its line by no more than STRAY.on cells and along it, as a driver who follows it can be.
+  // It drives on: a touch between two bumpers at a walk made it one that has lost its way, it manoeuvred back to it across the street, touched the
+  // next one, and in a queue every second car was astray, three abreast, for good (a taxi stood 271 s among them)
+  // (its heading is that of the way under its two axles: in a bend a long body stands across the way at its middle.) One that comes back to its way is on it
+  // as soon as this holds, with a margin (k): in a queue it had no room to come within a cell of the line, stood beside it 168 s and nobody got by
+  onWay(c, k = 1) {
+    const R = c.route; if (!R || R.at) return false; const P = R.path, h = Math.round((c.len || 24) * .3), i = clamp(R.s | 0, 0, P.n - 1), a = Math.max(0, i - h), b = Math.min(P.n - 1, i + h); if (b <= a) return false;
+    const y = Math.atan2(P.x[b] - P.x[a], P.z[b] - P.z[a]), g = Math.min(1, (i - a) / (b - a)), x = P.x[a] + (P.x[b] - P.x[a]) * g, z = P.z[a] + (P.z[b] - P.z[a]) * g;
+    return Math.abs(Math.abs((c.x - x) * Math.cos(y) - (c.z - z) * Math.sin(y)) - Math.abs(c.lo || 0)) <= STRAY.on * k && Math.cos(c.yaw - y) > 1 - .1 * k;
   },
   // where along the way of route R the next one begins: so many cells before its end as that one has in common with it (lead), the last ones of a road
   legEnd(R) { const n = R.next; return R.path.n - (n ? n.lead || (R.rm == null ? 34 : 1.5) : 1.5); },

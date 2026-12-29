@@ -323,7 +323,7 @@ Object.assign(Drive, {
     const j = Math.min(P.n - 2, bi + 12), py = Math.atan2(P.x[bi + 1] - P.x[bi], P.z[bi + 1] - P.z[bi]), on = bi + 12 - j; if (bi >= P.n - 3 && bd < 40) bd = Math.abs((c.x - P.x[bi]) * Math.cos(py) - (c.z - P.z[bi]) * Math.sin(py));
     R.s = bi;
     if (bd < 40 && this.farOn(c, 'route')) { R.i = 0; R.at = 0; return [0, 0]; }
-    if (bd < 1.2 && Math.abs(_wrap(py - c.yaw)) < .22 && !c.eg) { c.mode = 'route'; c.ghost = false; c.lost = 0; c.uf = 0; c.v = Math.max(0, c.v); R.i = 0; R.at = 0; return [0, 0]; }
+    if ((bd < 1.2 && Math.abs(_wrap(py - c.yaw)) < .22 || Town.onWay(c, .6)) && !c.eg) { c.mode = 'route'; c.ghost = false; c.lost = 0; c.uf = 0; c.v = Math.max(0, c.v); R.i = 0; R.at = 0; return [0, 0]; }
     const u = Pilot.unbox(c, dt, () => Pilot.goal(c, Pilot.arr(P), bi), c.eg || c.stuck > 1 || c.rev > 0 || Math.abs(_wrap(py - c.yaw)) > 1.75 && !(c.uf > 0));
     if (u) { c.lost = 0; c.stuck = 0; c.rev = 0; if (c.um) c.eg = 0; return u; }
     if (c.stuck > 0 || c.rev > 0) { c.lost = (c.lost || 0) + dt; if (c.lost > 9 && !Pilot.near(c)) c.ghost = true; }

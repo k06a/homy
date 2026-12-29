@@ -2032,8 +2032,14 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
   corner is taken in a swing over the crossing, no side of the body goes over the kerb, no step touches a house. Two things decide whether that
   helps, and both were wrong at first. The circle is the vehicle's own (`Kin.rmin` and a margin): on a circle for a car a pickup still walks, and
   everybody behind it. And the line is even, a point a cell: over chords of two cells the driver feels every other piece as a bend he has no
-  lock for. (To let drivers go faster round a bend they have no lock for was tried and is wrong: the queue went, and in the arena long ones met
-  others half as often again in the oncoming lane.) Test: `tools/legway.test.mjs`.
+  lock for. How fast a bend tighter than the lock is taken is not a yes or no: 20 cells for wheels that turn in 21 was a
+  walk, 4 cells/s, on two of three legs through a town. What counts is how far the heading falls behind the way in it: up to `KIN_LAG` the car keeps by
+  its line and goes at the pace that lets the wheels go hard over (12), behind that it walks (a bend 3.5 s instead of 7, and nowhere a cell wider: `tools/bendpace.test.mjs`).
+  (Faster round every such bend was tried and is wrong: in the arena long ones met others half as often again in the oncoming lane.) Two bends that follow at once, where a street is set off sideways at a crossing, are one
+  manoeuvre: the swing of the first left no room for the one of the second, and every car went over a wide empty crossing at 4 cells/s for twelve
+  seconds, the head of the queues of half a town. `Kin.bow` lays the shortest way of turn, straight and turn (Dubins 1957) from before both to behind both,
+  no further than `KIN_BOW` from the lane, and only for a vehicle that the way as it was would make crawl (`Kin.tight`); the way of the other direction comes no
+  nearer. So a jam is read from its front: not who stands, but how long the crossing before the first of them takes for one car. Test: `tools/legway.test.mjs`.
 - **A road goes on through every place it comes to, a village as well as a city.** The car net of a settlement (`Urban.net`) was made of the
   list of streets that only a planned town has, so a village was the end of the world for whoever came along a road: each car found no way
   on, turned round on the lane before the first house, and the row behind it stood (seed 4242, the highway into Montada at -3860,2820). The
@@ -2053,7 +2059,10 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
 - **Legs of one trip are one way.** A leg of the streets begins on the last cells of the leg before it (`lead`, `Town.legEnd`), as it always did behind a
   road: joined end to end every one of them had a corner at the joint. Where one ends and the next begins is asked in one place for every mode of
   driving, on the way and coming back to it (`Town.handOver`). A driver who has lost his way (`Town.astray`: `STRAY.d` cells beside it for
-  `STRAY.t` seconds, or its wheels turn and it does not move) looks for it anew and does not crawl on by its last bend. A turn back is refused by the shortest one there is
+  `STRAY.t` seconds, or its wheels turn and it does not move) looks for it anew and does not crawl on by its last bend. One that another car
+  touched at a walk has not lost it: as long as it is on its line (`Town.onWay`, `STRAY.on`) it drives on (it manoeuvred back across the street, touched the next one, and
+  five of the eleven cars of a queue stood askew). The same line lets one back in: it is on its way
+  again as soon as it stands so near it, and takes its turn with the others. It had to come within a cell, had no room for that in a queue, and stood 168 s with the street behind it. A turn back is refused by the shortest one there is
   (Dubins 1957) between its two sides, not by one length: that took a round of a block for a turn on the spot, and a long car, with no way
   out left, turned across the street (`Town.rmSharp`). Tests: `backway`, `villthru`, `legturn`.
 - **Everybody who watches is in the same car, and no server says where it is.** The ride is a train and its place a timetable (`79_tour.js`): a new
@@ -3288,19 +3297,30 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   of the road), each then had the other in its way, and both stood there for good with a queue behind each: 62 of 75 cars of a small
   town after three minutes. `Town.giveWay` (`src/game/74_town_meet.js`) gives out the ground ahead five times a second as poses of the
   body along its way, each kept by one car: first who was let into a crossing already, then who is nearest (a long wait counts), then the
-  lower seed. The laws of it: (1) what was given is never taken back, for a car needs it to stop; (2) nobody is let into a crossing, or
-  into a bend where two long bodies do not pass, unless it can leave it: it waits before it, never in it; (3) those that stand head to
-  head all the same are parted: the one with room behind it backs up, and with room behind nobody they squeeze by at a walk; (4) nobody waits
+  lower seed. The laws of it: (1) what a car needs to stop is never taken back. Nor is what one that was let into a crossing was given, with one exception:
+  of two let in that block one another the later one (`ywO`) gives back all it can still stop before. Each was given its ground before the way of the other
+  came in sight, both kept it, drove into an acute corner from its two ends, and a taxi stood 271 s in the queue behind them. And one that stands in a crossing while
+  another one that was let in drives through stays as it stands: it does not creep on into what the other one still has to pass; (2) nobody is let into a crossing, or
+  into a bend where two long bodies do not pass, unless it can leave it: it waits before it, never in it, nor does it follow the car ahead into a long one past the nose of somebody that waits in there; (3) those that stand head to
+  head all the same are parted: the one that has least to roll back in all does it, the queue behind it counted (`Town.backCost`; the way of the other one is
+  swept through the whole crossing, `Town.backFor`), and with room behind nobody they squeeze by at a walk. The one with most room was asked first, and a van
+  rolled back 55 cells across a crossing with the other one at its nose. Only bodies at rest hold one another: one that still drives on the ground it was given is told to back up by nobody;
+  (4) nobody waits
   for one that will not go first: of two side by side in lanes that close up the one whose nose is ahead goes (`Town.first`), and one
   parked in its bay is a thing beside the road, not a driver to be let go; (5) where two lanes become one the cars go in by turns: the
   one that goes second keeps out of all the ground the first one wants, not only of what it was given (`Town.zip`, the virtual vehicle of Uno,
   Sakaguchi and Tsugawa, ITSC 1999), so it stops before the wedge and not in it. With the ground given alone both crept into the wedge
   and stood wheel to wheel until one backed up with its whole row: ten seconds a car, two now;
+  (7) a row goes round a corner on one another's heels, like traffic by turns through a road work: of one that drives on ahead only the place where it comes
+  to rest counts, not where it is now (`Town.leads`), and one that follows does not have to be let by first; (8) round a corner sharper than a quarter turn a driver looks
+  further (`Town.winds`, `YIELD.far`), or it does not see who stands on its way behind it. Without the two an acute corner took 326 cars an hour and most pairs met in it, now
+  575 and none backs out; (9) who stands on the ground of one that waits longer goes in its place (priority inheritance: PIBT, Okumura et al., IJCAI 2019):
+  two at right angles waited, the first in line for the body of the other one, and that one because the other was next;
   (6) who waits for a mover longer than `YIELD.wait` gets the crossing next: the others are given no new ground he wants, but keep what they stand on. The bodies
   asked about are the bodies as they will be: the way of the rear axle after the front one (`Kin.wide`: a driver swings wide so that the
   middle of the car keeps to the lane; backing up the rear axle leads). It is the reservation of Dresner and Stone (A Multiagent Approach
   to Autonomous Intersection Management, JAIR 2008), the junctions of SUMO and the conflict areas of VISSIM, with Krauss's safe speed to
-  the end of what is given. Test: `tools/giveway.test.mjs` (a bend, a crossing with streams from four sides, four at one moment, head to
+  the end of what is given. Test: `tools/giveway.test.mjs` (a bend, an acute corner and a long one with a stream each way, a crossing with streams from four sides, four at one moment, head to
   head, two on one spot, two abreast in lanes that close up, two streams that become one, a bay beside a parked car, the same answer whoever is asked first).
 - **A place to pass is one that both can reach.** On a track of one lane one of the two pulls into a place beside it (`Town.passPlan`).
   Where that place is not wide enough for both, the other one moves over too and needs its own length to do it; the plan counted only

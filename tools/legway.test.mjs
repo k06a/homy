@@ -8,7 +8,8 @@
 //      and even: over chords of two cells the driver felt every other piece of the circle as a bend he has no lock for, and walked round all of it;
 //      and as wide as this one turns: a pickup needs a circle half as wide again as a car;
 //   4. the last `keep` points stay where they were (the way into a stall), the ends too, and the path is even: a point a cell.
-//   5. the work of it has a ceiling: places asked, not milliseconds.
+//   5. a crossing whose streets are set off: the two bends are taken as one;
+//   6. the work of it has a ceiling: places asked, not milliseconds.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { VM_FAST } from './vmfast.mjs';
@@ -43,6 +44,20 @@ ok(sharp >= 2, `control: ${sharp} of them a car could not`);
 { const P = plan([], (x, z) => Math.abs(x) <= 20 || Math.abs(z - 120) <= 20), q = { ...car, r: 26 }, V = [-9, 0, -9, 111, -200, 111], b = Town.legOf(V.slice(), { P }, q, 0); ok(feels(b) > 27.75, `a pickup turns in 26 cells, its way in ${feels(b).toFixed(1)}`); ok(feels(leg(V, P)) < 25, 'control: the way of a car is tighter'); }
 { const V = LANES['a corner'], w = car.wid / 2 - .5; for (const d of [6, 8, 11]) { const P = plan([[d, 20, 90, 120 - d]]), a = raw(V), b = leg(V, P); ok(Urban.blocked(P, b.x, b.z, b.n, w) <= Urban.blocked(P, a.x, a.z, a.n, w), `a house ${d} cells inside the corner: ${Urban.blocked(P, b.x, b.z, b.n, w)} points of the way touch it (radius ${tight(b).toFixed(1)})`); } }
 { const V = LANES['a corner'].concat([160, 120, 160, 100]), a = raw(V), b = leg(V, plan(), 40); let far = 0; for (let i = 1; i <= 35; i++) far = Math.max(far, Math.min(...Array.from({ length: 45 }, (_, j) => Math.hypot(b.x[b.n - i] - a.x[a.n - 1 - j], b.z[b.n - i] - a.z[a.n - 1 - j])))); ok(far < .6, `the way into a stall stays (${far.toFixed(2)} cells off)`); }
+// a street set off sideways at a crossing (seed 4242 at -2378,1090): the lane goes to the right and at once to the left, over a crossing as wide as a square. Each
+// bend was a job of its own, the swing for the first left no room for the second, and every car went over the empty crossing at 4 cells a second, twelve
+// seconds each, with the queues of two streets behind it. The two are one manoeuvre (Kin.bow)
+{ const u = 60, on = (x, z) => z <= 12 && x >= -48 + (z + u) * .433 && x <= -18 + (z + u) * .44 || z >= -12 - (x - 9) / 2.33 && z <= 12 - (x - 29) / 2.33 && x > -42 || z >= 8 && (x >= -60 + (u - z) * .41 && x <= -29 + (u - z) * .46 || x >= 3 - (u - z) * .42 && x <= 34 - (u - z) * .42) || Math.abs(z) > u;
+  const up = [-49.4, 83.5, -45.3, 75.4, -41.3, 67.4, -37.3, 59.4, -33.3, 51.4, -30.9, 46, -29.4, 42.8, -28.2, 39.9, -27.1, 37.2, -26.2, 34.7, -25.4, 32.5, -25.1, 31.3, -24.1, 29.2, -22.7, 27.3, -20.7, 25.6, -18.1, 23.9, -15.1, 22.4, -4.5, 17.9, -2.4, 17, 0.4, 15.4, 2.3, 13.4, 3.2, 11.1, 3.2, 8.3, 2.3, 5.2, -6.2, -14.7, -15.7, -36.7, -25.8, -60.3, -37.1, -86.7, -60, -140];
+  const down = [-73, -134, -50, -81.2, -38.7, -54.8, -28.6, -31.2, -19.1, -9.2, -16.3, -2.6, -15.4, 0.5, -15.4, 3.2, -16.3, 5.5, -18.2, 7.5, -21.1, 9, -27.2, 11.5, -30.3, 13, -33, 14.9, -35.1, 17.2, -36.8, 19.8, -38.1, 22.8, -38.6, 24.5, -39.7, 27.7, -40.8, 30.9, -42.1, 34.1, -43.4, 37.3, -44.9, 40.6, -46.8, 44.9, -50.5, 52.8, -80, 119], P = plan([], on), bow = ctx.K.Kin.bow;
+  const over = (W, h) => { let n = 0; for (let i = 1; i < W.n; i++) { const dx = W.x[i] - W.x[i - 1], dz = W.z[i] - W.z[i - 1], l = Math.hypot(dx, dz) || 1; for (const e of [-h, h]) if (!on(W.x[i] - dz / l * e, W.z[i] + dx / l * e)) n++; } return n; };
+  // the lane of the other direction is not taken: the two ways come no nearer to one another than they did
+  { const near = k => { ctx.K.Kin.bow = k ? bow : () => null; let m = 1e9; for (const r of [9.6, 19, 24]) for (const q of [9.6, 19, 24]) { const [A, B] = [[up, r], [down, q]].map(([V, r]) => Town.legOf(V.slice(), { P, raw: 3, r0: null }, { len: 23, wid: 11, r }, 0));
+      for (let i = 0; i < A.n; i++) if (Math.abs(A.z[i]) < 45) for (let j = 0; j < B.n; j++) m = Math.min(m, Math.hypot(A.x[i] - B.x[j], A.z[i] - B.z[j])); } return m; }, a = near(0), b = near(1); ok(b > a - .5, `a crossing set off: the two directions ${a.toFixed(1)} → ${b.toFixed(1)} cells apart`); }
+  for (const [what, V] of [['right and left', up], ['left and right', down]]) { let was = 0; for (const [r, wid] of [[9.6, 9], [12.7, 9], [19, 11], [24, 12]]) { const c = { len: 23, wid, r }, go = () => Town.legOf(V.slice(), { P, raw: 3, r0: null }, c, 0); ctx.K.Kin.bow = () => null; const o = go(); ctx.K.Kin.bow = bow; const b = go(), a = raw(V), h = wid / 2 - .5;
+      let far = 0; for (let i = 0; i < b.n; i += 3) { let m = 1e9; for (let k = 0; k < a.n; k++) m = Math.min(m, Math.hypot(a.x[k] - b.x[i], a.z[k] - b.z[i])); far = Math.max(far, m); } const walks = W => ctx.K.Kin.tight(W, r * 1.05); if (walks(o)) was++;
+      ok(!walks(b) && far < 9 && over(b, h) <= over(a, h) + 4, `a crossing set off, ${what}, a circle of ${r}: walked for ${walks(o)} → ${walks(b)} cells, ${far.toFixed(1)} cells off its lane, over the kerb ${over(a, h)} → ${over(b, h)}`); }
+    if (V === up) ok(was, `control: without it ${was} of four went round it at a walk`); } }
 // the work: how many times a leg of three corners asks what stands at a place (with ease first, that spreads no square corner, 4000 times)
 { const on = (x, z) => [0, 150, 300].some(a => Math.abs(x - a) <= 12) || [120, 270].some(a => Math.abs(z - a) <= 12), P = plan([], on), V = [-6, 0, -6, 114, 144, 114, 144, 264, 294, 264], f = Urban.across; let n = 0; Urban.across = function (...a) { n++; return f.apply(this, a); };
   for (const r of [18.6, 26]) { n = 0; const b = Town.legOf(V.slice(), { P }, { ...car, r }, 0); ok(n < 500, `a leg of three corners, for a circle of ${r}: ${n} places asked`); ok(tight(b) > CAR * .95, `and every corner of it can be driven (${tight(b).toFixed(1)})`); } Urban.across = f; }

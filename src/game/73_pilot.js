@@ -634,14 +634,20 @@ const Pilot = {
   // taken slower: at most 12 + 22·(lock / δ − 1), δ = atan(wb·κ) the angle the bend needs (a twentieth of the lock kept for corrections), braking
   // for it in time. How tight a bend is, is the way's own business; how fast this car may take it, the car's: a bus in a turning place it
   // can just keep to drives it at a crawl, not at the 30 cells/s the street allows a car there (it ran wide over the quay)
+  // A bend a little tighter than the lock, and a short one, is missed by less than a hand at any walking pace: what counts is how far the heading falls
+  // behind the way in it (lag: the turn the wheels cannot give, piece by piece, made up where the way is straighter), and with the lag by the way of
+  // the bend how far the car runs wide. Up to KIN_LAG it is driven with the wheels hard over at the pace that lets them go that far; only behind
+  // that the driver walks. (Any excess at all was a walk: 4 cells/s instead of 12 for a bend of 20 cells where 21 would have done, in two of three
+  // legs through a town, and the crossing before it passed a third of the cars)
   lock(c, W, s) {
-    const K = Vcls.get(c), g = Kin.geo(c), N = this.pace; let v = 1e9, j0 = 0, y0 = W.at(s)[2];
+    const K = Vcls.get(c), g = Kin.geo(c), N = this.pace, top = K.sa * N.lk, kt = Math.tan(top) / g.wb; let v = 1e9, j0 = 0, y0 = W.at(s)[2], lag = 0, sg = 0;
     // (bend by bend: over the whole look an S would cancel out; in steps short enough that the tightest part of a bend is seen from as
     // far as it takes to brake for it: averaged over a long step far ahead it looked gentle, and a car changing lanes at 30 cells/s
     // braked only when it was in it, ran its nose wide and clipped a cone)
     for (let j = 3; j <= 45; j += 3) {
-      const y1 = W.at(s + j)[2], dy = Math.abs(_wrap(y1 - y0)) / (j - j0); y0 = y1;
-      if (dy > .002) { const d = Math.atan(g.wb * dy), vs = d > K.sa * N.lk ? 4 : 12 + 22 * (K.sa * N.lk / d - 1); v = Math.min(v, Math.sqrt(vs * vs + K.brk * N.lb * j0)); }   // (braking gently for it: the pedals follow a falling speed a little late, Pilot.pedals)
+      const y1 = W.at(s + j)[2], t = _wrap(y1 - y0), dy = Math.abs(t) / (j - j0); y0 = y1;
+      lag = Math.max(0, (Math.sign(t) === sg ? lag : 0) + (dy - kt) * (j - j0)); sg = Math.sign(t);
+      if (dy > .002) { const d = Math.atan(g.wb * dy), vs = d > top ? lag > KIN_LAG ? 4 : 12 : 12 + 22 * (top / d - 1); v = Math.min(v, Math.sqrt(vs * vs + K.brk * N.lb * j0)); }   // (braking gently for it: the pedals follow a falling speed a little late, Pilot.pedals)
       j0 = j;
     }
     return v;

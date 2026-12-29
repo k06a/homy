@@ -5,7 +5,7 @@ const TOWN_RAGE = [120, 60];
 const RD_NEAR = 300;   // a car that sets off inside the circle is made no nearer to the player (cells)
 const RD_ROW = 6, RD_GATE = { r: 420, n: 12 };   // …so many that stand in the lane whatever for, or so many (n) that stand within r of its end: a town that is full
 const RD_STORE = { n: 18, s: 300 };   // a full lane still takes in who comes out of a town (Town.rdTakes): while fewer than n stand in it and nobody in its first s cells
-const STRAY = { d: 14, t: 1 };   // cells beside its way, seconds: a driver who has lost it (Town.astray)
+const STRAY = { d: 14, t: 1, on: 5 };   // cells beside its way, seconds: a driver who has lost it (Town.astray); cells beside it that a touch may put him and he drives on (Town.onWay)
 const RM_SWING = 4;   // cells a driver goes beside its lane to take a turn back in one go (Town.rmSharp)
 const RD_WIDE = .5;   // the wheels' lock (Vcls, sa) up to which a vehicle is too wide in its turns for the street of a village (Town.rdCar)
 const RD_VILLAGE = 450;   // vehicles an hour the street of a village lets through each way (Town.rdFlow)

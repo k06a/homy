@@ -14,7 +14,7 @@
 // API for the drivers of the game (the taxi, the police…): Kin.follow(c, line, s, dt) puts the car with its middle at s along a Navi line;
 // Kin.rmin(c) is the smallest radius it can turn; Kin.round(points, R) rounds the corners of a way, Kin.ease takes the last tight bends out; Kin.drive(c, st, dt) is one step of the
 // steering of a driven car (st: -1 … 1, the joystick) and gives the yaw rate.
-const KIN_R = 26, KIN_JOG = 3.5, KIN_TURN = 21, KIN_STEP = 2, KIN_EASE = 400, KIN_WIDE = 16, KIN_FOLD = .1, KIN_CLIP = 2;   // KIN_TURN: no bend of a way tighter than this (a car turns in 18.6)
+const KIN_R = 26, KIN_JOG = 3.5, KIN_TURN = 21, KIN_STEP = 2, KIN_EASE = 400, KIN_WIDE = 16, KIN_FOLD = .1, KIN_CLIP = 2, KIN_BOW = 9, KIN_LAG = .15;   // KIN_TURN: no bend of a way tighter than this (a car turns in 18.6)
 const KIN_G = 49;   // gravity, cells/s² (9.8 m/s², 5 cells to the metre)   // the corners of a way along the roads: a fire engine (the widest turn of the services) still makes them
 const Kin = {
   // the axles of a model, in cells from its middle (+ ahead): wb — the wheelbase, af / ar — the front and the rear axle (rs: the other way
@@ -222,7 +222,7 @@ const Kin = {
   // and is all on the road is taken. ok(x, z, dx, dz, off): may a car be at (x, z) on its way in the direction (dx, dz); off([x, z])
   // is how far a place is from the way as it was (where that itself hugs the point of the wedge, the swing may cover what the way covers).
   // null from ok: a thing stands there, no step may touch it (a kerb may be clipped for a step or two)
-  sweep(P, R, ok, W = KIN_WIDE) {
+  sweep(P, R, ok, W = KIN_WIDE, bow = 0) {
     const H = KIN_STEP, G = 3 * H, n = P.length, C = [0]; for (let i = 1; i < n; i++) C.push(C[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const L = C[n - 1]; if (n < 3 || L < 3 * R) return P;
     let c = 1; const at = s => { s = clamp(s, 0, L); while (c < n - 1 && C[c] < s) c++; while (c > 1 && C[c - 1] > s) c--; const a = P[c - 1], b = P[c], f = (s - C[c - 1]) / (C[c] - C[c - 1] || 1); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
     const dir = s => { const a = at(s - H), b = at(s + H); return Math.atan2(b[0] - a[0], b[1] - a[1]); };
@@ -232,10 +232,52 @@ const Kin = {
       if (sa >= 0 && (s - sb > G || more && Math.sign(t) !== Math.sign(th))) { if (Math.abs(th) - (sb - sa) / R > KIN_FOLD) B.push([sa, sb, Math.sign(th)]); sa = -1; }
       if (more) { if (sa < 0) { sa = s; th = 0; } th += t; sb = s + H; } }
     if (!B.length) return P; const O = []; let a0 = 0;
-    for (const [a, b, sg] of B) { const o = this.swing(at, dir, a, b, a0, L, R, sg, ok, W); if (o) { O.push(o); a0 = o.b; } }
+    for (let i = 0, l = -1; i < B.length; i++) { const [a, b, sg] = B[i]; let o = this.swing(at, dir, a, b, a0, L, R, sg, ok, W);
+      if (!o && bow && i && a - B[i - 1][1] < 2 * R) { const p = l === i - 1 ? O.pop() : null; o = this.bow(at, dir, B[i - 1][0], b, O.length ? O[O.length - 1].b : 0, L, R, ok, bow) || (p && O.push(p), null); }
+      if (o) { O.push(o); a0 = o.b; l = i; } }
     if (!O.length) return P; const out = []; let i = 0;
     for (const o of O) { while (i < n && C[i] < o.a - .1) out.push(P[i++]); out.push(...o.P); while (i < n && C[i] <= o.b + .1) i++; }
     while (i < n) out.push(P[i++]); return out;
+  },
+  // how much of a path { x, z, n } a driver walks whose wheels turn in the circle R (cells): where in a bend tighter than that the heading has fallen more than
+  // KIN_LAG radians behind the way, taken over three cells as he feels it (Pilot.lock)
+  tight(W, R) {
+    const yaw = i => Math.atan2(W.x[i + 1] - W.x[i], W.z[i + 1] - W.z[i]); let m = 0, lag = 0, sg = 0;
+    for (let i = 4; i < W.n - 10; i += 3) { const t = _wrap(yaw(i + 3) - yaw(i)), g = Math.sign(t); lag = Math.max(0, (g === sg ? lag : 0) + Math.abs(t) - 3 / R); sg = g; if (lag > KIN_LAG) m += 3; } return m;
+  },
+  // Where no swing fits, for the next bend is too near (a street set off sideways at a crossing: to the right and at once to the left): the two are one
+  // manoeuvre, the shortest way of the same circle from a place before both to a place behind both: a turn, a straight, a turn (Dubins 1957; shortcuts of
+  // that kind over a way that was found: Geraerts and Overmars 2007). Of all the places it is the one that goes least far from the way and is all on
+  // the road. { a, b, P } or null
+  bow(at, dir, sa, sb, L0, L, R, ok, W) {
+    const D = [2, 8, 14, 20, 26, 32, 38, 44, 50, 56, 62, 68], O = [], s0 = Math.max(0, sa - 77), q = []; for (let s = s0; s <= Math.min(L, sb + 77); s += 3) q.push(at(s));
+    const off = (p, a, b) => { let m = 1e9; for (let i = Math.max(0, Math.floor((a - s0) / 3)), e = Math.min(q.length - 1, Math.ceil((b - s0) / 3)); i <= e; i++) { const x = q[i][0] - p[0], z = q[i][1] - p[1], d = x * x + z * z; if (d < m) m = d; } return Math.sqrt(m); };
+    const pose = s => { const p = at(s); return [p[0], p[1], dir(s)]; };
+    for (const d of D) if (sa - d >= L0 + 1) { const A = pose(sa - d); for (const e of D) if (sb + e <= L - 1) {
+      const G = this.dubins(A, pose(sb + e), R), l = G.reduce((v, g) => v + g.L, 0), a = sa - d, b = sb + e; if (l > (b - a) * 1.15) continue;   // (a loop)
+      const o = { a, b, G, l, m: Math.ceil(l), far: 0 }; for (let i = 4; i < o.m && o.far <= W; i += 8) { const s = a + (b - a) * i / o.m; o.far = Math.max(o.far, off(this.along(G, l * i / o.m), s - 20, s + 20)); } if (o.far <= W) O.push(o); } }
+    O.sort((p, q) => p.far - q.far || p.a - q.a); let best = null, bc = W + .01, bad = .5;
+    for (const o of O) { if (o.far >= bc) break; const m = o.m, i0 = Math.round(bad * m); let k = 0;
+      for (let g = 0; g <= m * 2 && k <= KIN_CLIP; g++) { const i = i0 + (g & 1 ? -(g + 1 >> 1) : g >> 1); if (i < 0 || i > m) continue; const p = this.along(o.G, o.l * i / m), y = ok(p[0], p[1], Math.sin(p[2]), Math.cos(p[2]), q => off(q, o.a - 9, o.b + 9)); if (!y) { k += y === null ? 99 : 1; bad = i / m; } }
+      if (k <= KIN_CLIP && o.far + 2 * k < bc) { best = o; bc = o.far + 2 * k; } }
+    if (best) { best.P = []; for (let i = 0; i <= best.m; i++) { const p = this.along(best.G, best.l * i / best.m); best.P.push([p[0], p[1]]); } }
+    return best;
+  },
+  // the place [x, z, yaw] s cells along the segments of dubins
+  along(G, s) { let g = G[0]; for (let i = 0; i < G.length - 1 && s > g.L; ) { s -= g.L; g = G[++i]; } if (!g.k) return [g.x + Math.sin(g.y) * s, g.z + Math.cos(g.y) * s, g.y];
+    const y = g.y + g.k * s / g.R, r = g.k * g.R; return [g.x + r * (Math.cos(g.y) - Math.cos(y)), g.z + r * (Math.sin(y) - Math.sin(g.y)), y]; },
+  // the shortest turn – straight – turn from pose A to pose B ([x, z, yaw]) with turns of radius R: its segments { x, z, y, k, R, L }
+  dubins(A, B, R) {
+    const T2 = 2 * Math.PI, md = a => (a % T2 + T2) % T2; let best = null;
+    for (const k1 of [1, -1]) for (const k2 of [1, -1]) {
+      const c1x = A[0] + k1 * R * Math.cos(A[2]), c1z = A[1] - k1 * R * Math.sin(A[2]), c2x = B[0] + k2 * R * Math.cos(B[2]), c2z = B[1] - k2 * R * Math.sin(B[2]);
+      const dx = c2x - c1x, dz = c2z - c1z, d = Math.hypot(dx, dz), ph = Math.atan2(dx, dz); let t, Ls;
+      if (k1 === k2) { t = ph; Ls = d; } else { if (d < 2 * R) continue; t = ph + Math.asin(2 * k1 * R / d); Ls = Math.sqrt(d * d - 4 * R * R); }
+      const a1 = R * md(k1 * (t - A[2])), a2 = R * md(k2 * (B[2] - t)), L = a1 + Ls + a2;
+      if (!best || L < best.L) best = { L, k1, k2, a1, a2, Ls, t };
+    }
+    const b = best, g1 = { x: A[0], z: A[1], y: A[2], k: b.k1, R, L: b.a1 }, p1 = this.along([g1], b.a1), g2 = { x: p1[0], z: p1[1], y: b.t, k: 0, L: b.Ls };
+    return [g1, g2, { x: p1[0] + Math.sin(b.t) * b.Ls, z: p1[1] + Math.cos(b.t) * b.Ls, y: b.t, k: b.k2, R, L: b.a2 }].filter(g => g.L > 1e-6);
   },
   // the swing for a bend from sa to sb of a way (at(s): its point, dir(s): its heading, from L0 to L) to the side sg: { a, b, P } or null
   swing(at, dir, sa, sb, L0, L, R, sg, ok, W) {
