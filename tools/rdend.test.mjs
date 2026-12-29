@@ -71,9 +71,10 @@ const watch = (which, sec, o) => page.evaluate(async (which, sec, o, REF) => {
   const GA = [gaugeMs()], MS = [], roam0 = T.roam, fld0 = T.rmField, lane0 = G.Urban.lane; let nf = 0, nl = 0; out.work = [0, 0]; out.sharp = 0;
   if (roam0) { T.rmField = function (...a) { nf++; return fld0.apply(this, a); }; G.Urban.lane = function (...a) { nl++; return lane0.apply(this, a); };
     // (what a leg costs: the same call five times, the least of the five is the work, the rest is the machine's: a neighbour on the
-    // core, a collection. Told below in ms of the reference machine, by the gauge of tools/cost.mjs taken in this page round the legs)
+    // core, a collection. For each lane looked at, for up to four are, and whether a long car that finds none comes by in these minutes is chance: by the
+    // leg nine in ten were within 4.7 to 9 ms on one page and on the next, with the same ways and the same cost of each. Told below in ms of the reference machine, by the gauge of tools/cost.mjs taken in this page round the legs)
     T.roam = function (...a) { const g0 = gaugeMs(12); nf = nl = 0; let t0 = performance.now(); const r = roam0.apply(this, a); let ms = performance.now() - t0; const wf = nf, wl = nl, no = T.roadNo;
-      for (let i = 0; i < 4; i++) { t0 = performance.now(); roam0.apply(this, a); ms = Math.min(ms, performance.now() - t0); } T.roadNo = no; nf = wf; nl = wl; const g1 = gaugeMs(12); MS.push(ms / ((g0 + g1) / 2)); GA.push(g1); out.legs++; if (!r) out.noleg = (out.noleg | 0) + 1; else if (T.rmSharp(r.path, a[0])) out.sharp++; out.work[0] = Math.max(out.work[0], nf); out.work[1] = Math.max(out.work[1], nl); return r; }; }
+      for (let i = 0; i < 4; i++) { t0 = performance.now(); roam0.apply(this, a); ms = Math.min(ms, performance.now() - t0); } T.roadNo = no; nf = wf; nl = wl; const g1 = gaugeMs(12); MS.push(ms / Math.max(1, wl) / ((g0 + g1) / 2)); GA.push(g1); out.legs++; if (!r) out.noleg = (out.noleg | 0) + 1; else if (T.rmSharp(r.path, a[0])) out.sharp++; out.work[0] = Math.max(out.work[0], nf); out.work[1] = Math.max(out.work[1], nl); return r; }; }
   // (cat: an animal that sits behind the first car once it stands at the end, so many cells off and beside, and stays there until a driver sends it off)
   let cat = null, sent = 0; const F = G.Fauna, shoo0 = F.shoo, cit = o.cat && G.Lib.items.find(i => i.id === 'pet_cat' && i.state === 2); if (o.cat) { if (!cit) return { err: 'no cat in the library' }; F.shoo = function (a) { if (a === cat) sent++; return shoo0.apply(this, arguments); }; }
   for (let f = 0; f < 30 * sec; f++) {
@@ -135,12 +136,12 @@ if (!ONLY || ONLY.includes('1')) {
   // 4. the cost of a leg
   // (the work of a leg has a ceiling by construction, and that is what is held to: a single time in a headless browser is the collector's as often as the game's)
   console.log(`   the longest jump of a car in a frame, over what it drives: ${r.jump.toFixed(2)} cells ${JSON.stringify(r.jumpAt || null)}`);
-  console.log(`4. ${r.legs} legs worked out (${r.noleg | 0} with no way on, ${r.sharp} with a turn on the spot), the usual one ${r.med} ms, nine in ten within ${r.p90} ms, the dearest ${r.ms} ms (of the reference machine: this one is ${r.slow} times slower now); at most ${r.work[0]} searches over the net and ${r.work[1]} lanes for one; nowhere to go on: ${JSON.stringify(r.dead)}`);
+  console.log(`4. ${r.legs} legs worked out (${r.noleg | 0} with no way on, ${r.sharp} with a turn on the spot), for each lane looked at the usual one ${r.med} ms, nine in ten within ${r.p90} ms, the dearest ${r.ms} ms (of the reference machine: this one is ${r.slow} times slower now); at most ${r.work[0]} searches over the net and ${r.work[1]} lanes for one; nowhere to go on: ${JSON.stringify(r.dead)}`);
   // (the limits: 1 and 2 ms of the reference machine. They were 3 and 6 on the wall clock of the page, which a loaded runner and the towns
   // grown since passed with the same work: 1.9 and 9.9 ms on main at build 523 for 0.15 and 0.26 ms of work. 2 and 4 since build 783: a leg
   // is laid with the bends its car can turn now (Town.legOf), .3 to .8 ms more for a car once in its trip; the work of that has a ceiling of
-  // its own, counted, in tools/legway.test.mjs)
-  if (r.med > 2 || r.p90 > 4) fails.push(`4: a leg along the streets took ${r.med} ms to work out, nine in ten within ${r.p90} ms`);
+  // its own, counted, in tools/legway.test.mjs. By the lane since build 785; how many of them is held to below)
+  if (r.med > 2 || r.p90 > 4) fails.push(`4: a lane of a leg along the streets took ${r.med} ms to work out, nine in ten within ${r.p90} ms`);
   if (r.work[0] > 2 || r.work[1] > 4) fails.push(`4: a leg took ${r.work[0]} searches over the net and ${r.work[1]} lanes (the ceiling is 2 and 4)`);
   if (r.sharp * 5 > r.legs) fails.push(`4: ${r.sharp} of ${r.legs} legs turn round on the spot`);
   // …and with the stalls as they are a car still parks

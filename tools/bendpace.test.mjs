@@ -30,7 +30,8 @@ const ride = (W, solid, v, s0 = 0, cut = true) => {
   r.s = s; r.through = s >= W.L - 12; return r;
 };
 const lock = (W, s) => Pilot.lock({ v: 4, len: 22, wid: 11.5, vc: { sa: .6, acc: 14, brk: 30, top: 135 }, it: { model: { kin: { wb: 12.75, af: 6.25, ar: -6.5, st: true } } } }, W, s);
-return { ride, line, lock }; };
+const big = (W, s) => Pilot.lock({ v: 4, len: 44, wid: 12.5, vc: { sa: .6, acc: 14, brk: 30, top: 135 }, it: { model: { kin: { wb: 24, af: 12, ar: -12, st: true } } } }, W, s);
+return { ride, line, lock, big }; };
 const G = world(), W0 = world(0), none = () => false;
 // straight on for 70 cells, a bend of the radius r through th radians, 70 cells straight
 const bend = (r, th) => { const P = []; for (let z = -70; z < 0; z++) P.push([0, z]); const m = Math.max(2, Math.round(r * th)); let x = 0, z = 0; for (let i = 0; i <= m; i++) { const a = th * i / m; x = r * (1 - Math.cos(a)); z = r * Math.sin(a); P.push([x, z]); } for (let i = 1; i <= 70; i++) P.push([x + Math.sin(th) * i, z + Math.cos(th) * i]); return P; };
@@ -41,4 +42,6 @@ let worst = -9, at = '', most = 0, k = 0; for (let r = 7; r <= 24; r += 1) for (
 ok(!most && worst < 1.5, `${k} bends: nowhere more than ${worst.toFixed(1)} cells wider than at a walk (${at})`);
 // (asked in the middle of the bend, standing in it with 20 cells of it ahead)
 { const at = r => { const P = bend(r, 40 / r); return G.lock(G.line(P), 80); }; ok(at(9) < 8 && at(13) < 9, `far too tight a bend is walked round: ${at(9).toFixed(1)} and ${at(13).toFixed(1)} cells/s for 9 and 13 cells`); ok(at(19) >= 11.9 && at(30) > 12, `one a little too tight at the pace of the wheels hard over: ${at(19).toFixed(1)}; one they can follow faster: ${at(30).toFixed(1)}`); }
+// a long one, 24 between the axles, whose wheels turn further: in a bend it could take at a pace it cuts across the lane beside its own, and walks
+{ const W = G.line(bend(28, .8)), v = G.lock(W, 78), q = G.big(W, 78); ok(v > 12 && q < 9, `a bend of 28 cells: a car ${v.toFixed(1)}, a bus ${q.toFixed(1)}`); }
 console.log(bad ? bad + ' FAILED' : 'ok: bendpace, ' + n + ' checks'); process.exit(bad ? 1 : 0);

@@ -22,7 +22,7 @@ const Urban = { obst: P => P.ob, ${cut(U, '  blocked(P, X, Z, n, hw) {', '  // t
 const Walk = { w: { T: {} } }, Settle = { way: (P, v, x, z) => P.on(x, z) }, Navi = { drives: () => false };
 const TOWN_VL = 100, Town = { ${cut(S, '  pathOf(', '  pathAt(')} ${cut(S, '  legOf(', '  rdS0(')} };
 Kin.rmin = c => c.r || 18.6;
-globalThis.K = { Town, Urban, Kin, KIN_TURN };`, ctx);
+globalThis.K = { Town, Urban, Kin, KIN_TURN, Navi };`, ctx);
 const { Town, Urban } = ctx.K, CAR = 18.6, car = { wid: 9.6, len: 23 }, bad = [], ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad.push(m); };
 // the plan: asphalt all over (on: where it is) but for the boxes given, [x0, z0, x1, z1]
 const plan = (B = [], on = () => true) => { const P = { ox: -300, oz: -300, S: 900, ob: new Uint8Array(810000), on }; for (const [a, b, c, d] of B) for (let x = a; x <= c; x++) for (let z = b; z <= d; z++) P.ob[(z + 300) * 900 + x + 300] = 1; return P; };
@@ -50,6 +50,7 @@ ok(sharp >= 2, `control: ${sharp} of them a car could not`);
 { const u = 60, on = (x, z) => z <= 12 && x >= -48 + (z + u) * .433 && x <= -18 + (z + u) * .44 || z >= -12 - (x - 9) / 2.33 && z <= 12 - (x - 29) / 2.33 && x > -42 || z >= 8 && (x >= -60 + (u - z) * .41 && x <= -29 + (u - z) * .46 || x >= 3 - (u - z) * .42 && x <= 34 - (u - z) * .42) || Math.abs(z) > u;
   const up = [-49.4, 83.5, -45.3, 75.4, -41.3, 67.4, -37.3, 59.4, -33.3, 51.4, -30.9, 46, -29.4, 42.8, -28.2, 39.9, -27.1, 37.2, -26.2, 34.7, -25.4, 32.5, -25.1, 31.3, -24.1, 29.2, -22.7, 27.3, -20.7, 25.6, -18.1, 23.9, -15.1, 22.4, -4.5, 17.9, -2.4, 17, 0.4, 15.4, 2.3, 13.4, 3.2, 11.1, 3.2, 8.3, 2.3, 5.2, -6.2, -14.7, -15.7, -36.7, -25.8, -60.3, -37.1, -86.7, -60, -140];
   const down = [-73, -134, -50, -81.2, -38.7, -54.8, -28.6, -31.2, -19.1, -9.2, -16.3, -2.6, -15.4, 0.5, -15.4, 3.2, -16.3, 5.5, -18.2, 7.5, -21.1, 9, -27.2, 11.5, -30.3, 13, -33, 14.9, -35.1, 17.2, -36.8, 19.8, -38.1, 22.8, -38.6, 24.5, -39.7, 27.7, -40.8, 30.9, -42.1, 34.1, -43.4, 37.3, -44.9, 40.6, -46.8, 44.9, -50.5, 52.8, -80, 119], P = plan([], on), bow = ctx.K.Kin.bow;
+  ctx.K.setoff = { V: up, P };
   const over = (W, h) => { let n = 0; for (let i = 1; i < W.n; i++) { const dx = W.x[i] - W.x[i - 1], dz = W.z[i] - W.z[i - 1], l = Math.hypot(dx, dz) || 1; for (const e of [-h, h]) if (!on(W.x[i] - dz / l * e, W.z[i] + dx / l * e)) n++; } return n; };
   // the lane of the other direction is not taken: the two ways come no nearer to one another than they did
   { const near = k => { ctx.K.Kin.bow = k ? bow : () => null; let m = 1e9; for (const r of [9.6, 19, 24]) for (const q of [9.6, 19, 24]) { const [A, B] = [[up, r], [down, q]].map(([V, r]) => Town.legOf(V.slice(), { P, raw: 3, r0: null }, { len: 23, wid: 11, r }, 0));
@@ -61,4 +62,15 @@ ok(sharp >= 2, `control: ${sharp} of them a car could not`);
 // the work: how many times a leg of three corners asks what stands at a place (with ease first, that spreads no square corner, 4000 times)
 { const on = (x, z) => [0, 150, 300].some(a => Math.abs(x - a) <= 12) || [120, 270].some(a => Math.abs(z - a) <= 12), P = plan([], on), V = [-6, 0, -6, 114, 144, 114, 144, 264, 294, 264], f = Urban.across; let n = 0; Urban.across = function (...a) { n++; return f.apply(this, a); };
   for (const r of [18.6, 26]) { n = 0; const b = Town.legOf(V.slice(), { P }, { ...car, r }, 0); ok(n < 500, `a leg of three corners, for a circle of ${r}: ${n} places asked`); ok(tight(b) > CAR * .95, `and every corner of it can be driven (${tight(b).toFixed(1)})`); } Urban.across = f; }
+// two bends too near for a swing each: the leg is laid once more with a bow, and what the first lay found is not looked for again
+{ const P = ctx.K.setoff, f = ctx.K.Kin.swing, seen = new Set(); let twice = 0, n = 0; ctx.K.Kin.swing = function (at, dir, a, b, a0, L, R, ...z) { const k = [a, b, a0, L, R] + ''; n++; if (seen.has(k)) twice++; seen.add(k); return f.call(this, at, dir, a, b, a0, L, R, ...z); };
+  Town.legOf(P.V.slice(), { P: P.P, raw: 3, r0: null }, { len: 23, wid: 12, r: 24 }, 0); ctx.K.Kin.swing = f; ok(n > 1 && !twice, `two lays of a leg: ${n} swings looked for, ${twice} of them a second time`); }
+// a way that may not be is not laid twice, and a second lay that may not be does not take the place of the first
+{ const { P, V } = ctx.K.setoff, q = { len: 23, wid: 12, r: 24 }, f = Town.pathOf, go = fit => { let n = 0; Town.pathOf = function (...a) { n++; return f.apply(this, a); }; const W = Town.legOf(V.slice(), { P, raw: 3, r0: null }, q, 0, fit); Town.pathOf = f; return [W, n]; };
+  let k = 0; const no = go(() => false), all = go(), one = go(() => !k++), [A] = [go(() => true)]; ok(no[0] === null && no[1] === 1, `a way that may not be: laid ${no[1]} time, ${all[1]} times one that may`);
+  ok(one[0] && ctx.K.Kin.tight(one[0], 25.2) > ctx.K.Kin.tight(all[0], 25.2) && A[0].n === all[0].n, 'the second lay may not be: the first one stays'); }
+// what the net of roads says of a place (it asks the land there, 50 us a time) is asked once for a town, not once for every car
+{ const on = (x, z) => [0, 150, 300].some(a => Math.abs(x - a) <= 12) || [120, 270].some(a => Math.abs(z - a) <= 12), P = plan([], on), V = [-6, 0, -6, 114, 144, 114, 144, 264, 294, 264], N = ctx.K.Navi, f = N.drives, n = [0, 0]; let i = 0; N.drives = () => { n[i]++; return false; };
+  const W = [0, 1].map(k => { i = k; return Town.legOf(V.slice(), { P }, { ...car, r: 26 }, 0); }); N.drives = f;
+  ok(n[0] > 0 && !n[1], `the net of roads asked at ${n[0]} places for the first car at these corners, at ${n[1]} for the next one`); ok(W[0].n === W[1].n && W[0].x.every((x, i) => x === W[1].x[i]), 'and both go the same way'); }
 console.log(bad.length ? bad.length + ' FAILED' : 'ok'); process.exit(bad.length ? 1 : 0);

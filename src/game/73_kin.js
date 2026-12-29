@@ -14,7 +14,7 @@
 // API for the drivers of the game (the taxi, the police…): Kin.follow(c, line, s, dt) puts the car with its middle at s along a Navi line;
 // Kin.rmin(c) is the smallest radius it can turn; Kin.round(points, R) rounds the corners of a way, Kin.ease takes the last tight bends out; Kin.drive(c, st, dt) is one step of the
 // steering of a driven car (st: -1 … 1, the joystick) and gives the yaw rate.
-const KIN_R = 26, KIN_JOG = 3.5, KIN_TURN = 21, KIN_STEP = 2, KIN_EASE = 400, KIN_WIDE = 16, KIN_FOLD = .1, KIN_CLIP = 2, KIN_BOW = 9, KIN_LAG = .15;   // KIN_TURN: no bend of a way tighter than this (a car turns in 18.6)
+const KIN_R = 26, KIN_JOG = 3.5, KIN_TURN = 21, KIN_STEP = 2, KIN_EASE = 400, KIN_WIDE = 16, KIN_FOLD = .1, KIN_CLIP = 2, KIN_BOW = 9, KIN_LAG = .15, KIN_SWING = 8;   // KIN_TURN: no bend of a way tighter than this (a car turns in 18.6)
 const KIN_G = 49;   // gravity, cells/s² (9.8 m/s², 5 cells to the metre)   // the corners of a way along the roads: a fire engine (the widest turn of the services) still makes them
 const Kin = {
   // the axles of a model, in cells from its middle (+ ahead): wb — the wheelbase, af / ar — the front and the rear axle (rs: the other way
@@ -222,7 +222,9 @@ const Kin = {
   // and is all on the road is taken. ok(x, z, dx, dz, off): may a car be at (x, z) on its way in the direction (dx, dz); off([x, z])
   // is how far a place is from the way as it was (where that itself hugs the point of the wedge, the swing may cover what the way covers).
   // null from ok: a thing stands there, no step may touch it (a kerb may be clipped for a step or two)
-  sweep(P, R, ok, W = KIN_WIDE, bow = 0) {
+  pairs: 0,
+  // memo (a Map): the swings found are kept there for the next call with the same P and R, which asks again only what came out another way
+  sweep(P, R, ok, W = KIN_WIDE, bow = 0, memo = null) {
     const H = KIN_STEP, G = 3 * H, n = P.length, C = [0]; for (let i = 1; i < n; i++) C.push(C[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const L = C[n - 1]; if (n < 3 || L < 3 * R) return P;
     let c = 1; const at = s => { s = clamp(s, 0, L); while (c < n - 1 && C[c] < s) c++; while (c > 1 && C[c - 1] > s) c--; const a = P[c - 1], b = P[c], f = (s - C[c - 1]) / (C[c] - C[c - 1] || 1); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
     const dir = s => { const a = at(s - H), b = at(s + H); return Math.atan2(b[0] - a[0], b[1] - a[1]); };
@@ -232,8 +234,9 @@ const Kin = {
       if (sa >= 0 && (s - sb > G || more && Math.sign(t) !== Math.sign(th))) { if (Math.abs(th) - (sb - sa) / R > KIN_FOLD) B.push([sa, sb, Math.sign(th)]); sa = -1; }
       if (more) { if (sa < 0) { sa = s; th = 0; } th += t; sb = s + H; } }
     if (!B.length) return P; const O = []; let a0 = 0;
-    for (let i = 0, l = -1; i < B.length; i++) { const [a, b, sg] = B[i]; let o = this.swing(at, dir, a, b, a0, L, R, sg, ok, W);
-      if (!o && bow && i && a - B[i - 1][1] < 2 * R) { const p = l === i - 1 ? O.pop() : null; o = this.bow(at, dir, B[i - 1][0], b, O.length ? O[O.length - 1].b : 0, L, R, ok, bow) || (p && O.push(p), null); }
+    for (let i = 0, l = -1; i < B.length; i++) { const [a, b, sg] = B[i]; const key = memo && i + '|' + a0; let o = memo ? memo.get(key) : undefined; if (o === undefined) { o = this.swing(at, dir, a, b, a0, L, R, sg, ok, W); if (memo) memo.set(key, o); }
+      const two = !o && i && a - B[i - 1][1] < 2 * R; if (two) this.pairs++;   // (counted: with none of them there is nothing to try again with a bow)
+      if (two && bow) { const p = l === i - 1 ? O.pop() : null; o = this.bow(at, dir, B[i - 1][0], b, O.length ? O[O.length - 1].b : 0, L, R, ok, bow) || (p && O.push(p), null); }
       if (o) { O.push(o); a0 = o.b; l = i; } }
     if (!O.length) return P; const out = []; let i = 0;
     for (const o of O) { while (i < n && C[i] < o.a - .1) out.push(P[i++]); out.push(...o.P); while (i < n && C[i] <= o.b + .1) i++; }

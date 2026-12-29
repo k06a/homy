@@ -2035,11 +2035,14 @@ be watched and not played (`98_film.js`). It is made of what the game has, so th
   lock for. How fast a bend tighter than the lock is taken is not a yes or no: 20 cells for wheels that turn in 21 was a
   walk, 4 cells/s, on two of three legs through a town. What counts is how far the heading falls behind the way in it: up to `KIN_LAG` the car keeps by
   its line and goes at the pace that lets the wheels go hard over (12), behind that it walks (a bend 3.5 s instead of 7, and nowhere a cell wider: `tools/bendpace.test.mjs`).
-  (Faster round every such bend was tried and is wrong: in the arena long ones met others half as often again in the oncoming lane.) Two bends that follow at once, where a street is set off sideways at a crossing, are one
+  A long one that cuts such a bend by more than `KIN_SWING` (half a lane: a bus, a fire engine) walks: at a pace it is in the oncoming lane before the
+  other one can stop (6 of 20 meetings in the arena touched, against 2 at a walk). Two bends that follow at once, where a street is set off sideways at a crossing, are one
   manoeuvre: the swing of the first left no room for the one of the second, and every car went over a wide empty crossing at 4 cells/s for twelve
   seconds, the head of the queues of half a town. `Kin.bow` lays the shortest way of turn, straight and turn (Dubins 1957) from before both to behind both,
   no further than `KIN_BOW` from the lane, and only for a vehicle that the way as it was would make crawl (`Kin.tight`); the way of the other direction comes no
-  nearer. So a jam is read from its front: not who stands, but how long the crossing before the first of them takes for one car. Test: `tools/legway.test.mjs`.
+  nearer. That second lay is made only of a way that may be at all (`fit`), and asks nothing again that the first one found (the `memo` of `Kin.sweep`); what
+  the net of roads says of a place is asked once for a town, not once for every car (`P.tar`): a van's leg had come to cost twice as much. So a jam is read
+  from its front: not who stands, but how long the crossing before the first of them takes for one car. Test: `tools/legway.test.mjs`.
 - **A road goes on through every place it comes to, a village as well as a city.** The car net of a settlement (`Urban.net`) was made of the
   list of streets that only a planned town has, so a village was the end of the world for whoever came along a road: each car found no way
   on, turned round on the lane before the first house, and the row behind it stood (seed 4242, the highway into Montada at -3860,2820). The
