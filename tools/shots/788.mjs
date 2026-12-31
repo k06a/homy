@@ -41,7 +41,7 @@ export default {
     ] },
     { id: 'life2', start, shots: [
       meet('pebbling', 'Pebblings stand still while they are looked at', 3, 'bones', 0, 'pebbling', 9, 2),
-      meet('train', 'A glow train in the old mine', 3, 'mine', 0, 'glow_train', 17, 5),
+      meet('train', 'A glow train in the old mine', 3, 'mine', 0, 'glow_train', 10, 3, -.7),
       meet('moth', 'Ember moths', 3, 'stars', -6, 'ember_moth', 12, 0),
       meet('ray', 'A cavern ray under the vault', 3, 'falls', -6, 'cave_ray', 20, -5),
       meet('snail', 'A lantern snail', 3, 'shroom', 0, 'lantern_snail', 9, 2),

@@ -49,7 +49,7 @@ Object.assign(Terr.prototype, {
     if (this.flat > 0 || h < WL + 3 || this.m > .45 || this.pool || this.sand || this.rk || this.lf > 1 || this.deck(x, z, 16) || !this.clear(x, z, 18)) return null;   // (its roots reach 16 cells)
     if (this.ed > 0 && dRect(x, z, 0, 0, this.lx, this.lz) < 44) return null;   // the crown of a giant would hang over the house
     if (b === 8 ? r > .3 : (b === 1 || b === 2 || b === 6 || b === 7 || r > (own ? f0 : this.f) * .92)) return null;
-    if (this.cavOpen(x, z, h, 8, this.gw >= DEEP_GW)) return null;   // (the ways out of the deep keep off a giant themselves; the trunk is up to 7.5 cells; asked last: it asks other points)
+    if (this.cavOpen(x, z, h, 8, 1)) return null;   // (the ways out of the deep keep off a giant themselves; the trunk is up to 7.5 cells; asked last: it asks other points)
     // in a wood the giants are its few veterans that stand over the roof: three cells in ten, none in a gap; the stand is the wood
     if (b === 0 || WOOD_LO[b]) { const c = Wood.stand(this, x, z, b, own ? f0 : this.f, own ? m0 : this.m); if (Wood.w > 0 && (c <= .5 || hash2(gx, gz, s + 107) >= .3)) return null; }
     const H = (b === 8 ? 60 : 110) + Math.floor(hash2(gx, gz, s + 104) * (b === 8 ? 70 : 95));
@@ -211,7 +211,7 @@ Object.assign(Terr.prototype, {
     if (z > ROAD.side0 - 24 && z < SLOT + 24 && (this.built(Math.floor(x / SLOT)) || z < 24)) return null;   // not on the street or on a neighbour's lot
     for (const t of this.giants(x - 14, z - 14, x + 14, z + 14, [])) if (Math.hypot(t.x - x, t.z - z) < t.r + 13) return null;   // not under a giant tree
     if (this.penNear(x, z, 18)) return null;   // nor in a pen or on its pasture (79_pen.js)
-    if (this.gw >= DEEP_GW && this.cavOpen(x, z, this.at(x, z), 8)) return null;   // nor over the way into a cave (31_terrkarst_deep.js)
+    if (this.karsts && this.gw >= DEEP_GW && this.cavOpen(x, z, this.at(x, z), 8)) return null;   // nor over the way into a cave (31_terrkarst_deep.js)
     if (this.millNear && this.millNear(x, z, 12)) return null;   // nor in the yard of a windmill (35_mill.js)
     let h = this.at(x, z); if (this.flat > 0 || this.pool || this.lf > 1 || this.deck(x, z, 14)) return null;
     let wx = 0, wz = 0, shore = false;

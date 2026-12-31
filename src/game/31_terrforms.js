@@ -567,7 +567,7 @@ Object.assign(Terr.prototype, {
       for (const c of l) if (c.x1 >= x0 && c.x0 <= x1 && c.z1 >= z0 && c.z0 <= z1) out.push(c);
     }
     this.rockCaves(x0, z0, x1, z1, out);   // the necks of hoodoos, the windows of arches
-    if (this.karsts && !wild) this.karsts(x0, z0, x1, z1, out);   // the deep systems inside the mountains (31_terrkarst.js)
+    if (this.karsts && !(wild && this.gw >= DEEP_GW)) this.karsts(x0, z0, x1, z1, out);   // the deep systems inside the mountains (31_terrkarst.js)
     return out;
   },
   cave(gx, gz) {
