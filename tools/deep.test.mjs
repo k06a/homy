@@ -84,7 +84,8 @@ for (const [seed, gx, gz] of ONLY ? [ONLY] : chosen) {
       if (!a[i - NX * NX] || !a[i + 1] || !a[i - 1] || !a[i + NX] || !a[i - NX]) { bad++; first = first || `${x + X0},${y},${z + Z0}`; } } if (bad) fail(`${id}: ${bad} cells of cave water with air under or beside them, the first at ${first}`); }
   // a roof too thin to hold falls in: over a cave there are at least four cells of rock, or the open sky (a crust with holes hung stones in the air)
   { let bad = 0, first = ''; for (let i = 0; i < c.n.length; i += 4) { const [x, y, z, r] = c.n.slice(i, i + 4); if (y + r * 1.14 < T.at(x, z) - 26) continue;
-      for (let Z = Math.floor(z - r); Z <= z + r; Z++) for (let X = Math.floor(x - r); X <= x + r; X++) { const d2 = (X + .5 - x) ** 2 + (Z + .5 - z) ** 2; if (d2 > r * r) continue; const h = Math.floor(T.at(X, Z)), top = y + Math.sqrt(r * r * 1.3 - d2); if (top < h - 5 || y > h || T.flat > 0 || T.pool) continue;
+      for (let Z = Math.floor(z - r); Z <= z + r; Z++) for (let X = Math.floor(x - r); X <= x + r; X++) { const d2 = (X + .5 - x) ** 2 + (Z + .5 - z) ** 2; if (d2 > r * r) continue; const h = Math.floor(T.at(X, Z)), top = y + Math.sqrt(r * r * 1.3 - d2); if (top < h - 5 || y > h || T.flat > 0 || T.pool || c.halls.some(q => q.kind === 'garden' && Math.hypot(q.x - X, q.z - Z) < q.R + 4)) continue;   // (in a garden lie the trunks that fell in with its vault)
+       
         let n = 0; const col = [X - X0, Z - Z0]; while (n < 5 && at(col[0], h - 1 - n, col[1]) === 1) n++; if (n > 0 && n < 4 && !at(col[0], h - 1 - n, col[1]) && !at(col[0], h - 2 - n, col[1]) && !at(col[0], h - 3 - n, col[1])) { bad++; first = first || `${X},${h},${Z}`; } } }
     if (bad) fail(`${id}: over ${bad} columns of a cave the roof is a crust of less than four cells, the first at ${first}`); }
   walked++;
