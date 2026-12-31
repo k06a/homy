@@ -5105,6 +5105,40 @@ gate for the second world). Never by a world of the version before the law: it d
 the law answers for them (the fields that took woods read as trees lost to the ways, the villages of a country, fewer and larger
 houses, as homes lost to the light of the walls).
 
+### A seam is a band, not a line
+
+**Rule.** Where two makers of the ground meet, two biomes, rock and turf, a water and its shore, an earthwork and the hill it was cut
+from, there is a **band** where both stand. A threshold (`climate > t`, `m > .22`, `h <= WL + 1`) is a fine way to decide and a bad way
+to draw: it makes a border one cell thin, and a corridor of a fixed width makes a smooth plane, whatever lies on its two sides. One
+module holds the law for all of them, `Eco` (`src/game/31_ecotone.js`, gate `ECO_GW` = gw 153):
+
+- **The decision stays plain, the cover is mixed.** `Terr.b` and `Terr.nat` are what they were: a town, a field and the ice of a water ask
+  the plain biome, so a field has no holes and a lake no speckles. What covers the ground (`Land.surf`) and what grows on it
+  (`Terr.small`, `Terr.under`, `Terr.prop`) ask `Eco.biome` or `Eco.of`: the plain biome of a point a little aside, by noises of three scales (`ECO.A`:
+  large patches, small ones, single cells). No new decision by a biome in a drawing, and no cover by `T.b`.
+- **Every threshold swings** (`Eco.wob`): the floor of a wood, the rock, the snow line, the back of a beach. Under a rock lies its **scree**,
+  narrow tongues on the slope and single stones where it is level, never a meadow of gravel. A lake or a river has stretches of sand, of
+  gravel, of mud and of turf down to the water; a sea keeps its sand.
+- **One face for every earthwork** (`Eco.face`): roads, railways, places and airports blend the land into their level by it, none has a blend of its own.
+  Up to `ECO.low` cells it is the plain skirt; higher it is uneven, and a cut over `ECO.bench` goes down by ledges that hold soil and snow.
+  It never leaves the space between the land and the level and joins both exactly, so nothing that relies on either changes.
+- **The ground of an earthwork is that of its place** (`Eco.work`): a verge of gravel beside a paved way, rock in a deep cut, stones where a bank stands
+  in water, turf where the slope holds it. Bushes, ferns and tussocks grow on its skirts (`Eco.bank`), no nearer to a carriageway than `ECO.bush`,
+  and no trunk.
+- **A coarse caller sees the same.** `step` leaves out what is finer than its cells; the far tiles, the map and the exact blocks call one chain.
+
+**Applies to** every border drawn on the ground from now on. A new kind of ground says where its band is by `Eco.wob`, a new earthwork blends by
+`Eco.face` and leaves `T.ew`; a threshold on a smooth field drawn as it stands is the old way. Still plain: giants and rare trees, the ground under
+a bridge, the edge between two fields (a real one is a line).
+
+**Tests.** `tools/ecotone.test.mjs`: `band` (both kinds on both sides of a border, thinning out; no seam along the blocks the borders are looked up by;
+the plain biome is that of the version before), `order` (the cover and the plants do not depend on what was asked before; the coarse ground follows the
+exact one), `face` (exact at both ends, never outside them, low ones plain, high cuts benched), `ways` (verges, bushes off the carriageway, fields without holes).
+
+Built on: the ecotone of plant ecology (Clements 1905); Cordonnier et al., "Authoring landscapes by combining ecosystem and terrain erosion simulation"
+(ACM TOG 36(4), 2017) for soil, stones and plants that follow the relief; the biome dither of Minecraft's Pufferfish mod for looking the biome up aside;
+FHWA "Context Sensitive Rock Slope Design" (2011), chapter 4, for rounded, warped and benched rock cuts with planted ledges.
+
 ### A village is built by its country
 
 A town is built by its culture (`36_cult.js`), a village by its country: people of one culture build a stone city and a hamlet

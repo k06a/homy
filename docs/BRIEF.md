@@ -50,6 +50,8 @@ Published from `main` by GitHub Pages.
     open is counted by the interests left short ("A meeting is a search by interests").
 12. **The world has no religion**: no house, sign, feast or word of any faith, in no world, old or new (`secular.test`; "The world has
     no religion").
+13. **A seam is a band, not a line.** What covers the ground asks `Eco` (`src/game/31_ecotone.js`), never a bare threshold or `T.b`; an
+    earthwork blends by `Eco.face`; decisions (towns, fields, ice) stay on the plain biome ("A seam is a band, not a line").
 
 ## Running things
 

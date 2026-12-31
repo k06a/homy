@@ -551,7 +551,7 @@ const LandGen = Object.assign(Land.prototype, {
       for (let k = 0; k < 18; k++) for (let i = 0; i < 18; i++) {
         const q = k * 18 + i, hv = T.at(X0 + i - 1, Z0 + k - 1), h = Math.floor(hv);
         _hs[q] = h; _hf[q] = hv; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f;
-        _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk;
+        _fl[q] = T.flat > .999 ? 1 : 0; _ew[q] = T.ew; _vg[q] = T.vg; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk;
         _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea; _lf[q] = T.lf; _fq[q] = T.lq;
         _rd[q] = T.rd; _rl[q] = T.rdl; _rt[q] = T.rdt; _rm[q] = T.rd && T.rdr ? Roads.px(T.rdr, T.rdt) : 0;
         _rb[q] = T.rdb; _dk[q] = T.dk; _rg[q] = T.rdg;
@@ -574,6 +574,7 @@ const LandGen = Object.assign(Land.prototype, {
     const surf = new Uint16Array(256), under = new Uint16Array(256), lk = T.link;
     const lkx = lk && X0 + 15 >= lk.x - lk.w && X0 < lk.x + lk.w && Z0 <= ROAD.z0 && Z0 + 15 >= lk.z1;
     const trl = Wood.near(T, X0, Z0, X0 + 15, Z0 + 15, 3, []), tw = trl && trl.length ? WOOD.tw : 0;
+    const eco = Eco.on(T);
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k; WL = _wl[q];
       const sl = Math.max(Math.abs(h - _hs[q - 1]), Math.abs(h - _hs[q + 1]), Math.abs(h - _hs[q - 18]), Math.abs(h - _hs[q + 18]));
@@ -598,12 +599,16 @@ const LandGen = Object.assign(Land.prototype, {
         rd = 0; const lf = _lf[q];
         if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1;
         this._nc = _fl[q] || _pl[q];
-        s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach);
+        s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach, _se[q]);
         u = this._u;
+        if (eco && !_pl[q] && h >= WL) {   // (what grows here is of the nature that covers it; an earthwork has its own ground)
+          if (!_fl[q] || _ew[q]) { s = Eco.work(this, x, z, h, sl, _ew[q], _vg[q], _bi[q], s, 0); u = this._u; }
+          _bi[q] = Eco.biome(T, x, z, _bi[q]);
+        }
         if (rk === 4) { _rc[k * 16 + i] = 1; rd = 1; }
         if (tw && !rd && this.trod(s) && !T.penNear(x, z, 4) && Wood.dist(trl, x + .5, z + .5) < tw + hash2(x, z, 78) * .8) { tr = 1; s = this.trail(); }
       }
-      if (rd && _bi[q] === 1 && !_pl[q] && _hs[q] >= WL) snow[k * 16 + i] = 1;
+      if (rd && !_pl[q] && _hs[q] >= WL && Eco.snowy(T, x, z, _bi[q])) snow[k * 16 + i] = 1;
       surf[k * 16 + i] = s; under[k * 16 + i] = u;
       _kp[k * 16 + i] = s === B.asph || s === B.line || rs || _rd[q] || _rb[q] ? Math.max(h, _rb[q]) + (_rd[q] === 5 && !_rb[q] ? 14 : KEEP) : tr ? h + 14 : 0;
     }

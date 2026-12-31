@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  786: {
+    ru: [
+      "🌾 Снег, луг, осень и болото больше не сходятся по линейке: пятна одной земли заходят в другую, и деревья с подлеском смешиваются вместе с ними",
+      "🪨 Под скалами лежат камни и языки осыпи, а берега озёр и рек стали разными: где песок, где галька, где ил, где трава до самой воды",
+      "⛰️ Высокие склоны у дорог, рельсов и городов больше не гладкие стены: они неровные, с уступами, на которых держатся трава и снег",
+      "🛣️ У дорог появилась гравийная обочина, на откосах растут кусты и папоротники, а насыпь у воды укреплена камнями. Новые миры получают всё это сразу, старые остаются как были",
+    ],
+    en: [
+      "🌾 Snow, meadow, autumn and swamp no longer meet along a ruler: patches of one land reach into the other, and the trees and the undergrowth mix with them",
+      "🪨 Stones and tongues of scree lie under the rocks, and the shores of lakes and rivers differ: sand here, gravel there, mud, or grass down to the water",
+      "⛰️ The high slopes beside roads, railways and towns are no longer smooth walls: they are uneven, with ledges that hold grass and snow",
+      "🛣️ Roads have a verge of gravel, bushes and ferns grow on their banks, and a bank that stands in water is laid with stones. New worlds have all of it, old ones stay as they were",
+    ],
+  },
   785: {
     ru: [
       "↩️ На остром углу встречные машины больше не запирают друг друга: первый проезжает, второй ждёт до перекрёстка, а если пришлось разъезжаться, назад сдаёт тот, кому ближе. Поток идёт через угол колонной и почти вдвое быстрее",

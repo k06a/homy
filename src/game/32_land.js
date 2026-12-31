@@ -15,7 +15,7 @@ const HZ_UP = 16;
 const LODN = 8, LODT = 32, LODKEEP = 2;
 const MODQ = { calm: 1500, max: 4000 };
 const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
-const _pad = new Uint16Array(PADN), _cbrk = new Uint16Array(4096), _hs = new Int16Array(18 * 18), _hf = new Float32Array(18 * 18), _shc = new Float32Array(18 * 18);
+const _pad = new Uint16Array(PADN), _cbrk = new Uint16Array(4096), _hs = new Int16Array(18 * 18), _hf = new Float32Array(18 * 18), _ew = new Float32Array(18 * 18), _vg = new Uint8Array(18 * 18), _shc = new Float32Array(18 * 18);
 const _sc = new Uint16Array(256), _ss = new Uint16Array(256), _rc = new Uint8Array(256), _mf = new Float32Array(18 * 18 * 2);
 const _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18);
 const _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18), _lf = new Uint8Array(18 * 18);
@@ -908,7 +908,7 @@ class Land {
       || s === B.agrass || s === B.pgrass || s === B.sgrass || s === B.wgrass;
   }
   trail() { return this._trl || (this._trl = this.bid(MAT.dirt, '#8f7250')); }
-  surf(x, z, h, sl, b, m, f, rk, sd, lod, lf, hot) {
+  surf(x, z, h, sl, b, m, f, rk, sd, lod, lf, hot, sea) {   // lod: 0 the exact blocks, else the cell of a coarse caller; sea: the water here is the sea
     const B = this.B; let s, u = B.dirt;
     if (lf) {
       const R = this.rfx();
@@ -924,13 +924,15 @@ class Land {
       if (lf === 3) { this._u = R.bas[0]; return R.ash; }
       if (rk) return this._u = R.red[1];
     }
-    if (rk) s = u = B.rock;
+    const eco = Eco.on(this.T);
+    if (eco) { s = Eco.cover(this, x, z, h, sl, b, m, f, rk, sd, lod, sea); u = this._u; }
+    else if (rk) s = u = B.rock;
     else if (sd || h <= WL + 1) { if (b === 1 && h >= WL) s = B.snow; else s = u = b === 7 && !sd ? B.mud : B.sand; }
     else if (m > .22 && (sl >= 2 || h > LG + 110)) { s = h > LG + (b === 1 ? 40 : MELT_H) && sl < 3 ? B.snow : B.rock; u = B.stone; }
     else if (b === 0) s = f > .45 ? (!lod && hash2(x, z, 77) < .12 ? B.dirt : B.fgrass) : B.grass;
     else if (b === 2) { s = B.sand; u = B.sstone; }
     else s = B.bg[b];
-    if (!this._nc && (s === B.grass || s === B.agrass || s === B.pgrass || (s === B.fgrass || s === B.dirt && b === 0) && Field.on(this.T))) {   // (a field cleared in a wood has no bare spots of the wood)
+    if (!this._nc && (eco ? (b === 0 || b === 4 || b === 5) && !rk && !sd && h > WL + 1 : s === B.grass || s === B.agrass || s === B.pgrass || (s === B.fgrass || s === B.dirt && b === 0) && Field.on(this.T))) {   // (a field cleared in a wood has no bare spots of the wood)
       const c = this.T.crop(x, z, b, m, f);
       if (c) s = !lod ? Farm.ground(this, x, z, c) : this.ffx()[Field.on(this.T) ? 'far' : 'g'][c];
     }
@@ -938,7 +940,7 @@ class Land {
   }
   surfMaj(x, z, h, step, s0) {
     const T = this.T, d = step / 4, a = _mj; let best = s0, bn = 1;
-    for (let i = 0; i < 4; i++) a[i] = this.surf(x + (i & 1 ? d : -d), z + (i & 2 ? d : -d), h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, false);
+    for (let i = 0; i < 4; i++) a[i] = this.surf(x + (i & 1 ? d : -d), z + (i & 2 ? d : -d), h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, step, T.lf, false, T.sea);
     for (let i = 0; i < 4; i++) {
       let n = 0; for (let j = 0; j < 4; j++) if (a[j] === a[i]) n++;
       if (n > bn || n === bn && a[i] === s0) { bn = n; best = a[i]; }

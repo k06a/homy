@@ -74,7 +74,7 @@ export function snow(K, C, r, o) {
     if (!inside((ax + bx) / 2, (az + bz) / 2)) { end(); continue; }
     for (let u = 0; u < n; u++) {
       const t = u / n, x = Math.round(ax + (bx - ax) * t), z = Math.round(az + (bz - az) * t);
-      T.q = 0; T.dk = null; T.rdb = 0; const h = T.at(x, z); if (T.b !== 1 || T.tn || T.rtn) { end(); continue; }
+      T.q = 0; T.dk = null; T.rdb = 0; const h = T.at(x, z); if (!W.Eco.snowy(T, x, z) || T.tn || T.rtn) { end(); continue; }
       const wl = Math.max(T.pool || 0, W.getWL()); let y = null, dk = 0;
       if (T.dk) for (const e of T.dk) if (e.r === r && e.d <= e.r.w) { y = e.y; dk = 1; }
       if (y == null && T.rd && T.rdg && T.rdr === r && !T.pool) y = h;
