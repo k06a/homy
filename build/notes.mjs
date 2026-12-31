@@ -6,12 +6,12 @@ export const NOTES = {
   790: {
     ru: [
       "⚡ Езда плавнее, особенно на телефоне: землю под поверхностью, которую никто не видит, игра больше не собирает, а трава на новых местах появляется с меньшей работой",
-      "🚗 Водители вокруг думают вместе не дольше двух тысячных секунды на кадр, а улицы города впереди готовятся заранее, без рывка на въезде",
+      "🚗 Водители вокруг думают вместе не дольше трёх тысячных секунды на кадр, а улицы города впереди готовятся заранее, без рывка на въезде",
       "🗺️ Миникарта больше не строит дороги далёких мест прямо посреди кадра",
     ],
     en: [
       "⚡ Driving is smoother, on a phone above all: the ground below the surface that nobody sees is no longer put together, and grass in new places takes less work",
-      "🚗 All the drivers around think for two thousandths of a second a frame at most, together, and the streets of the town ahead are made ready beforehand, with no jolt on the way in",
+      "🚗 All the drivers around think for three thousandths of a second a frame at most, together, and the streets of the town ahead are made ready beforehand, with no jolt on the way in",
       "🗺️ The small map no longer builds the roads of far places in the middle of a frame",
     ],
   },
