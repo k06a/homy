@@ -94,15 +94,16 @@ try {
     };
 
     const withSh = await grab();
-    G.Wgpu.postData[15] = 0; dev.queue.writeBuffer(G.Wgpu.postBuf, 0, G.Wgpu.postData);
-    const noRay = await grab();
+    const put = (i, v) => { const o = G.Wgpu.postData[i]; G.Wgpu.postData[i] = v; dev.queue.writeBuffer(G.Wgpu.postBuf, 0, G.Wgpu.postData); return o; };
+    const air = put(12, 0), noRay = await grab(); put(12, air);   // (the light in the air left out of the post pass: the rest of the picture is the same)
+    const sat = put(19, -1), noTone = await grab(); put(19, sat);
     G.Shadow.on = false; G.Shadow.off();
     for (let i = 0; i < 4; i++) G.Render.frame(11 + i * 0.05, 0.016);
     const noSh = await grab();
     G.Shadow.on = true; G.Shadow.off();
     for (let i = 0; i < 6; i++) G.Render.frame(12 + i * 0.05, 0.016);
 
-    let shDarkPx = 0, rayLitPx = 0, overWhitePx = 0;
+    let shDarkPx = 0, rayLitPx = 0, tonePx = 0, overWhitePx = 0;
     const { w, h, bpr } = withSh;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const o = y * bpr + x * 4;
@@ -111,6 +112,7 @@ try {
       const lr = noRay.u8[o] + noRay.u8[o + 1] + noRay.u8[o + 2];
       if (ln - lw > 25) shDarkPx++;
       if (lw - lr > 6) rayLitPx++;
+      if (Math.abs(withSh.u8[o] - noTone.u8[o]) + Math.abs(withSh.u8[o + 1] - noTone.u8[o + 1]) + Math.abs(withSh.u8[o + 2] - noTone.u8[o + 2]) > 6) tonePx++;
     }
 
     // no matte surface is blown out: looked at from above, with no sky in the picture (a cloud in the sun is white, and may be)
@@ -165,6 +167,8 @@ try {
       xrEyes: fakeVr.dbg.eyes,
       shDarkPx,
       rayLitPx,
+      tonePx,
+      air, bloom: G.WgpuAir.n,
       overWhitePx,
       cull,
       glFallback,
@@ -180,7 +184,9 @@ try {
   assert.equal(walkRes.valXr, null, '0 WebGPU validation errors in XRGPUBinding stereo pass');
   assert.equal(walkRes.xrEyes, 2, 'XRGPUBinding rendered both stereo eyes');
   assert.ok(walkRes.shDarkPx > 5000, '4-cascade shadows cast real dynamic shade across scene: ' + walkRes.shDarkPx + ' px');
-  assert.ok(walkRes.rayLitPx > 3000, '16-step volumetric sun beams light air shafts: ' + walkRes.rayLitPx + ' px');
+  assert.ok(walkRes.rayLitPx > 3000, 'the air is lit where the sun reaches it: ' + walkRes.rayLitPx + ' px');
+  assert.ok(walkRes.air === 1 && walkRes.bloom >= 3, 'the light in the air and the bloom are drawn by WebGPU: ' + walkRes.air + ', levels ' + walkRes.bloom);
+  assert.ok(walkRes.tonePx > 3000, 'the tone of the hour is laid over the picture: ' + walkRes.tonePx + ' px');
   assert.equal(walkRes.overWhitePx, 0, '0 shiny blown-out matte pixels');
   assert.ok(walkRes.cull.visible > 0 && walkRes.cull.visible < 2048, '@compute culler culled frustum+horizon');
   assert.ok(walkRes.glFallback && walkRes.wgpuRestored, 'live WebGPU <-> WebGL2 fallback switch works cleanly: ' + walkRes.wgpuHeld);

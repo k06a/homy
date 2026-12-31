@@ -28,7 +28,6 @@ const GLOW = {
   white: 4,         // SDR: a value this far over white is washed WMAX of the way to white
   wmax: .75,
   bloom: 1, bloomHdr: .25,   // the bloom on an ordinary screen and on an HDR one (there the light itself is bright; a little glare stays)
-  thr: 1.5, knee: .5,        // the bloom takes what is over white, with a soft knee that starts at white (thr − knee = 1): nothing up to white blooms
   mips: 5,
   hdrLost: 20,     // s after HDR came on within which a lost picture (or a lost WebGPU device) is put down to it
   hdrMs: 4, hdrShare: .2,   // what the HDR hand-over should take of the main thread per frame at most (an average): ms, or this share of the

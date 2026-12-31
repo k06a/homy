@@ -34,8 +34,7 @@ const Tone = {
     if ((this.scan -= dt) <= 0) { this.scan = 2; w.T.biome(p.x, p.z); this.b = BIOMES[w.T.b] || 'meadow'; }
     const t = this.want(Sky.sun[1], Sky.t != null && Sky.t < DAY_S / 2, clamp(Wx.c + Wx.r * .5, 0, 1), this.b); if (!this.v) this.v = Float64Array.from(t); else { const k = Math.min(1, dt * .5); for (let i = 0; i < 11; i++) this.v[i] += (t[i] - this.v[i]) * k; }
   },
-  uni(u) {
-    const v = this.on && Shadow.nv && this.v, S = this.S, O = this.O, P = this.P; for (let i = 0; i < 3; i++) { S[i] = 1 + (v ? v[i] : 0); O[i] = v ? v[3 + i] : 0; P[i] = 1 + (v ? v[6 + i] : 0); } S[3] = v ? 1 + v[9] : -1; O[3] = v ? v[10] * 2 : 0;
-    gl.uniform4fv(u.uGrS, S); gl.uniform4fv(u.uGrO, O); gl.uniform3fv(u.uGrP, P);
-  },
+  // the numbers for the shader (S.w below zero: the picture stays as it is); both renderers send them their own way
+  vals() { const v = this.on && Shadow.nv && this.v, S = this.S, O = this.O, P = this.P; for (let i = 0; i < 3; i++) { S[i] = 1 + (v ? v[i] : 0); O[i] = v ? v[3 + i] : 0; P[i] = 1 + (v ? v[6 + i] : 0); } S[3] = v ? 1 + v[9] : -1; O[3] = v ? v[10] * 2 : 0; },
+  uni(u) { this.vals(); gl.uniform4fv(u.uGrS, this.S); gl.uniform4fv(u.uGrO, this.O); gl.uniform3fv(u.uGrP, this.P); },
 };

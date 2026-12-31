@@ -316,7 +316,6 @@ const Wx = {
     if ((this.scanT -= dt) <= 0) { this.scanT = 2; w.T.biome(p.x, p.z); this.cold = w.T.b === 1 ? 1 : 0; this.folk(); }
     this.snow += ((this.cold || 0) - this.snow) * Math.min(1, dt * .5);
     Wind.wx = .5 * this.r + .9 * this.s;
-    for (let i = 0; i < 3; i++) Sky.ray[i] *= 1 - .9 * Math.min(1, this.c * 1.4);   // no beams of light under a cloud
     Sfx.rain(this.r * (1 - .75 * this.snow));
     // a rainbow may stand in the rain around when the sun is out over the eye and below 42° (higher, the whole circle is under the horizon);
     // where it stands is up to the shader: opposite the sun, only where the view meets falling rain

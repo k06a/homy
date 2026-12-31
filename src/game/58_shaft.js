@@ -124,9 +124,12 @@ const Shaft = {
   },
   progs() { return this.P || (this.P = { a: compile(VS_FS, FS_SHAFT()), b: compile(VS_SHAFT(), FS_SHAFTB()), m: compile(VS_FS, FS_SHAFTM) }); },
   ray(u, v) { gl.uniform1i(u.uDep, 1); gl.uniform4fv(u.uVw, v.rect); gl.uniform3fv(u.uVE, v.e); gl.uniform3fv(u.uVF, v.f); gl.uniform3fv(u.uVR, v.r); gl.uniform3fv(u.uVU, v.u); gl.uniform2fv(u.uVZ, v.z); },
+  // is there air to light: a walk with its views, not the old lighting, not under the ground or a map from above
+  can() { return this.on && Shadow.nv > 0 && Glow.ok && !Sky.classic && !Render.ug && !Render.ortho; },
+  fog() { return Render.uw ? 0 : SHAFT.mist * this.damp(); },
   // the light in the air of every view of this frame (Shadow.views), before the post pass. False: nothing to lay over the picture
   run(rt) {
-    this.live = 0; const n = Shadow.nv; if (!this.on || !n || !Glow.ok || Sky.classic || Render.uw || Render.ug || Render.ortho) return 0;
+    this.live = 0; const n = Shadow.nv; if (!this.can()) return 0;
     this.size(rt); const P = this.progs(), T = Beam.gt, nb = this.nb || 0;
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.enable(gl.SCISSOR_TEST); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, rt.dep); gl.bindFramebuffer(gl.FRAMEBUFFER, this.f[0]);
     const box = r => { const x = r[0] >> 1, y = r[1] >> 1, w = (r[0] + r[2] + 1 >> 1) - x, h = (r[1] + r[3] + 1 >> 1) - y; gl.viewport(0, 0, this.w, this.h); gl.scissor(x, y, w, h); };
@@ -134,7 +137,7 @@ const Shaft = {
       const v = Shadow.views[i]; box(v.rect); gl.bindVertexArray(null);
       { const u = P.a.u; gl.useProgram(P.a.p); this.ray(u, v); Wx.live = this.wl; Wx.bind(u, { eye: v.e }); Wx.live = 0; Glow.uni(u, Render.day); LightTex.bind(Walk.w, Walk.w ? 1 : 0, u);
         const ok = Shadow.bind(u, true); gl.uniform1f(u.uShOn, ok ? 1 : 0); gl.uniformMatrix4fv(u.uShM, false, Shadow.M); gl.uniform3fv(u.uSunL, Sky.L); gl.uniform3fv(u.uSunA, Sky.dc); gl.uniform3fv(u.uAmb, Sky.amb); gl.uniform1f(u.uDay, Render.day);
-        gl.uniform4f(u.uMist, SHAFT.mist * this.damp(), WL0, SHAFT.top, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+        gl.uniform4f(u.uMist, this.fog(), WL0, SHAFT.top, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); }
       if (nb && T && T.tl) { const u = P.b.u; gl.useProgram(P.b.p); this.ray(u, v); Glow.uni(u, Render.day); gl.uniform1f(u.uDay, Render.day); gl.uniformMatrix4fv(u.uVP, false, v.vp); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.tl); gl.uniform1i(u.uClL, 4);
         gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); gl.bindVertexArray(this.box()); gl.drawElementsInstanced(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0, Math.min(nb, SHAFT.max)); gl.cullFace(gl.BACK); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.bindVertexArray(null); }
     }
