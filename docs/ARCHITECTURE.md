@@ -5061,9 +5061,9 @@ Design and migration: `docs/WORLDGEN.md`.
   - *A bound by age is no bound for a thread that reads everything inside that age.* A worker makes the far tiles of every ring of the
     view; on the way it read the ground records of 1,092 settlements (31 MB) and filled the buckets of 629 road cells (21 MB), all
     inside the 90 seconds after which a record may go. A cache that follows the view has a weight to stay under and lets go by last
-    use: after every piece of work a worker brings both back inside their parts of its share (`LodPool.wtrim`, `Settle.fit`,
-    `Roads.fit`; the sums are kept as things are made, nothing is walked while they fit). What it needs for the next tile is what
-    it read for the last one, so the cost is a few per cent of its time. Both are pure functions of the seed: a worker that keeps
+    use: after every piece of work a worker brings each back inside its part of the share (`LodPool.wtrim`, `Settle.fit`,
+    `Roads.fit`, and `Terr.karstFit` since the endless caves: 400 cells of 120 KB were 47 MB; the sums are kept as things are made, nothing is walked while they fit). What it needs for the next tile is what
+    it read for the last one, so the cost is a few per cent of its time. All are pure functions of the seed: a worker that keeps
     next to nothing makes the same far tiles byte for byte and the same columns (part `same`).
   - *A cap is a part of the device's budget, never a constant, and a restart is the last resort, not the bound.* The one bound used
     to be a renewal of the worker's lands at 45 MB on any phone; a long view needed more, so the lands were renewed every two

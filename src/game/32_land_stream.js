@@ -567,6 +567,7 @@ const LandStream = Object.assign(Land.prototype, {
       const sh = Mem.share();
       if (typeof Settle !== 'undefined' && Settle.fit) Settle.fit(this.T, sh * ST_KEEP.part);
       if (typeof Roads !== 'undefined' && Roads.fit) Roads.fit(this.T, sh * RD_KEEP.part);
+      if (this.T.karstFit) this.T.karstFit(sh * KARST_KEEP.part);
     }
   },
   lotIn() { const l = this.lot, C = this.cols; for (let cz = -1; cz <= ((l.sz - 1) >> 4) + 1; cz++) for (let cx = -1; cx <= ((l.sx - 1) >> 4) + 1; cx++) if (!C.has(ckey(cx, cz))) return false; return true; },   // the columns of the lot and the ring round them are here

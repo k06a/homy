@@ -37,6 +37,12 @@ for (let seed = 1; seed <= (ONLY ? 0 : 3); seed++) {
   for (const [k, kd] of Q) { const [x, z] = k.split(',').map(Number); for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if ((dx || dz) && Q.get((x + dx) + ',' + (z + dz)) === kd) fail(`seed ${seed}: two halls of the kind ${kd} side by side at ${k}`); }
   // one network: flooded from cell to cell through the gates
   let best = 0; const seen = new Set(); for (const k0 of C.keys()) if (!seen.has(k0)) { const q = [k0]; seen.add(k0); for (const k of q) for (const g of C.get(k).gates) for (const o of by.get(g.x + ',' + g.z)) if (!seen.has(o)) { seen.add(o); q.push(o); } best = Math.max(best, q.length); }
+  // a thread keeps the cells it looked up last, inside the bytes it is given, and a cell that was let go comes back the same
+  if (seed === 1) { const [k0, c0] = C.entries().next().value, [gx, gz] = k0.split(',').map(Number), last = [...C.keys()].pop(), n0 = c0.n.join(), cap = c0.nb * 6; for (const k of C.keys()) T.karst(...k.split(',').map(Number));
+    const cut = T.karstFit(cap), left = [...T.kc.values()].filter(Boolean), nb = left.reduce((a, c) => a + c.nb, 0);
+    if (!cut || nb > cap || nb !== T.kb) fail(`the cave cells kept weigh ${nb} (counted ${T.kb}), the cap is ${cap}, ${cut} let go`);
+    if (!left.includes(C.get(last))) fail('the cell looked up last was let go'); if (left.includes(c0)) fail('the cell looked up longest ago was kept');
+    if (T.karst(gx, gz).n.join() !== n0) fail('a cell let go comes back another one'); if (T.karstFit(1e9)) fail('cells were let go though they fit'); }
   if (best < C.size * .85) fail(`seed ${seed}: of ${C.size} cells with caves only ${best} are one network`);
 }
 if (!ONLY) { if (kinds.size < 12) fail('kinds of halls never met in three worlds: only ' + [...kinds]); if (single > gates * .04) fail(`${single} of ${gates} gates lead nowhere on one side`); }
