@@ -2782,6 +2782,10 @@ and with the dissolve off the same test sees them all arrive in one frame.
   answer is made from, not only what it looks like. `tools/seaway.test.mjs` builds that world before the gate (the circle must show, as a throw or as lanes asked of a harbour in the making, `Seaway.blind`: the
   scene is still there) and after it, and counts with spies that `Port.plans` lays out no footpath (`Roads.walk`) and no junction
   (`Xing.near4`).
+  The same circle came back by another door: a loop that is still being laid asks where it and a neighbour's loop can part by a storey
+  (`Rail.xhold`), the room for that was read from the grade line, and the grade line is held over the sea lanes. Since `RL_PLAN_GW`
+  a plan asks `Rail.room` with `plan`: only what the land and the towns hold (`Rail.passes`). The same test, the world of the circle at
+  the newest version.
 - **A body is checked with its own measures, never with one number for all.** The critics of the worlds found a line over water
   shallower than a ship draws: a lane was laid in water two cells deep and a voyage was checked for one cell under the hull, whatever
   the ship (an icebreaker draws 25). Since `KEEL_GW` the check of a voyage (`Ships.sound`) asks for the water its own hull needs,
@@ -4820,6 +4824,9 @@ Design and migration: `docs/WORLDGEN.md`.
     cells off its own height (seed 2127033232 forest at 6157,5022; seed 15 at 1541,-5807; 2 loops in 56 worlds). A piece of a way
     round may cut no other piece of the plan (the orientation test of two segments). `tools/rail.mjs test`: `Rail.cuts` on a made
     square, and no railway of the far worlds crosses itself.
+    The pieces of a simple plan are then bent towards cheap ground one by one, and of three towns nearly in a row the way out and the
+    way back changed places twice (seed 17 at -2849,-3075). A laid loop that crosses itself leaves out its smallest town and is laid
+    anew (`Rail.crossed`, `RL_PLAN_GW`).
   - *Where a road meets a track on the level the two share one bank* (`Span.emb`, worlds since `SP_HELD_GW`): a road higher over
     the land than a bank is tall becomes a bridge, and under a deck the land is cleared across the whole road. At a level crossing
     in a hollow that took the bank of the track away with it, a notch 6 cells deep in the track 57 cells from the crossing, under
@@ -4922,6 +4929,10 @@ Design and migration: `docs/WORLDGEN.md`.
     that reaches it, else it winds in by itself. Counted over 48 worlds before: 11 of 1282 roads into villages and 1 of 742 into
     towns ended with no street. `tools/gatenet.test.mjs`: the carriageways of every plan in pieces, every road gate within 12 cells
     of the biggest (12 worlds, 640 roads: 5 off before, 0 after).
+    The ways out of a core must hang together, whatever breaks between them (`WV_LINK_GW`, gw 155): the avenues of a star meet on the
+    street round its square, that street breaks off at water, and in a town founded on a river's bank three of four roads were dropped
+    with their half of the town (Zlatava, seed 933894223). The way of such a road is led on from its inner end to the network, round the
+    square and over the water where there is no other way, so the town stands on both banks.
   - *The platform of a station is whole* (`RL_WHOLE_GW`, gw 146). What is decided about a line in two steps keeps what the first one
     decided: a station is placed off the roads (`Rail.slide`), then the line goes round what it cannot meet. The corner of such a way
     round fell into the middle of a platform, and the station stood 212 cells from its place, a road under its train (seed 6). Now a

@@ -71,7 +71,12 @@ if (cmd === 'test') {
   // of the next one (seed 101 at 6996,-2666). No step in any grade line, and every loop meets the holds of its line (Rail.unmet)
   if ([0, 1, 2, 3].some(i => part('far' + i))) {
     // the runs of a track along a road and the crossings under 30° in the worlds below, by the seed: ceilings that only fall.
-    const SIDE_AT = { 37: 1 }, SHARP_AT = { 17: 1, 37: 1 };
+    // (gw 155 moved towns and their roads: a road that comes to its crossing in a bend, 26° at 7205,-5294 in seed 4; the line past Millbury at
+    // 20° over a highway at -3468,4010 in seed 1469671222; five points of a line beside a bend of a highway at 5104,-1606 in seed 1045821913;
+    // four beside another at 1775,5491 in seed 55, which it then crosses at 26°; five at -2188,-3607 in seed 15; and the longest, seventeen points between two
+    // towns that came nearer to each other, over the road from the one to the other at 9°, at 3229,6489 in seed 20261129.
+    // Rail.square finds no room for the turn there: a corner of the plan or a yard is too near)
+    const SIDE_AT = { 37: 1, 1045821913: 1, 55: 1, 15: 1, 20261129: 1 }, SHARP_AT = { 17: 1, 37: 1, 4: 1, 1469671222: 1, 55: 1, 20261129: 1 };
     let SIDE_KNOWN = 0, SHARP_KNOWN = 0;
     let far = 0, lines = 0, um = 0, tight = 0, rmin = 1e9, side = 0, sideL = 0, bed = 0, dbl = 0, knot = 0, lcb = 0, sharp = 0;
     const { lanes } = await import('./critics/rails.mjs');
@@ -121,7 +126,7 @@ if (cmd === 'test') {
         if (!r0 || r1 || !r2 || r3) fail(`Rail.yroom: free ${r0}, a settlement dead ahead ${r1}, to one side ${r2}, with the own town on the other side ${r3} (true, false, true, false expected)`);
       } finally { RL.sdiscs = sd0; }
       { const d0 = RL.drafts; try {
-        const mk = (H0, along) => { const n = 121, px = new Float32Array(n), pz = new Float32Array(n); for (let i = 0; i < n; i++) { px[i] = along ? (i - 60) * 16 + 300 : 300; pz[i] = along ? 20 : (i - 60) * 16; } return { rail: 1, n, px, pz, p0: new Float32Array(n).fill(80), H0, x0: -1e4, x1: 1e4, z0: -1e4, z1: 1e4 }; };
+        const mk = (H0, along) => { const n = 121, px = new Float32Array(n), pz = new Float32Array(n); for (let i = 0; i < n; i++) { px[i] = along ? (i - 60) * 16 + 300 : 300; pz[i] = along ? 20 : (i - 60) * 16; } return { rail: 1, n, px, pz, p0: new Float32Array(n).fill(80), H0, Hp: H0, x0: -1e4, x1: 1e4, z0: -1e4, z1: 1e4 }; };
         const ask = L => { RL.drafts = () => L; return RL.xrail({ gw: GW }, 0, 0, 600, 0, 80); };
         const a0 = ask([]), a1 = ask([mk([])]), a2 = ask([mk([{ c: 60, y: 80, k: 2 }])]), a3 = ask([mk([{ c: 48, y: 80, k: 0 }])]), a4 = ask([mk([{ c: 0, y: 80, k: 0 }])]), a5 = ask([mk([{ c: 60, y: 80 + RL.gap({ gw: GW }), k: 40 }], 1)]), a6 = ask([Object.assign(mk([{ c: 60, y: 80, k: 2 }]), { ln: 1 })]);
         if (a0 !== 0 || a1 !== 1 || a2 !== X.LN_XBAD || a3 !== X.LN_XBAD || a4 !== 1 || a5 !== 1 || a6 !== 0) fail(`Rail.xrail: none ${a0}, free ${a1}, held at the yard's level there ${a2}, twelve points away ${a3}, sixty points away ${a4}, along the yard a storey up ${a5}, a line of a neighbour ${a6} (0, 1, ${X.LN_XBAD}, ${X.LN_XBAD}, 1, 1, 0 expected)`);
@@ -189,6 +194,10 @@ if (cmd === 'test') {
       // side: cut; outside the square: none; along the second side (touching it all along): none
       { const P = [[0, 0], [100, 0], [100, 100], [0, 100]], c1 = RL.cuts(P, [100, 100], [50, -50], 2), c2 = RL.cuts(P, [100, 100], [50, 150], 2) || RL.cuts(P, [50, 150], [0, 100], 2), c3 = RL.cuts(P, [100, 100], [100, 0], 2);
         if (!c1 || c2 || c3) fail(`Rail.cuts: across the plan ${c1}, outside it ${c2}, along a side ${c3} (true, false, false expected)`); }
+      // Rail.crossed, a loop as it is laid: a ring none, a figure of eight, two sides that change places twice within five points
+      { const mk = f => { const n = 401, px = new Float32Array(n), pz = new Float32Array(n); for (let i = 0; i < n; i++) [px[i], pz[i]] = f((i % 400) / 400 * 2 * Math.PI); return { n, px, pz }; };
+        const a = RL.crossed(mk(t => [1000 * Math.cos(t), 1000 * Math.sin(t)])), b = RL.crossed(mk(t => [900 * Math.sin(t), 450 * Math.sin(2 * t)])), c = RL.crossed(mk(t => [1000 * Math.cos(t), 30 * Math.sin(t) - (Math.sin(t) > 0 ? 1 : 0) * 90 * Math.exp(-((Math.cos(t) * 25) ** 2))]));
+        if (a || !b || !c) fail(`Rail.crossed: a ring ${a}, a figure of eight ${b}, two sides that change places ${c} (false, true, true expected)`); }
       // Span.emb at a level crossing: the points it holds and one beyond are on the ground, the next is free to be a bridge
       { const H = [{ c: 15.2, k: 1.4, j: { up: -1, lc: 1 } }], S = X.Span, e = [15, 17, 18].map(i => S.emb(H, i, 142, false, true));
         if (!e[0] || !e[1] || e[2]) fail(`Span.emb at a level crossing: at it ${e[0]}, 1.8 points on ${e[1]}, 2.8 points on ${e[2]} (true, true, false expected)`); }

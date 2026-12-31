@@ -215,6 +215,18 @@ Object.assign(Rail, {
     for (let i = 0; i < P.length; i++) { if (i === skip) continue; const c = P[i], d = P[(i + 1) % P.length]; if (o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0) return true; }
     return false;
   },
+  // whether the laid loop r crosses itself. Its plan is a simple polygon (Rail.cuts), but each piece of it is then bent towards cheap ground
+  // by itself (Rail.bend): of three towns that stand nearly in a row the way out and the way back run side by side, and bent round the same
+  // village they changed places twice (seed 17 town at -2849,-3075). Such a loop leaves out its smallest town and is laid anew (Rail.make).
+  // The points stand RD_STEP apart, so from a point D away the next one that could be near is D / RD_STEP on: a loop of 650 points asks few
+  crossed(r) {
+    const m = r.n - 1, X = r.px, Z = r.pz, o = (a, b, c) => (X[b] - X[a]) * (Z[c] - Z[a]) - (Z[b] - Z[a]) * (X[c] - X[a]);
+    for (let i = 0; i < m; i++) for (let j = i + 2; j < m;) {
+      const D = Math.max(Math.abs(X[i] - X[j]), Math.abs(Z[i] - Z[j])); if (D > 3 * RD_STEP) { j += Math.floor(D / RD_STEP) - 2; continue; }
+      if ((i || j < m - 1) && o(i, i + 1, j) * o(i, i + 1, j + 1) < 0 && o(j, j + 1, i) * o(j, j + 1, i + 1) < 0) return true; j++;
+    }
+    return false;
+  },
   // Before the rounding, the corners that would be laid tighter than RL_RMIN are eased the way the alignment of a railway is drawn (a
   // tangent, a curve, a tangent between the points where its straights meet), in three steps that leave the way of the line what it was:
   //  1. points in a row on the shorter edge of such a corner go (the trace round an airport stands every 40 cells: its corners had legs

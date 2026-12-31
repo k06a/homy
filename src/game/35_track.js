@@ -270,7 +270,8 @@ const Rail = {
     let AV = [];
     for (let k = 0; k < 3; k++) { const F = this.passes(T, r).map(h => h.o).filter(o => o && !AV.includes(o) && !r.st.some(q => q.s === o) && (Math.floor(o.gx / 4) !== rx || Math.floor(o.gz / 4) !== rz)); if (!F.length) break; const r1 = lay(AV.concat(F)); if (!r1) break; AV = AV.concat(F); r = r1; }
     if (WH && this.ask === 2) for (let k = 0; k < 3; k++) { const s = this.xhold(T, r); if (!s || wide.has(s)) break; wide.add(s); if (!AV.includes(s)) AV = AV.concat([s]); const r1 = lay(AV); if (!r1) break; r = r1; }
-    const PAIR = W.filter(w => w.s).length > 1, cut = q => { const d = PAIR ? this.lack(T, q) : null; if (d) { out.add(d); side = 0; } return d; };
+    const TS = W.filter(w => w.s).map(w => w.s).sort((u, v) => u.R - v.R || u.gx - v.gx || u.gz - v.gz), PAIR = TS.length > 1;   // (its towns, the smallest first)
+    const cut = q => { const d = PAIR ? this.lack(T, q) || (T.gw >= RL_PLAN_GW && this.crossed(q) ? TS[0] : null) : null; if (d) { out.add(d); side = 0; } return d; };
     const um = this.unmet(T, r); if (!um) { if (cut(r)) continue; return r; }
     const why = this.why, r2 = lay(AV.concat([um])); if (off()) continue; if (r2 && !this.unmet(T, r2)) { if (cut(r2)) continue; return r2; } this.why = why;
     if (W.filter(w => w.s).length !== 1 || lone >= 4) { const q = r2 && Math.abs(r2.len - r.len) < 1 ? r2 : r; if (cut(q)) continue; return q; }   // (no other plan: the line as it was)
