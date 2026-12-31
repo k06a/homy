@@ -1603,6 +1603,34 @@ asks the made land for one block inside it. A new kind of vehicle on rails joins
 - *What a house hangs over the street keeps clear of the track too* (`SIGN_RAIL_GW`, gw 152): a lot stands off a railway along its street, but the
   board of its shop reaches 9 cells out of the wall, into the way of the coaches. Where the bed with the swing of a coach is in reach there is no board.
 
+### Roads are marked where they meet
+
+**Rule** (`RD_MARK_GW`, gw 153). A road paints its own lines along itself; where two meet, one law says whose lines stand, and it asks no
+junction what kind it is (`Mark`, `src/game/35_marks.js`: a crossing, a T, a ring, a ramp, a track, a level crossing, a bridge deck). It
+looks at the roads that lie over a cell on one level and at which of them is the greater one: the lane round an island, then the ring of a
+city, then the class, then the key, the order that also decides whose height a junction has.
+
+1. The greater road keeps its carriageway and its lines, the lesser one's stop at it. Dirt never eats asphalt.
+2. Its edge line is dashed across the mouth of the other road, and is a double row, the give-way line, on the half that comes in. A road
+   that is driven one way (a ramp) gives way over its whole width or not at all. Where lanes merge the line is dashed and nobody gives way at it.
+3. Before a give-way line the centre and lane lines are solid and a triangle stands on every lane; before rails there is a stop line.
+4. A median is open to the road that crosses it; an island has a line round it.
+5. A road that ends at a settlement closes in to the width of a street, and the round end behind it has no lines.
+
+In a town the junctions are found on the mask of the plan (`Joints`): the cells two streets share, and junctions with no room for a car
+between them are one. The way through belongs to the two arms of one street, else to those that go straight on, else to the greater class; the other arms give
+way at a line, behind the zebra if there is one. Two arms alone are a bend.
+
+**Why.** The nearest road painted its cell alone. Two centre lines ran into each other in the middle of a crossing, a track cut a notch into the
+road it came to, an edge line broke off at a ramp, a highway ended at a street in a half disc of paint, and nothing said who gives way.
+
+**Applies to** every way that is painted. A new kind of junction needs no line of code here, a new kind of road needs its rank.
+
+**Sources.** MUTCD 3B.06 and 3B.08 (edge lines at junctions, dotted extensions), 3B.16 (yield lines); GOST R 52289 (1.1, 1.12, 1.13, 1.20).
+
+**Tests.** `tools/marks.test.mjs` measures it on the blocks of made worlds and on plans drawn by hand, never by asking the law itself.
+What the drivers do is their own order (`Town.giveWay`): they do not read the paint.
+
 ### A road turns no tighter than a bus
 
 **Rule** (`RD_TURN_GW`, gw 145). Every corner of the line of a road is a curve a bus drives round: where cutting the corner

@@ -553,7 +553,7 @@ const LandGen = Object.assign(Land.prototype, {
         _hs[q] = h; _hf[q] = hv; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f;
         _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk;
         _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea; _lf[q] = T.lf; _fq[q] = T.lq;
-        _rd[q] = T.rd; _rl[q] = T.rdl; _rt[q] = T.rdt; _rm[q] = T.rd && T.rdr ? Roads.px(T.rdr, T.rdt) : 0;
+        _rd[q] = T.rd; _rl[q] = T.rdl; _rt[q] = T.rdt; _rm[q] = T.rd && T.rdr ? Roads.px(T.rdr, T.rdt) : 0; _rq[q] = T.rd && T.rd !== 7 ? T.rdr : null;
         _rb[q] = T.rdb; _dk[q] = T.dk; _rg[q] = T.rdg;
         _rrl[q] = T.rrl; _rr[q] = T.rd === 7 ? T.rdr : T.rrl < 50 ? T.rrr : null;
         _rtn[q] = T.rtn; if (T.rtn) { _rtl[q] = T.rtl; _rtt[q] = T.rtt; _rtr[q] = T.rtr; }
@@ -571,7 +571,7 @@ const LandGen = Object.assign(Land.prototype, {
     let top = Math.max(hmax + 1, wmax, pmax);
     const reach = vol ? Volc.reach(vol) : 1;
     if (vol) { col.vq = vol; col.lq0 = lq0; col.lq1 = lq1; }
-    const surf = new Uint16Array(256), under = new Uint16Array(256), lk = T.link;
+    const surf = new Uint16Array(256), under = new Uint16Array(256), lk = T.link, mk = Mark.on(T);
     const lkx = lk && X0 + 15 >= lk.x - lk.w && X0 < lk.x + lk.w && Z0 <= ROAD.z0 && Z0 + 15 >= lk.z1;
     const trl = Wood.near(T, X0, Z0, X0 + 15, Z0 + 15, 3, []), tw = trl && trl.length ? WOOD.tw : 0;
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
@@ -589,7 +589,7 @@ const LandGen = Object.assign(Land.prototype, {
         const P = Rail.pal(this); rk = Rail.surf(_rr[q], _rl[q], _rt[q], x, z);
         s = rk === 1 ? P.slp : rk === 2 ? P.plat : rk === 3 ? P.edge : rk === 4 ? P.bal2 : P.bal;
         u = B.stone; rd = 0;
-      } else if (_rd[q] && _rg[q] && (rk = Roads.surf(_rd[q], _rl[q], _rt[q], x, z, _rm[q])) < 4) {
+      } else if (_rd[q] && _rg[q] && (rk = mk && _rq[q] ? Mark.at(T, x, z, _rq[q], _rt[q] / RD_STEP, _rl[q], _hf[q]) : Roads.surf(_rd[q], _rl[q], _rt[q], x, z, _rm[q])) < 4) {
         s = rk === 0 ? B.asph : rk === 1 ? B.line : rk === 2 ? B.curb : B.dirt;
         u = rk === 3 ? B.dirt : B.stone;
         if (_rd[q] !== 5) _rc[k * 16 + i] = 1;

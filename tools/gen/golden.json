@@ -1498,5 +1498,18 @@
   "land in the town": "41910c95",
   "mills": "596f01cb",
   "roads": "9cbd2473"
+ },
+ "{\"seed\":20261129,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"gh\":14,\"gl\":13,\"gw\":153}": {
+  "house": "29fd0c41",
+  "furniture": "c50e3e39",
+  "terrain": "df8bb1df",
+  "land at home": "6ba7f4e2",
+  "land in the wild": "58dd3755",
+  "far tile level 2": "42055e0d",
+  "far tile level 5": "8f7c129e",
+  "town euro": "9903f499",
+  "land in the town": "2d5e6897",
+  "mills": "84102760",
+  "roads": "04bb0297"
  }
 }

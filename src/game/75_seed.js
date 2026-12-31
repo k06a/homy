@@ -64,7 +64,8 @@
 // lot slides along its street to the room there is (33_meet.js MEET_ROOM_GW), a city builds a second row of houses behind the first (34_weave.js
 // WV_DEEP_GW), a small shop under flats keeps its toilet and its closet (47_vplan.js VP_LOW_GW),
 // no board of a shop hangs over a railway (47_venue.js SIGN_RAIL_GW)
-const GENV = { gh: 14, gl: 13, gw: 152 };
+// gw 153: roads are marked where they meet (35_marks.js RD_MARK_GW): the greater road keeps its lines, the lesser one gives way at a line
+const GENV = { gh: 14, gl: 13, gw: 153 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 12, gl: 12, gw: 122 };
 const Seed = {
