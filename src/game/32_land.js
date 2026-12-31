@@ -23,7 +23,7 @@ const _fq = new Float32Array(18 * 18), _rd = new Uint8Array(18 * 18), _rl = new 
 const FALL_BED_GW = 140;   // worlds where a cave under the channel of a waterfall leaves its bed (the water of the channel hung over the cave)
 const _kp = new Int16Array(256), _cl = new Int16Array(256), _sf = new Uint8Array(256);   // _sf: ground of a place that takes the cover of its land (33_meet.js)
 const _dk = new Array(18 * 18).fill(null), _rg = new Uint8Array(18 * 18), _rm = new Float32Array(18 * 18);
-const _rr = new Array(18 * 18).fill(null), _rrl = new Float32Array(18 * 18);
+const _rr = new Array(18 * 18).fill(null), _rq = new Array(18 * 18).fill(null), _rrl = new Float32Array(18 * 18);
 const _rtn = new Float32Array(18 * 18), _rtl = new Float32Array(18 * 18), _rtt = new Float32Array(18 * 18), _rtr = new Array(18 * 18).fill(null);
 const _lq = new QuadBuf(), _lt = new QuadBuf();
 let _tc = null, _ti = null, _tb = null, _tw = null, _tx = null;
@@ -1169,11 +1169,11 @@ class Land {
     const cut = u.uLod != null, r1 = this.lodR(1), own = this._own || (this._own = new Map()); let cu = 1e9;
     if (!pass) own.clear();
     const fine = (tx, tz) => { const k = ckey(tx, tz); let v = own.get(k); if (v === undefined) own.set(k, v = this.fineWhole(tx, tz)); return v; };
-    if (cut) gl.uniform2f(u.uLodO, px, pz);
     const ly = this.layer | 0;
     const OE = this._ownE || (this._ownE = { has: (k, tx, tz) => { const l = this.lods[k].get(ckey(tx, tz)); return l ? l.f ? 2 : 1 : 0; }, R: k => this.lodR(k), tun: (k, tx, tz) => this.tunYield(k, tx, tz), no: () => false, o: [0, 0, 0, 0] });
     OE.fine = coarse ? OE.no : fine; OE.px = px; OE.pz = pz; OE.top = this.lodTop(); OE.far = ly === 2; OE.farM = this.farM || 0; OE.ex = !coarse && this.inf;
     const wg = typeof Wgpu !== 'undefined' && Wgpu.rec;
+    if (cut && !wg) gl.uniform2f(u.uLodO, px, pz);   // (the second renderer measures from the eye of the scene)
     const oc = this._oc = cut && OE.ex && (wg ? !!this.ownB : u.uOwn != null && this.ownBind());
     Perf.tag = 1;
     const oz = ly === 1 ? FarLayer.f : 1, of = oc ? cam.ortho || cam.all ? -9 : 1 - oz : 0;

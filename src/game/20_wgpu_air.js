@@ -132,7 +132,7 @@ const WgpuAir = {
       let r = pass(this.air[0]); r.setPipeline(P.a); r.setBindGroup(1, B.a);
       for (let i = 0; i < nv; i++) {
         const v = Shadow.views[i], c = Wgpu.cmds.find(c => c.k === 'scene' && c.idx === v.sc); if (!c) continue; const x = v.rect[0] >> 1, y = this.h - v.rect[1] - v.rect[3] >> 1;
-        r.setScissorRect(x, y, Math.min(this.bw, v.rect[0] + v.rect[2] + 1 >> 1) - x, Math.min(this.bh, this.h - v.rect[1] + 1 >> 1) - y); r.setBindGroup(0, Wgpu.sceneBG(c), [c.idx * 1024]); r.draw(3, 1, 0, i);
+        r.setScissorRect(x, y, Math.min(this.bw, v.rect[0] + v.rect[2] + 1 >> 1) - x, Math.min(this.bh, this.h - v.rect[1] + 1 >> 1) - y); r.setBindGroup(0, Wgpu.sceneBG(c), [c.idx * WGPU_SC * 4]); r.draw(3, 1, 0, i);
       }
       r.end(); r = pass(this.air[1]); r.setPipeline(P.m); r.setBindGroup(0, B.m); r.draw(3); r.end();
     }

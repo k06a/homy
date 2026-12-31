@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { notesOf, notesText, notesMerge, jsonMerge, ratchetMerge, gMerge, exposeMerge, combine, setW, waitRun, Stale, logFailed } from './queue.mjs';
+import { notesOf, notesText, notesMerge, jsonMerge, ratchetMerge, gMerge, exposeMerge, combine, setW, waitRun, Stale, logFailed, readLog, fetchLog } from './queue.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let ok = 0; const pass = t => console.log('ok ' + ++ok + ' ' + t);
 
@@ -168,5 +168,15 @@ const main99 = (names, body = '') => `// head\nconst a = 1;\n${body}window.G = {
   assert.deepEqual(logFailed(xml), { real: false, tests: [] }, 'the answer for a log that is not stored yet is no log');
   assert.equal(logFailed('').real, false, 'nor is an empty answer');
   pass('logs: a log that cannot be read is told from a share that names no test');
+  // a log that one way refuses comes by the other; when none gives it, the error says what each of them answered
+  let naps = 0; const nap = async () => { naps++; }, bad = () => { throw new Error('HTTP 403'); };
+  assert.deepEqual((await readLog([['gh', bad], ['fetch', async () => log]], nap)).tests, ['law:b', 'netlaw:relay'], 'the second way was not tried'); assert.equal(naps, 0, 'it waited though the second way had the log');
+  let n = 0; assert.deepEqual((await readLog([['gh', () => ++n < 3 ? xml : log]], nap)).tests, ['law:b', 'netlaw:relay'], 'a log that comes late'); assert.equal(naps, 2);
+  const none = await readLog([['gh', bad], ['fetch', () => xml], ['third', () => null]], nap, 2); assert.equal(none.real, false); assert.ok(/gh: HTTP 403/.test(none.why) && /fetch: no log but/.test(none.why) && /third: an empty answer/.test(none.why), none.why);
+  // the file is asked for without our token
+  const asked = [], reply = (status, body, location) => ({ status, headers: { get: () => location || null }, text: async () => body });
+  assert.equal(await fetchLog('api', 'T', async (u, o) => { asked.push([u, o && o.headers && o.headers.authorization]); return u === 'api' ? reply(302, '', 'store') : reply(200, log); }), log); assert.deepEqual(asked, [['api', 'Bearer T'], ['store', undefined]]);
+  await assert.rejects(fetchLog('api', '', async () => reply(410, 'gone')), /HTTP 410: gone/);
+  pass('logs: two ways to a log, and what went wrong is told');
 }
 console.log('queue: ok');

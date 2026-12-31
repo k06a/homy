@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  789: {
+  791: {
     ru: [
       "🌅 Свет стал виден в воздухе: лучи солнца пробиваются сквозь кроны, а утром в лесу стоит светлая дымка",
       "🚗 Ночью у фар появились конусы света, а у неона, фонарей и ламп настоящий ореол",
@@ -13,6 +13,28 @@ export const NOTES = {
       "🌅 Light can be seen in the air: the sun breaks through the crowns in rays, and a bright haze stands in the woods in the morning",
       "🚗 At night head lights throw cones of light, and neon signs, lanterns and lamps have a real halo",
       "🎨 Every hour, weather and land has a tone of its own: sunrise is warmer, night is colder, an overcast day is softer",
+    ],
+  },
+  790: {
+    ru: [
+      "🌾 Гладкая трава разной высоты растёт и в режиме ⚡ WebGPU: тот же луг, те же хлеба и цветы, тот же ветер, что в обычном режиме",
+      "🌬️ Кусты, папоротники и кочки гнутся на ветру целиком, от корня к верхушке: ни листья, ни цветы больше не разъезжаются кубиками по земле",
+    ],
+    en: [
+      "🌾 Smooth grass of many heights grows in the ⚡ WebGPU mode too: the same meadow, corn, flowers and wind as in the usual mode",
+      "🌬️ Bushes, ferns and tussocks bend in the wind as one, from the foot to the top: neither leaves nor flowers slide over the ground in cubes any more",
+    ],
+  },
+  789: {
+    ru: [
+      "🛣️ Дороги размечены там, где они встречаются: видно, кто кому уступает. У второстепенной дороги есть линия и треугольник «уступи», у шоссе раскрыта разделительная полоса, у кольца обведён островок, перед рельсами стоп-линия (в новых мирах)",
+      "🏘️ В городах улица, которая вливается в другую, заканчивается линией «уступи», а перед ней осевая сплошная (в новых мирах)",
+      "🚜 Грунтовка больше не выгрызает край асфальта, а шоссе у въезда в город плавно сужается до улицы (в новых мирах)",
+    ],
+    en: [
+      "🛣️ Roads are marked where they meet, so you see who gives way: the lesser road has a line and a triangle, a highway opens its median, a roundabout has a line round its island, and there is a stop line before the rails (in new worlds)",
+      "🏘️ In towns a street that joins another one ends in a give-way line, with a solid centre line before it (in new worlds)",
+      "🚜 A dirt track no longer bites into the edge of the asphalt, and a highway narrows to a street where it enters a town (in new worlds)",
     ],
   },
   788: {

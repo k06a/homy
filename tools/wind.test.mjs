@@ -22,7 +22,7 @@ const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/game
 const read = f => fs.readFileSync(dir + f, 'utf8');
 const pre = `const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TAU = Math.PI * 2;
 function hash2(x, z, s) { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(s | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
-const Walk = { w: { inf: true }, p: { x: 0, y: 70, z: 0 } }, Wx = { T: 0, clock() { return this.T; } };
+const LEAF_LV = 5, Walk = { w: { inf: true }, p: { x: 0, y: 70, z: 0 } }, Wx = { T: 0, clock() { return this.T; } };
 `;
 const make = () => new Function(pre + read('19_gust.js') + read('22_wind.js') + '; return { Wind, GUST, WAVE, WAVE_IL, WIND_GLSL, Walk, Wx };')();
 assert.ok(read('31_terrain.js').includes('h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296;'), 'hash2 of the test is not the hash2 of the game');
@@ -107,7 +107,7 @@ if (on(6)) {
   }
   assert.ok(hit > n / 200, 'the test never met a front: ' + hit + ' of ' + n);
   const gl = B.WIND_GLSL; for (const v of [GUST.bow.toFixed(3), GUST.tail.toFixed(1), GUST.rise.toFixed(1)]) assert.ok(gl.includes(v), 'the shader text lacks ' + v);
-  const vs = read('20_gl.js'); assert.ok(vs.includes('${WIND_GLSL}') && (vs.match(/gustAt\(/g) || []).length === 3, 'stems, crowns and the far fields do not all read the fronts');
+  const vs = read('20_gl.js'); assert.ok(vs.includes('${WIND_GLSL}${SWAY_GLSL}') && vs.includes('leafSway(w.xyz') && (vs.match(/gustAt\(/g) || []).length === 2, 'stems, crowns and the far fields do not all read the fronts');
   assert.ok(vs.includes('gl.uniform4fv(u.uGust, Wind.gs); gl.uniform4fv(u.uGustF, Wind.gf); gl.uniform4fv(u.uWave, Wind.wv);'), 'the fronts and the waves are not given to the shader');
 }
 function hash2f(a, b) { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
@@ -147,6 +147,6 @@ if (on(8)) {
       for (let i = 0; i < 12; i++) assert.ok(W.wv[i] >= 0 && W.wv[i] <= 1048576 && (i & 1 ? W.wv[i] <= 1 : Number.isInteger(W.wv[i])), 'the origin of a layer is no whole cell and a part of one'); }
   }
   const gl = B.WIND_GLSL, vs = read('20_gl.js'); for (const v of [...B.WAVE_IL, V.n0.toFixed(2), V.n1.toFixed(2), V.hi.toFixed(2)]) assert.ok(gl.includes(v), 'the shader text lacks ' + v);
-  assert.strictEqual((vs.match(/waveAt\(/g) || []).length, 4, 'stems, crowns, lawns and far fields do not all read the waves'); assert.ok(!/uWindP/.test(vs), 'a shader still has waves of its own');
+  assert.strictEqual((vs.match(/waveAt\(/g) || []).length, 3, 'stems, crowns, lawns and far fields do not all read the waves'); assert.ok(!/uWindP/.test(vs), 'a shader still has waves of its own');
 }
 console.log('wind: ok');

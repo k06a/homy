@@ -105,7 +105,7 @@ let bad = 0; const fail = m => { bad++; if (bad <= 30) console.log('✗ ' + m); 
 // ---- 4b. the camera in the hands of the viewer, and on the head ----
 {
   const { Walk, VR, Sfx } = G, w0 = Walk.w, r0 = Walk.ride, p0 = Walk.p, c0 = Town.cars, seek = Cine.seek, car = { x: 100, y: 10, z: 50, yaw: .6, v: 30, ht: 8 }, cam = { eye: [0, 0, 0], f: [0, 0, 1], fov: 1 };
-  Walk.w = { raycast: () => null }; Walk.ride = { car }; Walk.p = { x: 100, y: 10, z: 50, yaw: 2.1, pitch: -.2 }; Town.cars = []; Cine.seek = function* () { return null; };
+  Walk.w = { raycast: () => null, eyeRay: () => null }; Walk.ride = { car }; Walk.p = { x: 100, y: 10, z: 50, yaw: 2.1, pitch: -.2 }; Town.cars = []; Cine.seek = function* () { return null; };
   const go = t => { for (let i = 0; i < t * 60; i++) { car.x += Math.sin(car.yaw) * .5; car.z += Math.cos(car.yaw) * .5; Cine.frame(cam, 1 / 60); } }, side = () => (cam.eye[0] - car.x) * -Math.cos(car.yaw) + (cam.eye[2] - car.z) * Math.sin(car.yaw), dist = () => Math.hypot(cam.eye[0] - car.x, cam.eye[1] - car.y, cam.eye[2] - car.z);
   Cine.start(); if (Cine.turn(1, 0)) fail('the camera is taken before there is one'); go(3); const s0 = side(), e0 = [...cam.eye], x0 = car.x, z0 = car.z;
   Cine.turn(0, 0); Cine.frame(cam, 1 / 60); if (Cine.shot.id !== 'own') fail('the viewer cannot take the camera'); if (Math.hypot(cam.eye[0] - e0[0] - car.x + x0, cam.eye[1] - e0[1], cam.eye[2] - e0[2] - car.z + z0) > 1.5) fail('the view jumps when the viewer takes the camera');

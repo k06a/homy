@@ -1076,8 +1076,8 @@ sign on the big map).
   vertex's height over its root (wind byte 16 + level, up to `PLANT_LV` = 12; the padded chunk copy reaches `PADB` = 12 cells below
   the chunk so a stem across a chunk's floor knows its root) and the corner of its cell, so every vertex of a stem gets the same
   rotation: cells stay cubes, stay stacked, keep the stem's length, and the foot pivots on its edge towards the walker without
-  lifting off. (This is the picture of the plants that still are cubes: those that hang from something, the lot in the start screen,
-  WebGPU. A rooted plant is a blade, next section, and leans as one arc.) Never displace plant vertices one by one (that shears the voxels). Test: `tools/trample.test.mjs` PART=bend (the
+  lifting off. (This is the picture of the plants that still are cubes: those that hang from something and the lot in the start screen.
+  A rooted plant is a blade, next section, and leans as one arc.) Never displace plant vertices one by one (that shears the voxels). Test: `tools/trample.test.mjs` PART=bend (the
   real shader through transform feedback: distances kept, the foot's edge fixed, near-chunk records bend like vertices) and
   PART=pad (a reed across the chunk floor; Rust and JS meshers give the same bytes).
 
@@ -1118,6 +1118,11 @@ sign on the big map).
 - **One light, one wind.** A blade is shaded by the main fragment shader with the material fixed (`#define BLADE`), so lamps, weather,
   shadows and the glow at night are those of the blocks round it; it leans by `waveAt`, `gustAt` and `uPart` as everything else does. The
   sods under the blades take the light of the blades, sides too: a step of one block in a meadow is no bright line.
+- **Both renderers grow the same blades.** What a mesh leaves out is decided once, when a column is meshed, and either renderer may draw the
+  next frame (WebGPU leaves a frame of the big map, of VR on two halves or of a saved picture to WebGL2, and falls away when a device has no
+  adapter). So whether a plant is a cube or a blade never depends on the renderer (`Blade.live`), and everything a mesh may hold has a door in both:
+  `VS_BLADE` and `WGSL_BLADE` (23_blade_wgsl.js) take the same records, the same table of kinds, the same lens (`Blade.lens`) and the same wind
+  (`WIND_GLSL`, `WIND_WGSL`). A change of one is made in the other; `tools/wgpu.test.mjs` compares the two pictures of a meadow.
 - **Fewer and wider with the distance, never gone in a frame.** The number of blades of a cell falls continuously with the distance and
   the quality (`BLADE.full`, `pow`, `dens`), what is left out is made up for by the width of what stays, and no blade is thinner than a pixel.
   No vertex is stored: 8 bytes a plant or a cell of turf, about 200 of them a column.
@@ -1665,6 +1670,37 @@ The test drives the train: `tools/railfit.test.mjs` takes the silhouette of the 
 asks the made land for one block inside it. A new kind of vehicle on rails joins its list, and with it the numbers are checked again.
 - *What a house hangs over the street keeps clear of the track too* (`SIGN_RAIL_GW`, gw 152): a lot stands off a railway along its street, but the
   board of its shop reaches 9 cells out of the wall, into the way of the coaches. Where the bed with the swing of a coach is in reach there is no board.
+
+### Roads are marked where they meet
+
+**Rule** (`RD_MARK_GW`, gw 154). A road paints its own lines along itself; where two meet, one law says whose lines stand, and it asks no
+junction what kind it is (`Mark`, `src/game/35_marks.js`: a crossing, a T, a ring, a ramp, a track, a level crossing, a bridge deck). It
+looks at the roads that lie over a cell on one level and at which of them is the greater one: the lane round an island, then the ring of a
+city, then the class, then the key, the order that also decides whose height a junction has.
+
+1. The greater road keeps its carriageway and its lines, the lesser one's stop at it. Dirt never eats asphalt.
+2. Its edge line is dashed across the mouth of the other road, and is a double row, the give-way line, on the half that comes in. A road
+   that is driven one way (a ramp) gives way over its whole width or not at all. Where lanes merge the line is dashed and nobody gives way at it.
+3. Before a give-way line the centre and lane lines are solid and a triangle stands on every lane; before rails there is a stop line.
+4. A median is open to the road that crosses it; an island has a line round it.
+5. A road that ends at a settlement closes in to the width of a street, and the round end behind it has no lines.
+
+In a town the junctions are found on the mask of the plan (`Joints`): the cells two streets share, and junctions with no room for a car
+between them are one. The way through belongs to the two arms of one street, else to those that go straight on, else to the greater class; the other arms give
+way at a line, behind the zebra if there is one. Two arms alone are a bend.
+
+**Why.** The nearest road painted its cell alone. Two centre lines ran into each other in the middle of a crossing, a track cut a notch into the
+road it came to, an edge line broke off at a ramp, a highway ended at a street in a half disc of paint, and nothing said who gives way.
+
+A road is its key: the law compares keys, never objects, and asks the land for the roads of a junction, because a thread holds some cells of
+the net as another one packed them (`Roads.pack`), where one road is two objects and a neighbour may be no more than its key.
+
+**Applies to** every way that is painted. A new kind of junction needs no line of code here, a new kind of road needs its rank.
+
+**Sources.** MUTCD 3B.06 and 3B.08 (edge lines at junctions, dotted extensions), 3B.16 (yield lines); GOST R 52289 (1.1, 1.12, 1.13, 1.20).
+
+**Tests.** `tools/marks.test.mjs` measures it on the blocks of made worlds and on plans drawn by hand, never by asking the law itself.
+What the drivers do is their own order (`Town.giveWay`): they do not read the paint.
 
 ### A road turns no tighter than a bus
 
@@ -3013,6 +3049,15 @@ rate, after any pause and after a reload, because nothing in it is summed over t
   the heading of the moment: such a pattern swings about the origin of the world as the heading wanders, and far from the origin it flashes.
   A stem tilts as a rigid piece about its foot by the wave at its foot; crowns, lawns and the far fields read the same function at their own
   place, so a wave that crosses a field goes on over the grass beside it and into the trees.
+- **What grows bends by its height over what holds it, and one plant moves as one.** A stem (plant cells down to a root) tilts about its foot.
+  Everything else that is soft, a leaf, a twig of a bush, a berry, a frond or a flower that hangs, a strand, moves by `leafSway` (19_gust.js): a
+  function of the place and of the height over the first hard cell below it, counted through leaves and air alike (`softLv`, the wind byte 2..7),
+  growing with the square of that height up to `LEAF_LV` cells, where a crown is free. So the foot stays on its ground and cells that touch go
+  the same way. What has no root never gets the law of a stem: a flower on a bush was taken for the head of a stem twelve cells tall and flew
+  ten cells over the lawn in a gust, and a leaf with air under it was a crown even a hand over the ground. A flower drawn as blades on a leaf
+  is told the height of that leaf and goes with it. JS and Rust meshers, cells and blades, WebGL2 and WebGPU share the law
+  (`tools/sway.test.mjs`: every bush, fern and tussock of the flora in the real shader). Built on: Sousa, *Vegetation Procedural
+  Animation and Shading in Crysis* (GPU Gems 3, ch. 16).
 - **The shader is not a second wind.** The text the shader takes (`WIND_GLSL`) is made from the numbers of `GUST` and `WAVE`, and the test holds
   `Wind.slots` to `Wind.gust` and `Wind.waves` to `Wind.wave`.
 

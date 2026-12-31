@@ -24,6 +24,8 @@ impl Tables {
 }
 
 const PLANT_LV: i32 = 12;   // the tallest low plant (10_vox.js PLANT_LV = PADB): its vertices carry 16 + level, 16..28
+const LEAF_LV: i32 = 5;     // the height over its support at which a leaf is free (10_vox.js LEAF_LV): the wind byte 2..7
+const SOFT_CARRY: i32 = 16; // the bit of a level: a plant cell without a root under it, it moves as the leaves do
 const AO_LIGHT: [u8; 4] = [150, 190, 225, 255];
 const DIMS: [i32; 3] = [SX as i32, SY as i32, SZ as i32];
 const LO: [i32; 3] = [1, 12, 1];
@@ -40,7 +42,7 @@ unsafe fn emit(out: *mut u8, k: usize, t: &Tables, p: [i32; 3], dir: i32, w: i32
     let mut ord: [i32; 4] = if side != 0 { [0, 3, 2, 1] } else { [0, 1, 2, 3] };
     if a00 + a11 < a10 + a01 { ord = [ord[1], ord[2], ord[3], ord[0]]; }
     let (r, g, b, m) = (*t.r.get_unchecked(id), *t.g.get_unchecked(id), *t.b.get_unchecked(id), *t.mat.get_unchecked(id));
-    let sf = *t.soft.get_unchecked(id); let sw = if sf != 0 { sf } else { *t.wave.get_unchecked(id) };
+    let sf = *t.soft.get_unchecked(id); let sw = if sf != 0 { sf } else { *t.wave.get_unchecked(id) }; let (st, b0, cap) = soft_byte(sw, aoi);
     for i in 0..4 {
         let cn = ord[i]; let mut c = p;
         if side == 0 { c[ax] += 1; }
@@ -52,8 +54,8 @@ unsafe fn emit(out: *mut u8, k: usize, t: &Tables, p: [i32; 3], dir: i32, w: i32
         *o.add(8) = r; *o.add(9) = g; *o.add(10) = b;
         *o.add(11) = AO_LIGHT[(match cn { 0 => a00, 1 => a10, 2 => a11, _ => a01 }) as usize];
         *o.add(12) = dir as u8; *o.add(13) = m; *o.add(14) = 255;
-        *o.add(15) = if sw == 2 || sw == 16 { let cap = if sw == 16 { PLANT_LV } else { 3 }; let e = (if lv0 < 0 { cap } else { lv0 }) + c[1] - p[1]; (sw as i32 + if e > cap { cap } else { e }) as u8 } else { sw };
-        if sw == 16 { o16.add(3).write_unaligned(-1 - cn as i16); }   // a plant: which corner of its cell (as quadsToVerts)
+        *o.add(15) = if sw == 2 || sw == 16 { let e = (if lv0 < 0 { cap } else { lv0 }) + c[1] - p[1]; (b0 + if e > cap { cap } else { e }) as u8 } else { sw };
+        if sw == 16 && st { o16.add(3).write_unaligned(-1 - cn as i16); }   // a plant: which corner of its cell (as quadsToVerts)
     }
 }
 
@@ -69,17 +71,17 @@ pub unsafe fn emit_q(out: *mut u8, k: usize, t: &Tables, p: [i32; 3], dir: i32, 
     let sf = *t.soft.get_unchecked(id);
     let sw = if sf != 0 { sf } else { *t.wave.get_unchecked(id) };
     let (wb, grow) = if sw == 2 || sw == 16 {
-        let cap = if sw == 16 { PLANT_LV } else { 3 };
+        let (_, b0, cap) = soft_byte(sw, aoi);
         let base = if lv0 < 0 { cap } else { lv0 };
         if ax == 1 {
             let dy = if (dir & 1) == 0 { 1 } else { 0 };
             let e = base + dy;
-            ((sw as i32 + if e > cap { cap } else { e }) as u8, 0i32)
+            ((b0 + if e > cap { cap } else { e }) as u8, 0i32)
         } else {
             let dy_hi = if ((ax + 1) % 3) == 1 { w } else { h };
             let e0 = if base > cap { cap } else { base };
             let e1 = if base + dy_hi > cap { cap } else { base + dy_hi };
-            ((sw as i32 + e0) as u8, (e1 != e0) as i32)
+            ((b0 + e0) as u8, (e1 != e0) as i32)
         }
     } else {
         (sw, 0i32)
@@ -98,6 +100,30 @@ pub unsafe fn emit_q(out: *mut u8, k: usize, t: &Tables, p: [i32; 3], dir: i32, 
     *q.add(14) = m;
     *q.add(15) = wb;
 }
+
+/// The level of the soft cell idx, yy rows over the floor of the copy (softLv of 10_vox.js, line for line)
+#[inline(always)]
+unsafe fn soft_lv(d: *const u16, idx: i32, yy: i32, tr: *const u8, soft: *const u8) -> i32 {
+    let at = |k: i32| -> usize { *d.offset((idx - k * S_Y) as isize) as usize };
+    let plant = *soft.add(at(0)) == 16;
+    if plant {
+        let mut k = 1;
+        loop {
+            if k > PLANT_LV || yy - k < 0 { return PLANT_LV; }
+            let b = at(k);
+            if *soft.add(b) == 16 { k += 1; continue; }
+            if b != 0 && *soft.add(b) == 0 && *tr.add(b) != 2 { return k - 1; }
+            break;
+        }
+    }
+    let c = if plant { SOFT_CARRY } else { 0 };
+    let mut k = 1;
+    while k <= LEAF_LV && yy - k >= 0 { let b = at(k); if b != 0 && *soft.add(b) == 0 { return c | (k - 1); } k += 1; }
+    c | LEAF_LV
+}
+/// The wind byte of a soft face: where it starts and the most it reaches (a stem 16.., all else that is soft 2..)
+#[inline(always)]
+fn soft_byte(sw: u8, aoi: i32) -> (bool, i32, i32) { let st = sw == 16 && (aoi >> 9) & SOFT_CARRY == 0; if st { (true, 16, PLANT_LV) } else { (false, 2, LEAF_LV) } }
 
 #[inline(always)]
 fn mesh_chunk_inner<const Q: bool>(data: &[u16; PAD_LEN], t: &Tables, ax: i32, ay: i32, az: i32, out_o: *mut u8, out_t: *mut u8) -> (usize, usize) {
@@ -145,15 +171,7 @@ fn mesh_chunk_inner<const Q: bool>(data: &[u16; PAD_LEN], t: &Tables, ax: i32, a
                                     let mut lv = 0i32;
                                     if *soft.add(id) != 0 {
                                         let yy = if a == 1 { l } else if u == 1 { cu } else { cv };
-                                        let cap = if *soft.add(id) == 16 { PLANT_LV } else { 3 };
-                                        lv = cap;
-                                        let mut k = 1;
-                                        while k <= cap && yy - k >= 0 {
-                                            let bb = at(idx - k * S_Y);
-                                            if bb == 0 || *tr.add(bb) == 2 { break; }
-                                            if *soft.add(bb) == 0 { lv = k - 1; break; }
-                                            k += 1;
-                                        }
+                                        lv = soft_lv(d, idx, yy, tr, soft);
                                     }
                                     m = id as i32 | ao4 << 16 | 1 << 24 | lv << 25; any = true;
                                 }
@@ -180,7 +198,7 @@ fn mesh_chunk_inner<const Q: bool>(data: &[u16; PAD_LEN], t: &Tables, ax: i32, a
                             let mut p = [0i32; 3];
                             p[a] = l; p[u] = LO[u] + i; p[v] = LO[v] + j;
                             p[0] += ax; p[1] += ay; p[2] += az;
-                            let id = (m & 0xffff) as usize; let aoi = (m >> 16) & 0x1fff;
+                            let id = (m & 0xffff) as usize; let aoi = (m >> 16) & 0x3fff;
                             if *tr.add(id) != 0 {
                                 if Q { emit_q(out_t, nt, t, p, dir, w, h, id, aoi); } else { emit(out_t, nt, t, p, dir, w, h, id, aoi); }
                                 nt += 1;
@@ -260,7 +278,7 @@ mod qmesh_tests {
             for dir in 0..6 {
                 for w in [1, 3, 16] {
                     for h in [1, 4, 16] {
-                        for &lv in &[-1i32, 0, 1, 2, 3, 11, 12] {
+                        for &lv in &[-1i32, 0, 1, 2, 3, 5, 11, 12, 16, 18, 21] {
                             for ao4 in (0..=255).step_by(5) {
                                 let aoi = if lv < 0 { ao4 } else { ao4 | 256 | (lv << 9) };
                                 unsafe {
