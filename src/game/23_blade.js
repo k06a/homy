@@ -209,7 +209,7 @@ const Blade = {
   c565(L, id, k = 1) { const f = (v, m) => Math.min(m, Math.round(v * k * m / 255)); return f(L.pr[id], 31) << 11 | f(L.pg[id], 63) << 5 | f(L.pb[id], 31); },
   // ---- the records of a column of the land, kept with it until a chunk of it is meshed again (Land.meshChunk): { p: plants, t: turf }, pairs of words ----
   scan(L, col) {
-    if (col.tf) return col.tf; const T = this.tabs(L), st = this._st, top = this._top, bot = this._bot, ch = col.ch || col.z, pl = L.plant, dot = L.B.dot, p = [], t = [], x0 = col.cx * 16, z0 = col.cz * 16, bx = (col.cx & 1) * 16, bz = (col.cz & 1) * 16;
+    if (col.tf) return col.tf; const T = this.tabs(L), st = this._st, top = this._top, bot = this._bot, ch = Vox._ch(col), pl = L.plant, dot = L.B.dot, p = [], t = [], x0 = col.cx * 16, z0 = col.cz * 16, bx = (col.cx & 1) * 16, bz = (col.cz & 1) * 16;
     st.fill(0);   // the cell above: 0 air, -1 anything solid, -2 water, n a stack of n plant cells
     const layer = (y, at) => {
       for (let i = 0; i < 256; i++) {
@@ -231,8 +231,8 @@ const Blade = {
       }
     };
     for (let cy = LNCY - 1; cy >= 0; cy--) {
-      let a = ch[cy]; if (a === 0) { st.fill(0); continue; }
-      if (typeof a === 'number') { if (a > 0) { this._u = a; layer(cy * 16 + 15, null); if (pl[a]) for (let y = 14; y >= 0; y--) layer(cy * 16 + y, null); continue; } a = Cold.into(-a, this._brk); }
+      let a = Vox.brick(ch, cy); if (a === 0) { st.fill(0); continue; }
+      if (typeof a === 'number') { if (a > 0) { this._u = a; layer(cy * 16 + 15, null); if (pl[a]) for (let y = 14; y >= 0; y--) layer(cy * 16 + y, null); continue; } a = Vox.cells(a, this._brk); }
       for (let y = 15; y >= 0; y--) layer(cy * 16 + y, a);
     }
     return col.tf = { p: Uint32Array.from(p), t: Uint32Array.from(t) };

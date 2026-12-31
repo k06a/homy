@@ -11,9 +11,9 @@ import { game } from './gen/load.mjs';
 import { land } from './gen/lib.mjs';
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('✗ ' + m); } };
 const on = n => !process.env.PART || process.env.PART.split(',').includes(String(n));
-const W = await game(), { MAT, PADB, PADN, LNCY, Cold } = W;
+const W = await game(), { MAT, PADB, PADN, LNCY, Vox } = W;
 const src = fs.readFileSync(new URL('../src/game/23_blade.js', import.meta.url), 'utf8');
-const Grass = { L: null, tint: new Map() }, env = { MAT, PADB, LNCY, Cold, vnoise: W.vnoise, clamp: W.clamp, ckey: W.ckey, WAVE: W.WAVE, WIND_GLSL: '', FS_MAIN: '#version 300 es', Grass };
+const Grass = { L: null, tint: new Map() }, env = { MAT, PADB, LNCY, Vox, vnoise: W.vnoise, clamp: W.clamp, ckey: W.ckey, WAVE: W.WAVE, WIND_GLSL: '', FS_MAIN: '#version 300 es', Grass };
 const { Blade, BLADE, BLADE_K, BLADE_ID, VS_BLADE } = new Function(...Object.keys(env), src + '\nreturn { Blade, BLADE, BLADE_K, BLADE_ID, VS_BLADE };')(...Object.values(env));
 const KN = Object.keys(BLADE_K), rec = (a, i) => ({ x: a[i] & 15, z: a[i] >>> 5 & 15, y: a[i] >>> 10 & 511, k: KN[a[i] >>> 19 & 15], h: (a[i] >>> 23) / BLADE.q });
 // the padded copy of a chunk, made the way Land.meshChunk makes it, all of it from the cells
