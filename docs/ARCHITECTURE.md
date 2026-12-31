@@ -1624,6 +1624,9 @@ way at a line, behind the zebra if there is one. Two arms alone are a bend.
 **Why.** The nearest road painted its cell alone. Two centre lines ran into each other in the middle of a crossing, a track cut a notch into the
 road it came to, an edge line broke off at a ramp, a highway ended at a street in a half disc of paint, and nothing said who gives way.
 
+A road is its key: the law compares keys, never objects, and asks the land for the roads of a junction, because a thread holds some cells of
+the net as another one packed them (`Roads.pack`), where one road is two objects and a neighbour may be no more than its key.
+
 **Applies to** every way that is painted. A new kind of junction needs no line of code here, a new kind of road needs its rank.
 
 **Sources.** MUTCD 3B.06 and 3B.08 (edge lines at junctions, dotted extensions), 3B.16 (yield lines); GOST R 52289 (1.1, 1.12, 1.13, 1.20).

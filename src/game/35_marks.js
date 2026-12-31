@@ -43,10 +43,10 @@ const Mark = {
     const bk = Roads.near(T, x, z); let n = 0; if (!bk) return 0;
     for (let q = 0; q < bk.length; q += 2) {
       const r = bk[q], i = bk[q + 1]; if (r.cls === 5 || !r.hy) continue;
-      if (r.rnd) { if (!out.slice(0, n).some(o => o.r === r) && this.ring(r, x, z, far, out[n] || (out[n] = {}))) n++; continue; }
+      if (r.rnd) { if (!out.slice(0, n).some(o => o.r.key === r.key) && this.ring(r, x, z, far, out[n] || (out[n] = {}))) n++; continue; }
       const ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
       const ex = x - ax - dx * t, ez = z - az - dz * t, d = Math.sqrt(ex * ex + ez * ez); let o = null;
-      for (let k = 0; k < n; k++) if (out[k].r === r) { o = out[k]; break; }
+      for (let k = 0; k < n; k++) if (out[k].r.key === r.key) { o = out[k]; break; }
       if (o && o.d <= d) continue;
       if (!o) { if (d > this.wide(r, i) + far) continue; o = out[n] || (out[n] = {}); n++; }
       o.r = r; o.i = i; o.t = t; o.d = d; o.l = dx * ez - dz * ex < 0 ? -d : d; o.w = this.wide(r, i);
@@ -67,7 +67,7 @@ const Mark = {
   cov(T, r, i) {
     const M = r._mk || (r._mk = new Map()); let c = M.get(i); if (c !== undefined) return c;
     c = null; const n = this.round(T, r.px[i], r.pz[i], r.hy[i], !r.closed && (i === 0 || i === r.n - 1) ? this.wide(r, Math.min(i, r.n - 2)) + 1.5 : 0, _mkC); let b = null;
-    for (let k = 0; k < n; k++) { const o = _mkC[k]; if (o.r !== r && (o.r.rail || this.over(o.r, r) && this.paved(o.r)) && (!b || this.over(o.r, b.r))) b = o; }
+    for (let k = 0; k < n; k++) { const o = _mkC[k]; if (o.r.key !== r.key && (o.r.rail || this.over(o.r, r) && this.paved(o.r)) && (!b || this.over(o.r, b.r))) b = o; }
     if (b) c = [b.r, b.w - b.d];
     M.set(i, c); return c;
   },
@@ -88,15 +88,16 @@ const Mark = {
     }
     return out;
   },
-  depth(T, o, x, z) { const n = this.round(T, x, z, null, RD_CLS[o.cls].sk, _mkC); for (let k = 0; k < n; k++) if (_mkC[k].r === o) return _mkC[k].w - _mkC[k].d; return -RD_CLS[o.cls].sk; },
+  depth(T, o, x, z) { const n = this.round(T, x, z, null, RD_CLS[o.cls].sk, _mkC); for (let k = 0; k < n; k++) if (_mkC[k].r.key === o.key) return _mkC[k].w - _mkC[k].d; return -RD_CLS[o.cls].sk; },
   // which way a ramp is driven: 1 along its points, −1 against them, 0 not known. A ramp beside a road lies on the right of the traffic there,
   // so the lane of the road next to it goes the way that has the ramp on its right, and the ramp goes with that lane
   dir(T, r) {
     if (r._md !== undefined) return r._md; let v = 0; const P = r.n - 1;
-    for (const [i, j] of [[0, Math.min(3, P)], [P, Math.max(0, P - 3)]]) for (const R of r.j ? [r.j.A, r.j.B] : []) {
-      const f = Xing.near(R, r.px[i], r.pz[i]), [x, z] = Xing.pt(R, f), [tx, tz] = Xing.tan(R, f), rx = r.px[i] - x, rz = r.pz[i] - z; if (Math.hypot(rx, rz) > RD_CLS[R.cls].w + RD_CLS[6].w + 8) continue;
-      const sd = tx * rz - tz * rx > 0 ? 1 : -1, a = Math.min(i, j), b = Math.max(i, j), dx = r.px[b] - r.px[a], dz = r.pz[b] - r.pz[a], c = (dx * tx + dz * tz) / (Math.hypot(dx, dz) || 1);
-      if (Math.abs(c) > MARK.merge) v += c * sd > 0 ? 1 : -1;
+    // (the roads of the junction are asked of the land at the ramp's ends: in a cell made by another thread r.j names them and no more, Roads.pack)
+    for (const [i, j] of [[0, Math.min(3, P)], [P, Math.max(0, P - 3)]]) for (let k = 0, n = this.round(T, r.px[i], r.pz[i], null, RD_CLS[6].w + 8, _mkC); k < n; k++) {
+      const o = _mkC[k], R = o.r; if (!r.j || R.key !== r.j.A.key && R.key !== r.j.B.key) continue;
+      const tx = R.px[o.i + 1] - R.px[o.i], tz = R.pz[o.i + 1] - R.pz[o.i], a = Math.min(i, j), b = Math.max(i, j), dx = r.px[b] - r.px[a], dz = r.pz[b] - r.pz[a], c = (dx * tx + dz * tz) / (Math.hypot(dx, dz) * Math.hypot(tx, tz) || 1);
+      if (Math.abs(c) > MARK.merge) v += c * o.l > 0 ? 1 : -1;
     }
     return r._md = Math.sign(v);
   },
@@ -108,8 +109,8 @@ const Mark = {
   // ---- the surface of a cell on road r (Roads.surf: 0 asphalt, 1 a line, 2 the median, 3 bare earth, 4 grass): s the point along it with its fraction, l off the axis, y its height ----
   at(T, x, z, r, s, l, y) {
     const t = s * RD_STEP, px = Roads.px(r, t); if (r.cls === 5) return Roads.surf(5, l, t, x, z, px);
-    const n = this.round(T, x, z, y, RD_CLS[7].sk, _mkO); let a = null, in1 = null, rail = null;
-    if (n === 1 && _mkO[0].r === r && this.paved(r) && this.plain(T, r, _mkO[0].i)) return Roads.surf(r.cls, l, t, x, z, px);
+    const n = this.round(T, x, z, y, RD_CLS[7].sk, _mkO), cell = T._rn.lc; let a = null, in1 = null, rail = null;
+    if (n === 1 && _mkO[0].r.key === r.key && this.paved(r) && this.plain(T, r, _mkO[0].i)) return Roads.surf(r.cls, l, t, x, z, px);
     for (let k = 0; k < n; k++) {
       const o = _mkO[k], q = o.r; if (q.rail) { if (!rail || o.d - o.w < rail.d - rail.w) rail = o; continue; }
       o.m = q.rnd ? o.c : Roads.px(q, (o.i + o.t) * RD_STEP); o.u = o.l / o.m; o.E = this.half(q, o, 0) / o.m; o.k = o.d <= o.w ? this.edge(o.u, o.E, o.f ? Math.abs(this.half(q, o, 1) / o.m - o.E) : 0) : -1;
@@ -119,7 +120,7 @@ const Mark = {
     }
     if (!a) return Roads.surf(r.cls, l, t, x, z, px);   // dirt alone
     // the island of a roundabout
-    const c = T._rn.lc; if (c && c.isl) for (const o of c.isl) { const dx = x - o.x, dz = z - o.z, d = Math.sqrt(dx * dx + dz * dz); if (d > o.ri + 3 || o.y && Math.abs(o.y - y) > MARK.level) continue; const u = (d - o.ri) * (d || 1) / Math.max(Math.abs(dx), Math.abs(dz), 1); if (u >= .5 && u < 1.5) return 1; }
+    if (cell && cell.isl) for (const o of cell.isl) { const dx = x - o.x, dz = z - o.z, d = Math.sqrt(dx * dx + dz * dz); if (d > o.ri + 3 || o.y && Math.abs(o.y - y) > MARK.level) continue; const u = (d - o.ri) * (d || 1) / Math.max(Math.abs(dx), Math.abs(dz), 1); if (u >= .5 && u < 1.5) return 1; }
     // the edge lines, of every road over the cell: the line of the lesser one ends at the greater's carriageway, the greater's is broken at its mouth
     let mouth = null;
     for (let k = 0; k < n; k++) {
@@ -159,7 +160,7 @@ const Mark = {
   },
   // which way along q the road o lies: +1 on, −1 back. By the junctions on its axis, the nearer of the two; a road that ends in o has one only
   side(q, o, w) {
-    const b = w[1] === o.r ? w[0] : 1e9, f = w[3] === o.r ? w[2] : 1e9; if (b === 1e9 && f === 1e9) return 0;
+    const is = v => v && v.key === o.r.key, b = is(w[1]) ? w[0] : 1e9, f = is(w[3]) ? w[2] : 1e9; if (b === 1e9 && f === 1e9) return 0;
     const r = q.r, P = r.n - 1, s = q.i + q.t; if (!r.closed && (s < .5 || s > P - .5)) return s < .5 ? -1 : 1;   // the end of the road
     if (b === 1e9 || f === 1e9 || Math.abs(b - f) > 1e-6) return b < f ? -1 : 1;
     // one point is the nearest both ways: a crossing passed just there, the side of it tells
@@ -175,7 +176,7 @@ const Mark = {
     const on = r.ramp ? (this.dir(T, r) || sg) === sg : o.l * sg > 0;   // on the lane that comes to the junction
     if (g && g.rail && rl < 1e9) { if (rl < MARK.stop[0]) return 0; if (rl < MARK.stop[1]) return on ? 1 : 0; }
     let h = o.f;   // closing in to a street: one line down the middle
-    if (!h && g && !g.rail && give && give.r === g && on && gap >= MARK.tri[0] && gap <= MARK.tri[1] && Math.abs(this.cos(give, o)) <= MARK.merge && this.tri(C, u, m, gap)) return 1;
+    if (!h && g && !g.rail && give && give.r.key === g.key && on && gap >= MARK.tri[0] && gap <= MARK.tri[1] && Math.abs(this.cos(give, o)) <= MARK.merge && this.tri(C, u, m, gap)) return 1;
     if (C.ramp) return 0;
     const solid = D < MARK.near || h;
     if (h && C.md) return Math.abs(u) >= 1 && Math.abs(u) < 2 ? 1 : 0;

@@ -1,6 +1,6 @@
 // The markings of roads where they meet, on the blocks of made worlds and on plans drawn by hand:   node tools/marks.test.mjs
-// @parts ONLY=near,far,streets
-//   GW=152 the worlds before the law (every check of the first part must then be red) · V=1 the numbers of every place · ONLY=<name> one place, ONLY=near|far|streets a part
+// @parts ONLY=near,far,streets,threads
+//   GW=152 the worlds before the law (every check of the first part must then be red) · V=1 the numbers of every place · ONLY=<name> one place, ONLY=near|far|streets|threads a part
 // The nearest road used to paint its cell alone: at a junction the lines of both roads ran into each other, a track cut a notch into the
 // asphalt it came to, the edge line broke off at a ramp, an island had no line, a highway ended at a street in a half disc of paint, and
 // no line told who gives way. The law (src/game/35_marks.js for the roads, Joints.meet for the streets of a town; docs/ARCHITECTURE.md,
@@ -14,7 +14,7 @@
 import { game, world, forget } from './critics/lib.mjs';
 import { GW } from './genv.mjs';
 const W = await game(), gw = +(process.env.GW || GW), V = process.env.V, ONLY = process.env.ONLY;
-const FAR = ['highway', 'ring at a town', 'ramps'], skip = name => ONLY && ONLY !== name && ONLY !== (name === 'streets' ? name : FAR.includes(name) ? 'far' : 'near');
+const FAR = ['highway', 'ring at a town', 'ramps'], skip = name => ONLY && ONLY !== name && ONLY !== (name === 'streets' || name === 'threads' ? name : FAR.includes(name) ? 'far' : 'near');
 let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) bad++; if (!c || V) console.log((c ? '✓ ' : '✗ ') + m); };
 
 // ---- 1. the blocks of made worlds ----
@@ -104,7 +104,22 @@ if (!skip('gate')) for (const [x, z] of [[579, -9193]]) {
   for (let j = -110; j <= 110; j++) for (let i = -110; i <= 110; i++) { const o = off(r, x + i, z + j); if (!o || o.d > w(r)) continue; const s = (o.i + o.t) * ST, d = e ? N * ST - s : s, c = g(x + i, z + j); if (c !== 'l') continue; const ux = o.dx / Math.hypot(o.dx, o.dz), al = d <= 0; if (al) round++; else if (d < 12 && o.d > 26) wide++; if (d > 90 && o.d > w(r) - 4) row.push(1); }
   ok(!round, `gate: no line on the round end of the road (${round} cells)`); ok(!wide, `gate: the edge lines have closed in at the gate (${wide} cells further out than a street)`); ok(row.length > 20, `gate: and stand at the edge further back (${row.length} cells)`);
 }
-if (cur) forget(cur);
+if (cur) forget(cur); cur = null;
+
+// ---- the lines do not depend on who made the roads ----
+// A thread makes some cells of the net itself and is handed the others by another thread (Roads.pack, Roads.take): one road is then two objects
+// with one key, and a road of a junction may be no more than its key. A law that compared objects lost the give-way line of a ring on one side of
+// the border of two cells (seed 20261129 at 2113, 1633): the land of the page and of its workers differed by 85 cells of paint.
+if (!skip('threads')) {
+  const R = W.Roads, sp = { spec: { site: ['town'], gw } }, at = []; for (let i = -6; i < 6; i++) for (let j = -6; j < 6; j++) at.push([(2113 >> 4) + i, (1633 >> 4) + j]);
+  const land = K => at.map(([x, z]) => K.L.gen(x, z).ch.map(a => typeof a === 'number' ? [JSON.stringify(K.L.pal[a])] : Array.from(a, v => JSON.stringify(K.L.pal[v]))));
+  const A = world(W, 20261129, sp), a = land(A), packs = [...A.T._rn.cells.values()].map(c => [c.gx, c.gz, structuredClone(R.pack(A.T, c))]);
+  for (const side of [0, 1]) {
+    const B = world(W, 20261129, sp); if (!B.T._rn) R.init(B.T); for (const [x, z, c] of packs) if ((x + z & 1) === side) R.take(B.T, x, z, structuredClone(c));
+    const b = land(B); let diff = 0; a.forEach((ch, k) => ch.forEach((p, cy) => { const q = b[k][cy]; for (let i = 0; i < 4096; i++) if (p[p.length > 1 ? i : 0] !== q[q.length > 1 ? i : 0]) diff++; }));
+    ok(packs.length > 4 && !diff, `threads: a ring is the same with every second cell of the net from another thread (${diff} cells differ, ${packs.length} cells of the net)`); forget(B);
+  }
+}
 
 // ---- 2. the streets of a plan ----
 const ROAD = 1, LINE = 2, S = 260, STR = (id, c, more = {}) => Object.assign({ id, c, n: 1, lw: 11, cl: 0, pk: 0, w: 14, mk: 2, ow: 0 }, more);
