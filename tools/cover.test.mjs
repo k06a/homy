@@ -53,7 +53,8 @@ const SPEC = { type: 'cottage', site: ['town'], biome: 'meadow', town: 2, furnis
   { let lit = 0, dark = 0, first = ''; const cover = id => lvOf(L.wave[id]) >= 0;
     for (let t = t0 + 48; t <= t1 - 48; t += 7) { const a = at(t), x = Math.floor(a[0]), z = Math.floor(a[1]); let y = Math.floor(a[2]) + 3; if (L.get(x, y, z)) continue;
       const seen = []; let f = y; while (f > y - 8 && !L.get(x, f, z)) f--; seen.push(L.get(x, f, z)); let c = y; while (c < y + 40 && !L.get(x, c, z)) c++; seen.push(L.get(x, c, z));
-      for (const s of [-1, 1]) { let d = 0; while (d < 60 && !L.get(Math.floor(a[0] + a[4] * s * d), y, Math.floor(a[1] - a[3] * s * d))) d++; seen.push(L.get(Math.floor(a[0] + a[4] * s * d), y, Math.floor(a[1] - a[3] * s * d))); }
+      for (const s of [-1, 1]) { let d = 0; while (d < 60 && !L.get(Math.floor(a[0] + a[4] * s * d), y, Math.floor(a[1] - a[3] * s * d))) d += .1;   // (small steps: whole ones slip past the corner of a slanting wall)
+        seen.push(L.get(Math.floor(a[0] + a[4] * s * d), y, Math.floor(a[1] - a[3] * s * d))); }
       for (const id of seen) { if (id === P.glow || id === P.tglow) continue; if (cover(id) && L.wave[id] === road) lit++; else { dark++; if (!first) first = `${L.pal[id]} at ${x},${y},${z}`; } } }
     ok(lit > 100 && dark <= lit / 100, `${nm}: the floor, the crown and the walls round the axis carry the lamps of the tunnel (a gap of the lining in a hundred let be): ${lit} do, ${dark} do not${first ? ' (' + first + ')' : ''}`);
     const out = at(t0 - 40), id = L.get(Math.floor(out[0]), L.topOf ? Math.floor(T.at(out[0], out[1])) - 1 : 0, Math.floor(out[1]));
@@ -69,8 +70,9 @@ const SPEC = { type: 'cottage', site: ['town'], biome: 'meadow', town: 2, furnis
     return F; }; };
   // (a ray across the bore may end in the next tile: the tiles round the point are asked together)
   const round = (tile, size, x, z) => { const F = []; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (const f of tile(x + dx * size, z + dz * size)) F.push(f); return F; };
-  // the first face the segment p → p + u·len meets: its distance and byte, or null
-  const hit = (F, p, u, len) => { let best = null; for (const f of F) { const ax = f[0] < 2 ? 0 : f[0] < 4 ? 1 : 2, d = u[ax]; if (Math.abs(d) < 1e-6) continue; const s = (f[1] - p[ax]) / d; if (s <= 0 || s > len || best && s >= best[0]) continue;
+  // the first face the segment p → p + u·len meets from its front: its distance and byte, or null. A face seen from behind is not drawn: where the
+  // land over a tunnel is thin, its top in the cubes of a far level lies at the crown or under it, and nobody in the bore sees that
+  const hit = (F, p, u, len) => { let best = null; for (const f of F) { const ax = f[0] < 2 ? 0 : f[0] < 4 ? 1 : 2, d = u[ax]; if (Math.abs(d) < 1e-6 || (d > 0) === (f[0] % 2 === 0)) continue; const s = (f[1] - p[ax]) / d; if (s <= 0 || s > len || best && s >= best[0]) continue;
     const q = [p[0] + u[0] * s, p[1] + u[1] * s, p[2] + u[2] * s], a = ax === 0 ? q[1] : q[0], b = ax === 2 ? q[1] : q[2]; if (a >= f[2] && a <= f[3] && b >= f[4] && b <= f[5]) best = [s, f[6], f[0]]; } return best; };
   for (const [step, size] of [[2, 64], [4, 128], [8, 256]]) {
     const tile = faces(step, size); let across = 0, n = 0, miss = 0, wrong = 0, first = '', fy = 0, cy = 0;
