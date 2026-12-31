@@ -92,17 +92,22 @@ const Plan = {
     for (let i = 0; i <= na; i++) { const a = -hl + 2 * hl * i / na - g.ar; pts.push([a, -hw], [a, hw]); }
     for (let j = 1; j < nb; j++) { const b = -hw + 2 * hw * j / nb; pts.push([-hl - g.ar, b], [hl - g.ar, b]); }
     const n = Math.max(1, Math.ceil(c.len / c.wid)), ax = []; for (let i = 0; i < n; i++) ax.push(-hl + 2 * hl * (i + .5) / n - g.ar);
-    return { r: margin == null ? PLAN_GAP : margin, pts, ax, ar: Math.hypot(hw, hl / n) };
+    return { r: margin == null ? PLAN_GAP : margin, pts, xy: Float64Array.from(pts.flat()), ax: Float64Array.from(ax), ar: Math.hypot(hw, hl / n) };
   },
   // first a few discs down the middle of the car: when the distance field says even the farthest point of each disc is clear by the margin
   // (less what a cell of the field may be off by) the pose is free at once, which is most poses out in the open; else the outline decides
+  // (the innermost step of every search, a hundred thousand a manoeuvre: the outline is one flat row of numbers and the field is read in place.
+  // As pairs in arrays and a call a point it was three quarters of what a search cost)
   free(room, dk, rx, rz, yaw) {
-    const s = Math.sin(yaw), cs = Math.cos(yaw), r = dk.r; this.work++;
-    if (dk.ax) { let ok = true; for (const a of dk.ax) if (room.at(rx + s * a, rz + cs * a) < (dk.ar + r) * 1.08 + 1.6) { ok = false; break; } if (ok) return true; }
-    for (const p of dk.pts) if (room.at(rx + s * p[0] + cs * p[1], rz + cs * p[0] - s * p[1]) <= r) return false; return true;
+    const s = Math.sin(yaw), cs = Math.cos(yaw), r = dk.r, D = room.D, nx = room.nx, nz = room.nz, x0 = room.x0, z0 = room.z0, ax = dk.ax, q = dk.xy; this.work++;
+    const m = (dk.ar + r) * 1.08 + 1.6; let k = 0;
+    for (; k < ax.length; k++) { const i = Math.floor(rx + s * ax[k]) - x0, j = Math.floor(rz + cs * ax[k]) - z0; if ((i < 0 || j < 0 || i >= nx || j >= nz ? 0 : D[i * nz + j]) < m) break; }
+    if (k === ax.length) return true;
+    for (let e = 0; e < q.length; e += 2) { const a = q[e], b = q[e + 1], i = Math.floor(rx + s * a + cs * b) - x0, j = Math.floor(rz + cs * a - s * b) - z0; if (i < 0 || j < 0 || i >= nx || j >= nz || D[i * nz + j] <= r) return false; }
+    return true;
   },
   // how many points of the outline stand in the margin (Pilot.manIn: a move may slide along a wall, never press into it)
-  hits(room, dk, rx, rz, yaw) { const s = Math.sin(yaw), cs = Math.cos(yaw); let n = 0; for (const p of dk.pts) if (room.at(rx + s * p[0] + cs * p[1], rz + cs * p[0] - s * p[1]) <= dk.r) n++; return n; },
+  hits(room, dk, rx, rz, yaw) { const s = Math.sin(yaw), cs = Math.cos(yaw), q = dk.xy; let n = 0; for (let e = 0; e < q.length; e += 2) if (room.at(rx + s * q[e] + cs * q[e + 1], rz + cs * q[e] - s * q[e + 1]) <= dk.r) n++; return n; },
   // the length of the way from every cell of the room to (gx, gz) for a point that keeps `clear` cells from everything (8 neighbours)
   hol(room, gx, gz, clear) {
     const k0 = Math.floor(gx) + ',' + Math.floor(gz) + ',' + clear, ch = room.hc || (room.hc = new Map()); if (ch.has(k0)) return ch.get(k0);

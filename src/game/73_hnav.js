@@ -693,8 +693,8 @@ const HNav = {
         const N = T._rn || Roads.init(T), hl = Roads.local(T, N).find(r => r.key === 'hl');
         if (hl) weldGate(hl.px[hl.n - 1], hl.pz[hl.n - 1], true);
       }
-      if (typeof Edge !== 'undefined' && Edge.gates) {
-        for (const g of Edge.gates(T, s)) weldGate(g.x, g.z, g.k === 'road');
+      if (typeof Edge !== 'undefined' && Edge.ends) {
+        for (const g of Edge.ends(T, s)) weldGate(g.x, g.z, g.k === 'road');
       }
     }
   },

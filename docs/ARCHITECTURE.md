@@ -4084,7 +4084,7 @@ constant that is used but defined nowhere, on a comment that still tells of a co
 
 ### Work in a frame does not grow with what the world has kept
 
-Three rules found by one report from a phone (10 frames a second in a world played for weeks, 60 in a fresh one).
+Rules found by the reports of one phone (10 frames a second in a world played for weeks, 39 to 51 in a fresh one).
 
 - **Upkeep follows changes, not contents.** A system that looks after everything the player ever changed keeps what is still to be done and
   lets the rest lie: its cost at rest is nothing, however old the world is. Measure a system in an old world too, not only in the one of the
@@ -4093,7 +4093,20 @@ Three rules found by one report from a phone (10 frames a second in a world play
   work, never by a count of things that cost differently: 256 poses of a manoeuvre search were 1 ms in the open and 10 to 60 ms among walls,
   in a frame that had given the driver 3 (`PILOT_MS`). A slice of `Plan.gen` is `PLAN_SLICE` bodies set against the room (`tools/plancost.test.mjs`).
 - **Every system in a frame has a clock of its own.** A system missing from `G` is charged to its caller, and the report points at the wrong
-  place (`tools/perf.test.mjs`).
+  place (`tools/perf.test.mjs`). A system that is dear as a whole has clocks inside it (`PERF_TOWN`: the parts of the traffic).
+- **All who think share one purse a frame.** A budget given to each of many is no budget: four drivers who turned round at once took four times
+  the milliseconds of one. `Town.update` fills one purse (`PILOT_MS`), whoever works something out spends from it (`Pilot.spend`), and who finds
+  it empty comes again in the next frame, so the first is through soonest (`tools/inframe.test.mjs`).
+- **What is seen by nobody is not made.** Before a chunk is copied for the mesher the land asks whether anything of it can be seen
+  (`Land.buried`: every cell and every neighbour of a cell outside stops the light). Four of ten chunks of new land lie in the rock; each was a
+  copy of 9396 cells, a trip to a worker and an empty answer (`tools/buried.test.mjs`). One pass over the copy, in the order of the memory, and
+  questions only to the cells they concern (`Blade.strip`, `tools/blade.test.mjs` part 7).
+- **Ask for what is needed, no more, and before it is needed.** The net of the streets asked where the roads come in and was given their heights
+  with it, half a second a town: `Edge.ends` says where, `Edge.gates` with the heights. A driver has the town at the end of his road made ready
+  over the last `RD_TOLD` cells (`Town.rdTold`), in the purse. The level of a way is kept with the path every fourth point, not worked out for
+  each wheel (`Town.hAt`).
+- **Who only looks makes nothing.** A map that drew land nobody has made yet made the roads of it, in the frame, for a second and more, to know
+  the colour of one field. A look sets `Terr.blind`, and what is not told yet has no field until it is (`Field.told`).
 
 ### One queue builds the world
 

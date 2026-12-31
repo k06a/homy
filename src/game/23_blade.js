@@ -157,23 +157,26 @@ const Blade = {
   // ---- the cells drawn here leave the copy the mesher reads: every stack of plant cells with a root under it, and what touches one (the leaf of a
   // sunflower beside its stalk). A plant that hangs in the air by itself stays a cube. (No root within the copy: it is further down.) A glowing
   // flower on a pale stem (B.dot, the flesh of a mushroom) is one plant with it; with a cap right over it it is a part of the mushroom and
-  // stays with it, stem and all. at: the corner of the copy in the land, for a stem that goes on over its top ----
+  // stays with it, stem and all. at: the corner of the copy in the land, for a stem that goes on over its top.
+  // The copy is gone over once, layer by layer as it lies in memory, and only its plant cells are asked anything: the root of a cell is the
+  // cell under it, or what was found of that one (_ok, a flag a column). A chunk of bare ground costs one look at each cell. ----
+  _ok: new Uint8Array(324), _cut: [], _loose: [],
   strip(L, P, at) {
-    const pl = L.plant, dot = L.B.dot, n = P.length; let i = 324 * (PADB - 1); for (; i < n; i++) if (pl[P[i]] || P[i] === dot) break; if (i >= n) return 0;
-    const low = 324 * (PADB - 3), over = o => { if (o < n && (o >= low || !at)) return P[o] || 0; if (!at) return 0; const c = (o % 324 + 324) % 324; return L.get(at[0] + c % 18, at[1] + Math.floor(o / 324), at[2] + (c / 18 | 0)); };
-    let k = 0; const loose = [];
-    for (let c = 0; c < 324; c++) {
-      const x = c % 18, z = c / 18 | 0, rim = !x || !z || x > 16 || z > 16;   // (the rows deep under the chunk are copied for its own cells only: Land.meshChunk)
-      let ok = true;
-      for (let o = rim ? c + 324 * (PADB - 3) : c; o < n; o += 324) {
-        const id = P[o], stem = id === dot;
-        if (!pl[id] && !(stem && ok && L.stem(0, 0, 0, k => over(o + 324 * k)))) { ok = L.holds(id); continue; }
-        if (!stem && L.pm[id] === MAT.biolum && L.holds(over(o + 324))) { ok = true; continue; }
-        if (ok) { P[o] = 65535; k++; } else loose.push(o);
-      }
+    const pl = L.plant, dot = L.B.dot, n = P.length, low = 324 * (PADB - 3); let i = 324 * (PADB - 1); while (i < n && !pl[P[i]] && P[i] !== dot) i++; if (i >= n) return 0;
+    const over = o => { if (o < n && (o >= low || !at)) return P[o] || 0; if (!at) return 0; const c = (o % 324 + 324) % 324; return L.get(at[0] + c % 18, at[1] + Math.floor(o / 324), at[2] + (c / 18 | 0)); };
+    const okc = this._ok, cut = this._cut, loose = this._loose; cut.length = loose.length = 0; let at0 = 0; const above = k => over(at0 + 324 * k);
+    for (let o = 0; o < n; o++) {
+      const id = P[o], stem = id === dot; if (!pl[id] && !stem) continue;
+      const u = o - 324, c = o % 324, x = c % 18; let from = 0;
+      if (o < low + 324 && (x < 1 || x > 16 || c < 18 || c > 305)) { if (o < low) continue; from = low; }   // (the rows deep under the chunk are copied for its own cells only: Land.meshChunk)
+      let ok = u < from || P[u] === 65535; if (!ok) { const b = P[u]; ok = pl[b] || b === dot ? !!okc[c] : L.holds(b); }
+      if (stem && !pl[id]) { at0 = o; if (!ok || !L.stem(0, 0, 0, above)) { okc[c] = L.holds(id) ? 1 : 0; continue; } }
+      else if (L.pm[id] === MAT.biolum && L.holds(over(o + 324))) { okc[c] = 1; continue; }
+      okc[c] = ok ? 1 : 0; if (ok) { P[o] = 65535; cut.push(o); } else loose.push(o);
     }
+    let k = cut.length;
     for (const o of loose) { const x = o % 18, z = (o / 18 | 0) % 18; if (x && P[o - 1] === 65535 || x < 17 && P[o + 1] === 65535 || z && P[o - 18] === 65535 || z < 17 && P[o + 18] === 65535) { P[o] = 0; k++; } }
-    if (k) for (i = 0; i < n; i++) if (P[i] === 65535) P[i] = 0;
+    for (const o of cut) P[o] = 0;
     return k;
   },
   // ---- the kind of a stack by its top and its foot, of a turf by its ground: worked out once for a block of the palette ----
@@ -228,6 +231,7 @@ const Blade = {
       }
     };
     for (let cy = LNCY - 1; cy >= 0; cy--) {
+      if (col.bur >> cy & 1) { let i = 0; while (i < 256 && st[i] === -1) i++; if (i === 256) continue; }   // (rock under rock, Land.buried: nothing grows in it, and it is as solid under the next one)
       let a = Vox.brick(ch, cy); if (a === 0) { st.fill(0); continue; }
       if (typeof a === 'number') { if (a > 0) { this._u = a; layer(cy * 16 + 15, null); if (pl[a]) for (let y = 14; y >= 0; y--) layer(cy * 16 + y, null); continue; } a = Vox.cells(a, this._brk); }
       for (let y = 15; y >= 0; y--) layer(cy * 16 + y, a);

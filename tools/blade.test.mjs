@@ -1,4 +1,4 @@
-// Grass as blades (src/game/23_blade.js):  node tools/blade.test.mjs   (plain node, no build; PART=1..6)
+// Grass as blades (src/game/23_blade.js):  node tools/blade.test.mjs   (plain node, no build; PART=1..7)
 //  1. one picture of a plant: the mesher leaves out exactly the cells the blades draw. In a real land every plant cell with a root is out of the
 //     padded copy (Blade.strip) and stands in a record (Blade.scan) that is as tall as the stack; what hangs in the air stays a cube, whole;
 //  2. a glowing flower on a pale stem is a plant, a mushroom with a glow under its cap is not;
@@ -7,6 +7,7 @@
 //  4. a blade keeps its length however far it leans (arc of the shader, run here as it is written), and its foot stays;
 //  6. what the blades draw as a flower is no obstacle: the land (Land.stem) and the blades (Blade.scan) name the same pale stems, and a body
 //     passes them (Land.solid), while the stem of a mushroom stands;
+//  7. the one pass of Blade.strip takes out what the plain rule does, column by column, in real land and in noise, and asks nothing of bare ground;
 //  5. far off there are fewer blades and each is wider: the number falls continuously, and never to nothing.
 import fs from 'node:fs';
 import { game } from './gen/load.mjs';
@@ -83,5 +84,38 @@ if (on(5)) {
   ok(p === A, 'not all the blades at the feet'); for (let d = .5; d < 400; d += .5) { const q = n(d, A); ok(q <= p + 1e-9 && p - q < .3, `the blades jump at ${d}`); p = q; } ok(p >= 1, 'the grass thins out to nothing');
   ok(/clamp\(pow\(26\.0\/max\(d, 1\.\), 1\.15\), 0\., 1\.\)/.test(VS_BLADE), 'the shader counts the blades by another law'); for (let q = 0; q < 5; q++) ok(BLADE.dens(q) < BLADE.dens(q + 1) && BLADE.dens(q) >= .5, 'the density does not follow the quality');
   ok(BLADE.seg.every((s, i) => !i || s[0] > BLADE.seg[i - 1][0] && s[1] < BLADE.seg[i - 1][1]), 'the pieces of a blade do not fall with the distance');
+}
+if (on(7)) {
+  // the rule as it reads: every column from its lowest cell up, a cell of a plant goes when what it stands on holds it, then what touches one that went
+  const plain = (L, P, at) => {
+    const pl = L.plant, dot = L.B.dot, n = P.length, low = 324 * (PADB - 3); let any = false; for (let i = 324 * (PADB - 1); i < n; i++) if (pl[P[i]] || P[i] === dot) { any = true; break; } if (!any) return 0;
+    const over = o => { if (o < n && o >= low) return P[o] || 0; const c = (o % 324 + 324) % 324; return L.get(at[0] + c % 18, at[1] + Math.floor(o / 324), at[2] + (c / 18 | 0)); };
+    let k = 0; const loose = [];
+    for (let c = 0; c < 324; c++) {
+      const x = c % 18, z = c / 18 | 0, rim = !x || !z || x > 16 || z > 16;   // (the rows deep under the chunk are copied for its own cells only: Land.meshChunk)
+      let ok = true;
+      for (let o = rim ? c + 324 * (PADB - 3) : c; o < n; o += 324) {
+        const id = P[o], stem = id === dot;
+        if (!pl[id] && !(stem && ok && L.stem(0, 0, 0, k => over(o + 324 * k)))) { ok = L.holds(id); continue; }
+        if (!stem && L.pm[id] === MAT.biolum && L.holds(over(o + 324))) { ok = true; continue; }
+        if (ok) { P[o] = 65535; k++; } else loose.push(o);
+      }
+    }
+    for (const o of loose) { const x = o % 18, z = (o / 18 | 0) % 18; if (x && P[o - 1] === 65535 || x < 17 && P[o + 1] === 65535 || z && P[o - 18] === 65535 || z < 17 && P[o + 18] === 65535) { P[o] = 0; k++; } }
+    if (k) for (let i = 0; i < n; i++) if (P[i] === 65535) P[i] = 0;
+    return k;
+  };
+  for (const [seed, biome] of [[323441721, 'meadow'], [11, 'mushroom']]) {
+    const { L } = land(W, { seed, site: [], biome, trees: 1 }), pl = []; for (let i = 1; i < L.pal.length; i++) if (L.plant[i]) pl.push(i); let r = seed % 1000 + 1, bad = 0, took = 0, asked = 0; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, holds = L.holds;
+    for (let cx = 14; cx < 20; cx += 2) { const col = L.col(cx, 2); for (let cy = 0; cy < LNCY; cy++) if ((col.ch || col.z)[cy] !== 0) for (const noise of [0, 1500]) {
+      const A = pad(L, cx, cy, 2), at = [cx * 16 - 1, cy * 16 - PADB, 31]; for (let k = 0; k < noise; k++) A[rnd() * PADN | 0] = rnd() < .4 ? L.B.dot : pl[rnd() * pl.length | 0];
+      const a = A.slice(), b = A.slice(), ka = plain(L, a, at); let q = 0; L.holds = id => { q++; return holds.call(L, id); }; const kb = Blade.strip(L, b, at); delete L.holds;
+      took += ka; if (ka !== kb || a.some((v, i) => v !== b[i])) bad++; if (q > A.reduce((s, id) => s + (pl.includes(id) || id === L.B.dot ? 4 : 0), 0)) asked++;
+    } }
+    // the chunks of rock under rock are passed over (col.bur, Land.meshChunk): the records of the column are the same
+    for (let cx = 14; cx < 20; cx += 2) { const col = L.col(cx, 2), read = b => { col.bur = b; col.tf = null; const o = Blade.scan(L, col); return [...o.p, 7, ...o.t].join(); }; let b = 0; for (let cy = 0; cy < LNCY; cy++) if ((col.ch || col.z)[cy] !== 0 && L.buried(col, cy)) b |= 1 << cy;
+      ok(b, `${biome}: no chunk of the column is buried`); ok(read(0) === read(b), `${biome}: other plants when the buried chunks are passed over`); }
+    ok(took > 5000, `${biome}: too few plants to tell`); ok(!bad, `${biome}: ${bad} chunks lose other cells than the rule says`); ok(!asked, `${biome}: ${asked} chunks where cells that are no plants are asked what they hold`);
+  }
 }
 console.log(fails ? `blade.test: ${fails} failed` : 'blade.test ok'); process.exit(fails ? 1 : 0);

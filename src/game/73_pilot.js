@@ -18,7 +18,8 @@
 const PILOT_LET = 3;   // seconds: one that does not move is let go first for so long, then it is a thing in the way (Pilot.waits)
 const PILOT_STILL = 1.5;   // cells: a vehicle that stays within them stands (Pilot.still)
 const PILOT_CRAWL = 5, PILOT_R = 200;   // cells/s crawl pace against a wall; fallback cap when Vis is absent
-const PILOT_MS = 3;   // milliseconds a frame a driver may spend working out a manoeuvre (Pilot.job)
+const PILOT_MS = 2;   // milliseconds a frame the drivers may spend thinking, all of them together: a manoeuvre worked out (Pilot.job), the streets ahead laid (Town.rdTold)
+const RD_TOLD = 600;   // cells before the end of its road a driver has the town there made ready (Town.rdTold)
 const MAN_NO = { push: 2, wait: 12, off: 6 };   // seconds a manoeuvre gets no further, pushing against something or waiting for somebody, and cells the car has slid off its way, before it is given up (Pilot.man)
 const PILOT_TR = { thr: .5 }, PILOT_GO = { thr: 1 };   // a driver of the traffic pulls away gently; one in a hurry (a siren) presses all the way
 const PILOT_BEND = [6, 14, 26, 44, 70, 110, 170, 260, 400];   // how far ahead the bends are looked at (Pilot.bend): the first four always, the rest within the stopping distance
@@ -275,8 +276,13 @@ const Pilot = {
   // then the manoeuvre (or null: no way)
   job(c, gx, gz, gyaw, o) {
     const G = this.planG(c, gx, gz, gyaw, o); let done = false, val;
-    return { step(ms) { if (done) return val; const t = now() + ms; for (;;) { const r = G.next(); if (r.done) { done = true; return (val = r.value); } if (now() > t) return undefined; } } };
+    return { step: ms => done ? val : this.spend(l => { const t = now() + Math.min(ms, l); for (;;) { const r = G.next(); if (r.done) { done = true; return (val = r.value); } if (now() > t) return undefined; } }) };
   },
+  // one purse a frame for the thinking of all the drivers (Town.update fills it with PILOT_MS and shuts it again: who thinks outside of a frame, a test
+  // or a tool, is not held). The first who ask have it all and are through soonest; who finds it empty asks again in the next frame. Each had a
+  // purse of his own before, and four drivers turning round at once took twelve milliseconds of a frame
+  purse: Infinity,
+  spend(f) { const l = this.purse; if (!(l > 0)) return undefined; const t = now(); try { return f(l); } finally { this.purse -= now() - t; } },
   // a push that got nowhere is remembered with the spot it was tried on (c.mno: the direction, the side the wheels were turned to): the next
   // plan made within a cell and a half of it begins with another move (planG, Plan.gen `not`)
   heldOn(c, d) {
