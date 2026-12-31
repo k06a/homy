@@ -53,7 +53,7 @@ Object.assign(Terr.prototype, {
     if (Math.hypot(x - this.lx / 2, z - this.lz / 2) < CRAG.HOME + R || Math.abs(z + 20) < 340 + R) return null;   // the home and the endless street keep their land (the road to town makes its own way: Terr.form fades every landform beside it)
     if (H && Math.hypot(x - H.x, z - H.z) < H.r + R) return null;
     // (a city fills its cell of the lattice of settlements and could not stand beside a crag: the crag gives way. By the ranks alone, which ask no land; towns and villages have room to move)
-    if (typeof Settle !== 'undefined') for (let c = Math.floor((z - R) / ST_G); c <= Math.floor((z + R) / ST_G); c++) for (let a = Math.floor((x - R) / ST_G); a <= Math.floor((x + R) / ST_G); a++) if (Settle.kmax(this, a, c) === 2) return null;
+    if (typeof Settle !== 'undefined' && Settle.on) for (let c = Math.floor((z - R) / ST_G); c <= Math.floor((z + R) / ST_G); c++) for (let a = Math.floor((x - R) / ST_G); a <= Math.floor((x + R) / ST_G); a++) if (Settle.kmax(this, a, c) === 2) return null;
     for (const F of this.hfm) if (Math.hypot(x - F.x, z - F.z) < R + (F.t === 0 ? F.R : F.t === 1 ? F.R * 2.7 : F.L)) return null;   // (the landforms of the "Relief" option)
     for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if (a || b) {   // another landform of the cells around rolled its ground here (its roll, whether it came to be or not)
       const p = n => hash2(i + a, j + b, this.s + 120 + n), near = (n, u, w, r) => Math.hypot((i + a + u + p(n) * w) * G - x, (j + b + u + p(n + 1) * w) * G - z) < r + R + 20;
