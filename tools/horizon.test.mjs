@@ -80,7 +80,7 @@ for (const c of cams.slice(0, 120)) {
 { const benders = [], own = [];
   for (const f of fs.readdirSync(DIR).filter(f => f.endsWith('.js'))) {
     const s = fs.readFileSync(path.join(DIR, f), 'utf8');
-    if (/uniform [^;]*\buPl(anet)?\b/.test(s)) { benders.push(f); ok(/\b(uHz|HZ_GLSL)\b/.test(s) && /Horizon\.uni\(/.test(s) || /compile\(VS_\w+, FS_MAIN\)/.test(s) && /Render\.uni\(/.test(s), `${f} bends its picture (uPlanet) and does not ask the horizon (uHz, Horizon.uni)`); }
+    if (/uniform [^;]*\buPl(anet)?\b/.test(s)) { benders.push(f); ok(/\b(uHz|HZ_GLSL)\b/.test(s) && /Horizon\.uni\(/.test(s) || /compile\(VS_\w+, FS_(MAIN|BLADE)\)/.test(s) && /Render\.uni\(/.test(s), `${f} bends its picture (uPlanet) and does not ask the horizon (uHz, Horizon.uni)`); }
     if (f !== '19_horizon.js' && /Math\.sqrt\(\s*bw \* bw|dH\b.*aH\b/.test(s)) own.push(f);
   }
   ok(benders.length >= 4, `the layers that bend: ${benders.join(', ')}`); ok(!own.length, `a horizon worked out outside the law: ${own.join(', ')}`);

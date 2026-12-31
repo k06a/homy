@@ -1016,7 +1016,7 @@ class Land {
   wid(sea, dep) { return (sea ? this.B.sea : this.B.lake)[dep <= 1 ? 0 : dep <= 3 ? 1 : dep <= 8 ? 2 : 3]; }
   meshChunk(col, cy) {
     const ld = col.todo > 0, aw = (ld || this.dirty.size >= MESHW_EDITS) && MeshW.ready(col), keep = aw && !ld;
-    col.sv = (col.sv | 0) + 1;
+    col.sv = (col.sv | 0) + 1; col.tf = null;   // (its plants are read again too: Blade.scan)
     if (!aw) this.fin(col);
     if (!col.mesh) col.mesh = new Array(LNCY).fill(null);
     if (col.mj) col.mj[cy] = 0;
@@ -1079,6 +1079,7 @@ class Land {
     } catch (e) { if (!mine || again > 2) throw e; Core.views(); if (P === Core.pad) throw e; }
     if (mine) Core.views(); if (!mine || P === Core.pad || again > 2) break; P = Core.pad; }
     const ax = (cx & 1) * 16 - 1, ay = y0 - PADB, az = (cz & 1) * 16 - 1;
+    if (Blade.live()) Blade.strip(this, P, [cx * 16 - 1, ay, cz * 16 - 1]);   // the low plants are drawn as blades (23_blade.js)
     if (this.nshp) {
       const sv = Shape.cut(this, P, ax, ay, az);
       if (sv || col.sm) (col.sm || (col.sm = new Array(LNCY).fill(null)))[cy] = sv;
@@ -1271,7 +1272,7 @@ class Land {
       }
     }
   }
-  drawOpaque(cam) { this.drawPass(cam, 0); }
+  drawOpaque(cam) { this.drawPass(cam, 0); Blade.draw(this, cam); }
   drawTransp(cam) {
     const uw = Render.lo && Render.lo.uw;
     if (!uw && !Render.ug && this.layer !== 2) Sea.draw(cam, this);
