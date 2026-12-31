@@ -832,10 +832,17 @@ const Wgpu = {
     }
   },
 
+  // the bind group of a scene (its command): the last one made is kept
+  sceneBG(c) {
+    const dev = this.dev, shV = this.shArrayV || this.defShV, wxV = this.wxView || this.defWxV, ownV = c.land ? this.syncOwnTex(c.land) : this.defOwnV, ltV = c.light || this.defLightV;
+    if (this._scBG && this._scDev === dev && this._scOwnV === ownV && this._scLtV === ltV && this._scShV === shV && this._scWxV === wxV) return this._scBG;
+    this._scDev = dev; this._scOwnV = ownV; this._scLtV = ltV; this._scShV = shV; this._scWxV = wxV;
+    return this._scBG = dev.createBindGroup({ layout: this.scBGL, entries: [{ binding: 0, resource: { buffer: this.scBuf, size: WGPU_SCU * 4 } }, { binding: 1, resource: ownV }, { binding: 2, resource: ltV }, { binding: 3, resource: this.lightSmp }, { binding: 4, resource: shV }, { binding: 5, resource: wxV }] });
+  },
+
   encodeScenePass(pass, pipes, tgtW, tgtH) {
     const dev = this.dev;
     let curPipe = null, scBG = null, scIdx = 0;
-    const shV = this.shArrayV || this.defShV, wxV = this.wxView || this.defWxV;
     const applyV = (x, y, w, h) => {
       const wy = Math.max(0, tgtH - y - h);
       const vx = clamp(x, 0, tgtW - 1), vy = clamp(wy, 0, tgtH - 1);
@@ -855,25 +862,7 @@ const Wgpu = {
         continue;
       }
       if (c.k === 'scene') {
-        scIdx = c.idx;
-        const ownV = c.land ? this.syncOwnTex(c.land) : this.defOwnV;
-        const ltV = c.light || this.defLightV;
-        if (this._scBG && this._scDev === dev && this._scOwnV === ownV && this._scLtV === ltV && this._scShV === shV && this._scWxV === wxV) {
-          scBG = this._scBG;
-        } else {
-          scBG = this._scBG = dev.createBindGroup({
-            layout: this.scBGL,
-            entries: [
-              { binding: 0, resource: { buffer: this.scBuf, size: WGPU_SCU * 4 } },
-              { binding: 1, resource: ownV },
-              { binding: 2, resource: ltV },
-              { binding: 3, resource: this.lightSmp },
-              { binding: 4, resource: shV },
-              { binding: 5, resource: wxV },
-            ],
-          });
-          this._scDev = dev; this._scOwnV = ownV; this._scLtV = ltV; this._scShV = shV; this._scWxV = wxV;
-        }
+        scIdx = c.idx; scBG = this.sceneBG(c);
         curPipe = null;
         continue;
       }
@@ -933,23 +922,10 @@ const Wgpu = {
   fillPostU(w, h) {
     const pu = this.postData; pu.fill(0);
     pu[0] = w; pu[1] = h; pu[2] = Render.ortho ? 0 : Render.near; pu[3] = Render.ortho || Render.far;
-    pu[4] = Render.outline; pu[5] = 48; pu[6] = Glow.ok ? (this.hdr ? GLOW.bloomHdr : GLOW.bloom) * (Glow.k || 0) : 0; pu[7] = this.hdr ? 1 : 0;
+    pu[4] = Render.outline; pu[5] = 48; pu[7] = this.hdr ? 1 : 0;
     pu[8] = Render.fogD || 1e9; pu[9] = Render.ortho ? 1 : 0; pu[10] = GLOW.E; pu[11] = 0;
-    const nRay = Shadow.ok && this.shArrayV && (Sky.ray[0] + Sky.ray[1] + Sky.ray[2] > .004) ? Shadow.nv : 0;
-    pu[12] = Sky.ray[0]; pu[13] = Sky.ray[1]; pu[14] = Sky.ray[2]; pu[15] = nRay;
-    if (nRay > 0) {
-      pu[16] = Sky.L[0]; pu[17] = Sky.L[1]; pu[18] = Sky.L[2]; pu[19] = Shadow.Lr[0];
-      pu[20] = Shadow.Lr[0]; pu[21] = Shadow.Lr[1];
-      pu.set(Shadow.M.subarray(0, 32), 24);
-      for (let i = 0; i < nRay && i < 2; i++) {
-        const v = Shadow.views[i];
-        pu.set(v.rect, 56 + i * 4);
-        pu[64 + i * 4] = v.e[0]; pu[65 + i * 4] = v.e[1]; pu[66 + i * 4] = v.e[2]; pu[67 + i * 4] = v.z[0];
-        pu[72 + i * 4] = v.f[0]; pu[73 + i * 4] = v.f[1]; pu[74 + i * 4] = v.f[2]; pu[75 + i * 4] = v.z[1];
-        pu[80 + i * 4] = v.r[0]; pu[81 + i * 4] = v.r[1]; pu[82 + i * 4] = v.r[2];
-        pu[88 + i * 4] = v.u[0]; pu[89 + i * 4] = v.u[1]; pu[90 + i * 4] = v.u[2];
-      }
-    }
+    pu[6] = WgpuAir.gain(); pu[12] = WgpuAir.live; pu[13] = WgpuAir.n;
+    Tone.vals(); pu.set(Tone.S, 16); pu.set(Tone.O, 20); pu.set(Tone.P, 24);
     this.dev.queue.writeBuffer(this.postBuf, 0, pu);
   },
 
@@ -981,19 +957,21 @@ const Wgpu = {
     try { Game.draw(t, dt); } finally { this.rec = 0; this.inSh = 0; if (typeof Land !== 'undefined') Land.fr = fr0; }
 
     this.uploadDynamic();
+    WgpuAir.ready(w, h);
     this.fillPostU(w, h);
-    const shV = this.shArrayV || this.defShV;
-    if (!this.postBG || this._postShV !== shV) {
+    if (!this.postBG || this._postAir !== WgpuAir.air[1]) {
       this.postBG = dev.createBindGroup({
         layout: pipes.pPost.getBindGroupLayout(0),
         entries: [
           { binding: 0, resource: this.colView },
           { binding: 1, resource: this.depView },
-          { binding: 2, resource: shV },
+          { binding: 2, resource: WgpuAir.air[1] },
           { binding: 3, resource: { buffer: this.postBuf } },
+          { binding: 4, resource: WgpuAir.blm },
+          { binding: 5, resource: WgpuAir.smp },
         ],
       });
-      this._postShV = shV;
+      this._postAir = WgpuAir.air[1];
     }
 
     const enc = dev.createCommandEncoder();
@@ -1006,6 +984,7 @@ const Wgpu = {
     });
     this.encodeScenePass(pass, pipes, w, h);
     pass.end();
+    WgpuAir.encode(enc);   // the light in the air and the bloom, for the post pass
 
     const outView = this.ctx.getCurrentTexture().createView();
     const ppass = enc.beginRenderPass({

@@ -14,7 +14,7 @@
 const Sky = {
   E: null, N: null, N2: null,
   sun: SUN.slice(), moon: [-SUN[0], -SUN[1], -SUN[2]], L: SUN.slice(),
-  dc: [0, 0, 0], amb: [0, 0, 0], disc: [1, .97, .8], ray: [0, 0, 0], dusk: 0, t: null,
+  dc: [0, 0, 0], amb: [0, 0, 0], disc: [1, .97, .8], dusk: 0, t: null,
   // the classic light (a menu switch): a fixed sun, no cast shadows and no beams, the picture as it was before the sun got its arc; cd — its brightness of the day
   classic: store.get('light', 1) === 0, cd: 1,
   init() {
@@ -39,7 +39,7 @@ const Sky = {
   light() {
     if (this.classic) {
       const d = Render.day = this.cd, K = [.2, .25, .42];
-      for (let i = 0; i < 3; i++) { this.sun[i] = this.moon[i] = this.L[i] = SUN[i]; this.amb[i] = K[i] + (1 - K[i]) * d; this.dc[i] = this.ray[i] = 0; }
+      for (let i = 0; i < 3; i++) { this.sun[i] = this.moon[i] = this.L[i] = SUN[i]; this.amb[i] = K[i] + (1 - K[i]) * d; this.dc[i] = 0; }
       this.dusk = 0; this.disc[0] = 1; this.disc[1] = .97; this.disc[2] = .8; return;
     }
     const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
@@ -53,7 +53,6 @@ const Sky = {
     for (let i = 0; i < 3; i++) amb[i] = mix(Nt[i], mix(K[i], D[i], hi), day);
     this.dusk = sI * (1 - warm);
     this.disc[0] = 1; this.disc[1] = mix(.62, .97, warm); this.disc[2] = mix(.3, .82, warm);
-    const rk = .13 + .2 * this.dusk; this.ray[0] = dc[0] * rk; this.ray[1] = dc[1] * rk; this.ray[2] = dc[2] * rk;
   },
 };
 
@@ -89,7 +88,7 @@ const Shadow = {
     const c = this.cam[0]; c.di = c.from = c.done = c.spent = 0; c.bud = 1e9; c.more = false;
     c.take = function (nq) { const i = this.di++; if (i < this.from) return false; if (this.spent >= this.bud) { this.more = true; return false; } this.spent += nq * 2; this.done = i + 1; return true; };
     for (let i = 0; i < 3; i++) this.st.push({ ok: false, L: [0, 1, 0], c: [0, 0, 0], R: 1, t: 0, layer: i });
-    for (let i = 0; i < 2; i++) this.views.push({ rect: [0, 0, 1, 1], e: [0, 0, 0], f: [0, 0, 1], r: [1, 0, 0], u: [0, 1, 0], z: [0, 0] });
+    for (let i = 0; i < 2; i++) this.views.push({ rect: [0, 0, 1, 1], e: [0, 0, 0], f: [0, 0, 1], r: [1, 0, 0], u: [0, 1, 0], z: [0, 0], vp: new Float32Array(16) });
   },
   // layers: three still maps and a spare one (they change places), and the movers' map (always the fifth)
   alloc(size) {
@@ -228,24 +227,12 @@ const Shadow = {
     if (ok) { gl.uniformMatrix4fv(u.uShM, false, u.uShP ? this.M : this.M.subarray(0, 32)); gl.uniform4fv(u.uShL, this.Lr); if (u.uShP) { gl.uniform4fv(u.uShP, this.P); gl.uniform3fv(u.uShN, this.Nr); } }
     return ok;
   },
-  // a view of the main picture (one per eye in VR): the post pass needs its rays to draw the beams of light
+  // a view of the main picture (one per eye in VR): the light in the air (58_shaft.js, 20_wgpu_air.js) is walked along its rays; sc is the scene WebGPU draws it with
   view(cam) {
     if (this.nv > 1) return;
     const v = this.views[this.nv++], t = Math.tan(cam.fov / 2), sx = cam.sx || t * cam.aspect, sy = cam.sy || t, f = cam.sf || cam.f, c = Render.cur;
     for (let i = 0; i < 3; i++) { v.e[i] = cam.eye[i]; v.f[i] = f[i]; v.r[i] = cam.r[i] * sx; v.u[i] = cam.u[i] * sy; }
-    v.rect[0] = c[0]; v.rect[1] = c[1]; v.rect[2] = c[2]; v.rect[3] = c[3]; v.z[0] = cam.p[10]; v.z[1] = cam.p[14];
-  },
-  // uniforms of the post pass
-  post(u) {
-    const n = this.ok && Sky.ray[0] + Sky.ray[1] + Sky.ray[2] > .004 ? this.nv : 0;
-    this.bind(u, n > 0); gl.uniform4f(u.uRay, Sky.ray[0], Sky.ray[1], Sky.ray[2], n);
-    if (!n) return;
-    gl.uniform3fv(u.uRayL, Sky.L);
-    for (let i = 0; i < n; i++) {
-      const v = this.views[i], s = '[' + i + ']', U = PPOST.loc;
-      gl.uniform4fv(U('uVw' + s), v.rect); gl.uniform3fv(U('uVE' + s), v.e); gl.uniform3fv(U('uVF' + s), v.f); gl.uniform3fv(U('uVR' + s), v.r); gl.uniform3fv(U('uVU' + s), v.u); gl.uniform2fv(U('uVZ' + s), v.z);
-    }
+    v.rect[0] = c[0]; v.rect[1] = c[1]; v.rect[2] = c[2]; v.rect[3] = c[3]; v.z[0] = cam.p[10]; v.z[1] = cam.p[14]; v.vp.set(cam.vp); v.sc = Wgpu.scN;
   },
 };
-PPOST.locs = {}; PPOST.loc = n => PPOST.locs[n] || (PPOST.locs[n] = gl.getUniformLocation(PPOST.p, n));
 Sky.init(); Shadow.init();

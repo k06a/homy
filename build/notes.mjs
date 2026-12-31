@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  795: {
+    ru: ["🌅 Свет стал виден в воздухе: лучи солнца пробиваются сквозь кроны, а утром в лесу стоит светлая дымка",
+      "🚗 Ночью у фар появились конусы света, а у неона, фонарей и ламп настоящий ореол",
+      "🎨 У каждого часа, погоды и земли теперь свой тон: рассвет теплее, ночь холоднее, пасмурный день мягче"],
+    en: ["🌅 Light can be seen in the air: the sun breaks through the crowns in rays, and a bright haze stands in the woods in the morning",
+      "🚗 At night head lights throw cones of light, and neon signs, lanterns and lamps have a real halo",
+      "🎨 Every hour, weather and land has a tone of its own: sunrise is warmer, night is colder, an overcast day is softer"],
+  },
   794: {
     ru: ["🕳️ Пещеры больше не кончаются: ход уводит из одной горы в другую, под леса, поля и города, и до последней стены не дойти. Входы ищи на склонах, в провалах и в старых пещерах",
       "💎 Под землёй ждут залы двенадцати видов: гигантские кристаллы, лес грибов выше дома, затерянный сад, ледяной зал, бездна с каменным мостом, озеро с цветами света, кости неведомого зверя, старая шахта и другие. Соседние залы никогда не повторяются",

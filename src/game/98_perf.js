@@ -241,7 +241,7 @@ const Perf = {
       const g = gl.getParameter(tq.GPU_DISJOINT_EXT) ? -1 : gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(q); return g;   // (-1: the timer was disturbed, the frame does not count)
     });
     this.say(`gpu · ${o.view || ''}: measuring, about half a minute…`);
-    const pix0 = Render.pixel, sh0 = Shadow.on, live0 = this.live; this.live = null; this.hold = true; let res = null;
+    const pix0 = Render.pixel, sh0 = Shadow.on, AIR = [Shaft, Glare, Tone], air0 = AIR.map(a => a.on), back = () => { P.skip = null; Shadow.on = sh0; Render.pixel = pix0; AIR.forEach((a, i) => { a.on = air0[i]; }); }, live0 = this.live; this.live = null; this.hold = true; let res = null;
     try {
       // whose the draws of this picture are
       this.begin('gpu'); for (let i = 0; i < 6; i++) draw(); this.dn.fill(0); this.dt.fill(0); this.gn.fill(0); this.gt.fill(0); for (let i = 0; i < 4; i++) draw();
@@ -251,12 +251,13 @@ const Perf = {
       const V = [{ name: 'the whole frame', set() {} }];
       for (const p of parts.filter(p => p.tris >= T * .01 || p.draws >= D * .03).slice(0, o.parts || 10)) V.push({ name: p.name, p, set() { P.skip = new Uint8Array(P.dn.length); P.skip[p.i] = 1; } });
       V.push({ name: 'shadows (the maps and their reading)', set() { Shadow.on = false; } });
+      AIR.forEach((a, i) => { if (air0[i]) V.push({ name: ['the light in the air', 'the bloom', 'the tone of the hour'][i], set() { a.on = false; } }); });
       V.push({ name: 'the pixels (shading, post, fill)', k: 4 / 3, set() { Render.pixel = pix0 / 2; } });   // a quarter of them drawn: three quarters of the pixels' cost gone
       // (a change of the picture's size or of the shadows makes the card remake things over the next frames, targets and shadow maps, one
       // map a frame: those frames are drawn before the settling ones, for the part that changed it and for the part after it)
       const t = V.map(() => []), REDO = o.redo != null ? o.redo : 8, key = () => Render.pixel + ' ' + Shadow.on; let was = key();
       for (let r = 0; r < R; r++) for (let k = 0; k < V.length; k++) {
-        const v = (k + r) % V.length; P.skip = null; Shadow.on = sh0; Render.pixel = pix0; V[v].set();
+        const v = (k + r) % V.length; back(); V[v].set();
         const n = SET + (key() !== was ? REDO : 0); was = key();
         for (let i = 0; i < n; i++) draw(); t[v].push(await one());
       }
@@ -264,10 +265,10 @@ const Perf = {
       for (let v = 1; v < V.length; v++) { const p = V[v].p; rows.push({ part: V[v].name, ms: r2((full - med(t[v])) * (V[v].k || 1)), draws: p ? Math.round(p.draws) : null, tris: p ? Math.round(p.tris) : null }); }
       rows.sort((a, b) => b.ms - a.ms);
       // (the picture handed back as it was found and drawn once: the targets are at their own size again before anything reads the memory)
-      P.skip = null; Shadow.on = sh0; Render.pixel = pix0; draw();
+      back(); draw();
       res = { view: o.view || '', w, h, q: r2(Quality.cur()), timer: !!tq, rep: R, full: r2(full), noise: r2(noise), draws: Math.round(D), tris: Math.round(T), rows, land,
         parts: parts.map(p => [p.name, Math.round(p.draws), Math.round(p.tris)]) };
-    } finally { this.skip = null; Shadow.on = sh0; Render.pixel = pix0; this.hold = false; this.end(); this.live = live0; if (live0) this.begin('live'); Shadow.off(); }
+    } finally { back(); this.hold = false; this.end(); this.live = live0; if (live0) this.begin('live'); Shadow.off(); }
     const pad = (v, n) => String(v).padStart(n);
     this.say(`gpu · ${res.view}: ${res.w}×${res.h}, quality ${res.q}, ${res.timer ? "the card's own timer" : `wall time of a frame (no timer here: the CPU of the frame is in it; the mean of ${B} in a row on an idle card)`}, median of ${R}\n` +
       `${'the whole frame'.padEnd(38)} ${pad(res.full.toFixed(2), 7)} ms  ± ${res.noise}   ${res.draws} draws, ${res.tris} triangles\n` +

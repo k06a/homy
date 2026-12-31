@@ -6,6 +6,7 @@
 //   · the picture before the post pass is a float target and holds lights over white (head lamps, glowing plants);
 //   · glow off (the same frame drawn again with Glow.ok false) changes only pixels near what is over white: the rest of the picture is
 //     the same bit for bit, so the look of everything that does not shine is untouched; the brightest lamp ends white-ish, not clipped;
+//     (the light in the air, 58_shaft.js, is left out of these frames: it lies over the whole picture and has a test of its own, air.test);
 //   · the cost: frames drawn by turns with and without it (gl.finish), printed as ms per frame;
 //   · hdr (WebGPU in software, Hdr.dry: into a texture, not a canvas): the HDR way is on and draws every frame; its pixels, read back from WebGPU, are the values of
 //     the post pass (over white where the lamps are, the same as the ordinary picture wherever it is not over white);
@@ -31,7 +32,7 @@ const PART = process.env.PART || '';
 // helpers in the page: read a target as floats, draw one frame the same way twice
 const LIB = `window.rdF = (fbo, w, h) => { const gl = document.getElementById('c').getContext('webgl2'); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); const a = new Float32Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, a); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return a; };
 window.rd8 = (fbo, w, h) => { const gl = document.getElementById('c').getContext('webgl2'); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); const a = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return a; };
-window.frm = (on) => { const R = G.Render, gl = document.getElementById('c').getContext('webgl2'); G.Glow.ok = on; R.frame(window.T0 || (window.T0 = performance.now()), 0); gl.finish(); G.Glow.ok = true; };
+window.frm = (on) => { G.Shaft.on = false; const R = G.Render, gl = document.getElementById('c').getContext('webgl2'); G.Glow.ok = on; R.frame(window.T0 || (window.T0 = performance.now()), 0); gl.finish(); G.Glow.ok = true; };
 1`.replace(/\n/g, ' ');
 const SCENE = [...S.start, LIB, 'car("car", -60, -13.5, Math.PI / 2, 901)', 'night(23)', 'go(40, -.6)', 'cam(Math.PI / 2 + .35, -.15, .35)', 'wait:12000'];
 const PAGE = `(()=>{ const out = {}, Gl = G.Glow, GL = G.GLOW, R = G.Render, rt = R.rt, gl = document.getElementById('c').getContext('webgl2');

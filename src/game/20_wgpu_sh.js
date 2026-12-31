@@ -1,4 +1,4 @@
-// ---------- WGSL shaders (part 1): @compute culler, sky, 4-cascade shadow pass, flat boxes & volumetric god-ray post ----------
+// ---------- WGSL shaders (part 1): @compute culler, sky, 4-cascade shadow pass, flat boxes & the post pass ----------
 // Mirrors 20_gl.js (FS_SKY, FS_POST) & 21_sun.js (PSH, FS_SHADOW) 1:1 in WGSL with WebGPU [0, 1] depth.
 
 const WGSL_CULL = `
@@ -227,26 +227,23 @@ struct FVOut { @builtin(position) pos: vec4f, @location(0) @interpolate(flat) co
 @fragment fn fs(in: FVOut) -> @location(0) vec4f { return in.col; }
 `;
 
-// ---- Post pass (mirrors FS_POST in 20_gl.js: Laplacian depth outlines, 16-step sun god-rays through cascades 0 & 1, bloom & SDR/HDR tone) ----
+// ---- Post pass (mirrors FS_POST in 20_gl.js: outlines by depth, the light in the air, the bloom, the tone of the hour, SDR or HDR) ----
 const WGSL_POST = `
 struct PostU {
   res: vec4f,               // 0..3: w, h, near, far
   opt: vec4f,               // 4..7: outline, levels, bloomGain, hdrMode
   glow: vec4f,              // 8..11: fogD, ortho, glowE_max (5.0), pad
-  ray: vec4f,               // 12..15: Sky.ray rgb, nViews
-  rayL: vec4f,              // 16..19: Sky.L xyz, shL.x
-  shL2: vec4f,              // 20..23: shL.x, shL.y, 0, 0
-  shM: array<mat4x4f, 2>,   // 24..55: cascades 0 & 1
-  vw: array<vec4f, 2>,      // 56..63: view rects (GL bottom-up)
-  ve: array<vec4f, 2>,      // 64..71: xyz = eye, w = z0 (cam.p[10])
-  vf: array<vec4f, 2>,      // 72..79: xyz = f, w = z1 (cam.p[14])
-  vr: array<vec4f, 2>,      // 80..87: xyz = r*sx
-  vu: array<vec4f, 2>,      // 88..95: xyz = u*sy
+  air: vec4f,               // 12..15: the light in the air is there, the levels of the bloom, 0, 0 (20_wgpu_air.js)
+  grS: vec4f,               // 16..19: the tone (19_tone.js): slope, saturation (below zero: none)
+  grO: vec4f,               // 20..23: offset, contrast
+  grP: vec4f,               // 24..27: power
 };
 @group(0) @binding(0) var tCol: texture_2d<f32>;
 @group(0) @binding(1) var tDep: texture_depth_2d;
-@group(0) @binding(2) var shTex: texture_depth_2d_array;
+@group(0) @binding(2) var tAir: texture_2d<f32>;
 @group(0) @binding(3) var<uniform> pu: PostU;
+@group(0) @binding(4) var tBlm: texture_2d<f32>;
+@group(0) @binding(5) var smp: sampler;
 
 const POST_B = array<f32, 16>(0,8,2,10, 12,4,14,6, 3,11,1,9, 15,7,13,5);
 
@@ -258,18 +255,13 @@ fn invW(p0: vec2i, sz: vec2i) -> f32 {
   return (f - d * (f - n)) / (n * f);
 }
 
-fn shLit(a: vec3f, b: vec3f, shSz: f32) -> f32 {
-  if (max(abs(a.x), abs(a.y)) < 0.97 && a.z < 1.0) {
-    let uv = clamp(vec2f(a.x * 0.5 + 0.5, 0.5 - a.y * 0.5), vec2f(0.0), vec2f(0.9999));
-    let d = textureLoad(shTex, vec2i(uv * shSz), i32(pu.shL2.x + 0.5), 0);
-    return select(0.0, 1.0, a.z * 0.5 + 0.5 <= d);
-  }
-  if (max(abs(b.x), abs(b.y)) < 0.97 && b.z < 1.0) {
-    let uv = clamp(vec2f(b.x * 0.5 + 0.5, 0.5 - b.y * 0.5), vec2f(0.0), vec2f(0.9999));
-    let d = textureLoad(shTex, vec2i(uv * shSz), i32(pu.shL2.y + 0.5), 0);
-    return select(0.0, 1.0, b.z * 0.5 + 0.5 <= d);
-  }
-  return 1.0;
+// (grade() of 19_tone.js)
+fn grade(c: vec3f) -> vec3f {
+  let over = max(max(c.r, max(c.g, c.b)), 1.0);
+  var x = pow(max(c / over * pu.grS.rgb + pu.grO.rgb, vec3f(0.0)), pu.grP.rgb);
+  let l = dot(x, vec3f(0.2126, 0.7152, 0.0722)); x = max(l + (x - l) * pu.grS.a, vec3f(0.0));
+  let m = clamp(l, 0.0, 1.0); let k = m + pu.grO.a * 4.0 * m * (1.0 - m) * (m - 0.42);
+  return x * ((k + 1e-4) / (m + 1e-4)) * over;
 }
 
 fn toneSdr(c: vec3f) -> vec3f {
@@ -304,49 +296,30 @@ fn toneSdr(c: vec3f) -> vec3f {
 
   let th = (POST_B[u32(p.x & 3) + u32(p.y & 3) * 4u] + 0.5) / 16.0;
 
-  // Volumetric sun beams / god-rays marching 16 steps through shadow cascades 0 & 1 (exact FS_POST port!)
-  if (pu.ray.w > 0.5) {
-    let glY = pu.res.y - (f32(p.y) + 0.5);
-    let fx = f32(p.x) + 0.5;
-    let v = select(0u, 1u, pu.ray.w > 1.5 && fx >= pu.vw[1].x && fx < pu.vw[1].x + pu.vw[1].z && glY >= pu.vw[1].y);
-    let q = (vec2f(fx, glY) - pu.vw[v].xy) / max(pu.vw[v].zw, vec2f(1.0)) * 2.0 - 1.0;
-    if (max(abs(q.x), abs(q.y)) <= 1.0) {
-      let dir = pu.vf[v].xyz + q.x * pu.vr[v].xyz + q.y * pu.vu[v].xyz;
-      let len = length(dir);
-      let dep = textureLoad(tDep, p, 0);
-      let rawD = pu.vf[v].w / (dep * 2.0 - 1.0 + pu.ve[v].w) * len;
-      let dist = clamp(select(176.0, rawD, rawD > 0.0), 0.0, 176.0);
-      let eyeP = pu.ve[v].xyz;
-      let endP = eyeP + dir / max(len, 1e-4) * dist;
-      let a0 = (pu.shM[0] * vec4f(eyeP, 1.0)).xyz;
-      let b0 = (pu.shM[0] * vec4f(endP, 1.0)).xyz;
-      let a1 = (pu.shM[1] * vec4f(eyeP, 1.0)).xyz;
-      let b1 = (pu.shM[1] * vec4f(endP, 1.0)).xyz;
-      let shSz = f32(textureDimensions(shTex).x);
-      var s = 0.0; var tr = 0.0; var was = 1.0;
-      for (var i = 0; i < 16; i = i + 1) {
-        let k = (f32(i) + th) / 16.0;
-        let l = shLit(mix(a0, b0, k), mix(a1, b1, k), shSz);
-        s += l; tr += abs(l - was); was = l;
-      }
-      let cs = max(dot(dir / max(len, 1e-4), pu.rayL.xyz), 0.0);
-      let cs4 = cs * cs * cs * cs;
-      c += pu.ray.rgb * (s / 16.0) * (dist / 176.0) * (0.3 + 0.7 * cs4) * (1.0 + 4.0 * clamp((tr - 2.0) / 6.0, 0.0, 1.0));
-    }
+  // The light in the air: the texels of the half picture around, those at this depth
+  if (pu.air.x > 0.5) {
+    let a = p >> vec2u(1u); let r = p & vec2i(1); let ah = vec2i(textureDimensions(tAir)) - vec2i(1);
+    var s = vec4f(0.0); var k = 0.0;
+    for (var y = 0; y <= r.y; y++) { for (var x = 0; x <= r.x; x++) {
+      let q = min(a + vec2i(x, y), ah);
+      let g = max(1e-3, 1.0 - 6.0 * abs(invW(q * 2, sz) - w) / max(w, 1e-4));
+      s += textureLoad(tAir, q, 0) * g; k += g;
+    } }
+    s /= k; c = c * s.a + s.rgb;
   }
 
-  // Soft bloom only for emissive pixels > 1.0 (threshold knee at 1.0..2.0, never blooms matte sunlit blocks!)
-  if (pu.opt.z > 0.001) {
-    var bl = vec3f(0.0);
-    for (var oy = -4; oy <= 4; oy += 2) {
-      for (var ox = -4; ox <= 4; ox += 2) {
-        let s = textureLoad(tCol, clamp(p + vec2i(ox, oy), vec2i(0), hi), 0).rgb;
-        let pk = max(s.r, max(s.g, s.b));
-        if (pk > 1.02) { bl += s * ((pk - 1.0) / pk); }
-      }
+  // The bloom: its levels summed, each as a tent of four bilinear taps; light adds as light (FS_POST)
+  if (pu.opt.z > 0.0) {
+    let uv = (vec2f(p) + 0.5) / pu.res.xy; var b = vec3f(0.0);
+    for (var i = 0; i < i32(pu.air.y + 0.5); i++) {
+      let t = 0.5 / vec2f(textureDimensions(tBlm, i)); let l = f32(i);
+      b += textureSampleLevel(tBlm, smp, uv - t, l).rgb + textureSampleLevel(tBlm, smp, uv + t, l).rgb
+        + textureSampleLevel(tBlm, smp, uv + vec2f(t.x, -t.y), l).rgb + textureSampleLevel(tBlm, smp, uv + vec2f(-t.x, t.y), l).rgb;
     }
-    c += bl * (0.018 * pu.opt.z);
+    b *= 0.25 * pu.opt.z; let m = max(b.r, max(b.g, b.b)); let a = max(c, vec3f(0.0));
+    c = sqrt(a * a + b * (m / (m + 0.03)));
   }
+  if (pu.grS.a >= 0.0) { c = grade(c); }
 
   let lv = max(pu.opt.y, 32.0);
   if (pu.opt.w > 0.5) {
