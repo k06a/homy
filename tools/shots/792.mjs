@@ -44,8 +44,7 @@ export default {
       meet('snail', 'A lantern snail', 3, 'shroom', 0, 'lantern_snail', 9, 2),
     ] },
     { id: 'abyss', start, shots: [
-      hall('abyss', 'The abyss: the way across is a bridge of rock', 2, 'abyss', 1),
-      meet('jelly', 'Air jellies over the abyss', 3, 'abyss', 1, 'air_jelly', 34, -3),
+      hall('abyss', 'The abyss: a bridge of rock leads across, air jellies hang over it', 2, 'abyss', 1),
       meet('train', 'A glow train in a passage by the old mine', 3, 'mine', 0, 'glow_train', 13, 4, 1),
     ] },
     { id: 'ways', start, shots: [
