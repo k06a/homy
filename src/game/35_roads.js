@@ -40,7 +40,7 @@ const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66
 const RD_FK_CUT = 16, RD_FK_RUN = .8, XP_FAR = 16;
 const RD_HZ_M = 160;
 const RD_CG = [0, 40, 40, 96, 96], RD_CL_TOL = 2, RD_CL_C = .15, RD_CL_F = .4, RD_CL_LO = 40, RD_CL_HI = 60, RD_CL_MAX = 25e5, RD_CL_SL = .85, RD_CL_RB = 100;
-const RD_STAY = ['_f', 'tp'];   // what a thread keeps on a road for its own work: never part of a packed cell (Roads.pack)
+const RD_STAY = ['_f', 'tp', '_mk', '_md'];   // what a thread keeps on a road for its own work: never part of a packed cell (Roads.pack)
 const Roads = {
   ok(T) { return this.on && Settle.on; },
   init(T) {

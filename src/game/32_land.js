@@ -23,7 +23,7 @@ const _fq = new Float32Array(18 * 18), _rd = new Uint8Array(18 * 18), _rl = new 
 const FALL_BED_GW = 140;   // worlds where a cave under the channel of a waterfall leaves its bed (the water of the channel hung over the cave)
 const _kp = new Int16Array(256), _cl = new Int16Array(256), _sf = new Uint8Array(256);   // _sf: ground of a place that takes the cover of its land (33_meet.js)
 const _dk = new Array(18 * 18).fill(null), _rg = new Uint8Array(18 * 18), _rm = new Float32Array(18 * 18);
-const _rr = new Array(18 * 18).fill(null), _rrl = new Float32Array(18 * 18);
+const _rr = new Array(18 * 18).fill(null), _rq = new Array(18 * 18).fill(null), _rrl = new Float32Array(18 * 18);
 const _rtn = new Float32Array(18 * 18), _rtl = new Float32Array(18 * 18), _rtt = new Float32Array(18 * 18), _rtr = new Array(18 * 18).fill(null);
 const _lq = new QuadBuf(), _lt = new QuadBuf();
 let _tc = null, _ti = null, _tb = null, _tw = null, _tx = null;

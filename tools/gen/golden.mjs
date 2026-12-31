@@ -165,8 +165,10 @@ export const WORLDS = [
   { seed: 4242, type: 'cottage', site: ['river', 'mount'], biome: 'meadow', gh: 14, gl: 13, gw: 150 },
   // gw 153: a seam is a band, not a line (31_ecotone.js ECO_GW): snow and meadow, a town in a cut, the banks of the ways
   { seed: 777, type: 'cottage', site: ['town', 'river'], biome: 'snow', gh: 14, gl: 13, gw: 153 },
-  // gw 154: crags (31_terrcrag.js CRAG_GW): a dome and two ranks of slabs within 2000 cells of the home
-  { seed: 4310, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 154 },
+  // gw 154: roads and streets are marked where they meet (35_marks.js RD_MARK_GW)
+  { seed: 20261129, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 154 },
+  // gw 155: crags (31_terrcrag.js CRAG_GW): a dome and two ranks of slabs within 2000 cells of the home
+  { seed: 4310, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 155 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
