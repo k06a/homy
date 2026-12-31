@@ -72,7 +72,7 @@ const HAUNT = {
 const HAUNT_ELSE = {
   cars: ['the traffic of roads and car parks', '74_town.js'], town: ['the people and the life of streets', '76_life.js'], art: ['the nests of things to pick up', '79_art.js Art'],
   ffruit: 0, fveg: 0, fbake: 0, fdairy: 0, fmeat: 0, ffroz: 0, fdrink: 0, fsweet: 0, fcan: 0, fdry: 0,   // the stock of shops and venues (48_stock.js, FOODS)
-  pets: 1, farm: 1, wild: 1, birds: 1, aqua: 1, exotic: 1, myth: 1, legend: 1,   // the animals by their biome (72_fauna.js, 72_aqua.js, 72_legend.js)
+  pets: 1, farm: 1, wild: 1, birds: 1, aqua: 1, exotic: 1, myth: 1, legend: 1, deep: 1,   // the animals by their biome (72_fauna.js, 72_aqua.js, 72_legend.js), the dwellers of the caves by their halls (72_cavern.js)
 };
 const HAUNT_BIG = 40, HAUNT_FRONT = 16;   // a thing wider than this (cells: 8 m, 3.2 m) is no thing of a yard, of a shop front
 const Haunt = {

@@ -20,7 +20,8 @@ const CAT_TREE = [
   ['struct', '🚪', tr('Конструкции', 'Structures'), [['doors', tr('Двери', 'Doors')], ['windows', tr('Окна', 'Windows')], ['stairs', tr('Лестницы и опоры', 'Stairs and supports')], ['pavil', tr('Беседки и арки', 'Pavilions and arches')]]],
   ['street', '🚗', tr('Улица', 'Street'), [['cars', tr('Машины', 'Cars')], ['carts', tr('Велосипеды и повозки', 'Bikes and carts')], ['sfurn', tr('Городская среда', 'Street furniture')]]],
   ['tale', '✨', tr('Сказка', 'Fairy tale'), [['castle', tr('Замок', 'Castle')], ['magic', tr('Волшебство', 'Magic')]]],
-  ['animal', '🐾', tr('Животные', 'Animals'), [['pets', tr('Домашние', 'Pets')], ['farm', tr('Ферма', 'Farm')], ['wild', tr('Дикие', 'Wild')], ['birds', tr('Птицы и насекомые', 'Birds and insects')], ['aqua', tr('Водные', 'Water animals')], ['exotic', tr('Экзотические', 'Exotic')], ['myth', tr('Сказочные', 'Fairy-tale creatures')], ['legend', tr('Легенды', 'Legends')]]],
+  ['animal', '🐾', tr('Животные', 'Animals'), [['pets', tr('Домашние', 'Pets')], ['farm', tr('Ферма', 'Farm')], ['wild', tr('Дикие', 'Wild')],
+    ['birds', tr('Птицы и насекомые', 'Birds and insects')], ['aqua', tr('Водные', 'Water animals')], ['exotic', tr('Экзотические', 'Exotic')], ['myth', tr('Сказочные', 'Fairy-tale creatures')], ['legend', tr('Легенды', 'Legends')], ['deep', tr('Жители пещер', 'Dwellers of the deep')]]],
   ['town', '', tr('В мире', 'Out in the world'), [['town', tr('Жизнь улиц', 'Street life')], ['art', tr('Артефакты', 'Artifacts')]]],   // art: the things found in the world (build/items/99_art.mjs, 79_art.js)
 ];
 // a picture for every shelf: the rows of the open folder read at a glance, also by those who cannot read yet
@@ -28,7 +29,7 @@ const CAT_E = { sofa: '🛋️', seat: '💺', ltable: '☕', shelf: '🗄️', 
   desks: '🪑', tech: '🖥️', books: '📚', kcab: '🗃️', kapp: '🧊', dining: '🍽️', dish: '🥣', ffruit: '🍎', fveg: '🥕', fbake: '🥐', fdairy: '🧀', fmeat: '🍖', ffroz: '🍦', fdrink: '🧃', fsweet: '🍬', fcan: '🥫', fdry: '🌾',
   plumb: '🚽', laundry: '🧺', bathacc: '🧴', lceil: '💡', lfloor: '🪔', lwall: '🕯️', lout: '🏮', wallart: '🖼️', clocks: '🕰️', vases: '🏺', statue: '🗿', holiday: '🎄', pot: '🪴', flowers: '🌷', trees: '🌳',
   music: '🎸', gym: '🏋️', games: '🎲', gfurn: '⛱️', bbq: '🍢', water: '⛲', yard: '🧹', fence: '🚧', doors: '🚪', windows: '🪟', stairs: '🪜', pavil: '🎪', cars: '🚗', carts: '🚲', sfurn: '🚏',
-  castle: '🏰', magic: '🪄', pets: '🐶', farm: '🐄', wild: '🦊', birds: '🐦', aqua: '🐟', exotic: '🦜', myth: '🐉' };
+  castle: '🏰', magic: '🪄', pets: '🐶', farm: '🐄', wild: '🦊', birds: '🐦', aqua: '🐟', exotic: '🦜', myth: '🐉', deep: '🪼' };
 // cultures of the world: the second way through the catalog (meta.cul), across the sections
 const CULTS = [['jp', '🇯🇵', tr('Япония', 'Japan')], ['cn', '🇨🇳', tr('Китай', 'China')], ['kr', '🇰🇷', tr('Корея', 'Korea')], ['in', '🇮🇳', tr('Индия', 'India')], ['th', '🇹🇭', tr('Таиланд', 'Thailand')], ['vn', '🇻🇳', tr('Вьетнам', 'Vietnam')],
   ['id', '🇮🇩', tr('Индонезия', 'Indonesia')], ['ph', '🇵🇭', tr('Филиппины', 'Philippines')], ['ar', '🐪', tr('Арабский Восток', 'Arab world')], ['ir', '🧿', tr('Персия', 'Persia')], ['tr', '🇹🇷', tr('Турция', 'Turkey')], ['eg', '🇪🇬', tr('Египет', 'Egypt')],

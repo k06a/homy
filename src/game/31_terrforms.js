@@ -560,7 +560,8 @@ Object.assign(Terr.prototype, {
   // ---- caves ----
   // The caves whose spheres may reach into a rectangle. A cave: { n: [x, y, z, r, …] — spheres along its tunnels, x0..z1 — its box, wet — a grotto
   // at the water, hot — a lava tube, ex, ey, ez — the mouth }
-  caves(x0, z0, x1, z1, out) {
+  // (wild: without the deep systems, for what stands before their ways out are looked for, Terr.held)
+  caves(x0, z0, x1, z1, out, wild) {
     const G = CAVE_G, R = CAVE_R;
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const key = (gx + 32768) * 65536 + (gz + 32768); let l = this.cvc.get(key);
@@ -569,7 +570,7 @@ Object.assign(Terr.prototype, {
       for (const c of l) if (c.x1 >= x0 && c.x0 <= x1 && c.z1 >= z0 && c.z0 <= z1) out.push(c);
     }
     this.rockCaves(x0, z0, x1, z1, out);   // the necks of hoodoos, the windows of arches
-    if (this.karsts) this.karsts(x0, z0, x1, z1, out);   // the deep systems inside the mountains (31_terrkarst.js)
+    if (this.karsts && !(wild && this.gw >= DEEP_GW)) this.karsts(x0, z0, x1, z1, out);   // the deep systems inside the mountains (31_terrkarst.js)
     return out;
   },
   cave(gx, gz) {
@@ -636,10 +637,10 @@ Object.assign(Terr.prototype, {
         const h = this.at(x, z); if (this.flat > 0 || h < WL + 5 || this.pool || this.lf === 4 || this.cl || this.sf) continue; const hot = this.lf === 2 || this.lf === 3;
         for (let d = 0; d < 4; d++) {
           const dx = [1, -1, 0, 0][d], dz = [0, 0, 1, -1][d];
-          const st = (this.at(x + dx * 3, z + dz * 3), this.sf) || (this.at(x + dx * 6, z + dz * 6), this.sf), h2 = this.at(x + dx * 9, z + dz * 9), wl = this.wl;
-          if (this.flat > 0 || this.pool || this.lf === 4 || st || this.sf) continue;
-          const wet = h2 < wl + 2 && wl > 0, score = (h - h2) + (wet ? 4 : 0);
-          if (score > bd && h - h2 > 5.5) { bd = score; best = { x, z, h, dx, dz, h2, wet, wl, hot }; }
+          // the foot of the slope first: most spots are too level, and the two looks for shaped rock between are saved there
+          const h2 = this.at(x + dx * 9, z + dz * 9), wl = this.wl, wet = h2 < wl + 2 && wl > 0, score = (h - h2) + (wet ? 4 : 0);
+          if (!(score > bd && h - h2 > 5.5) || this.flat > 0 || this.pool || this.lf === 4 || this.sf) continue;
+          if (!((this.at(x + dx * 3, z + dz * 3), this.sf) || (this.at(x + dx * 6, z + dz * 6), this.sf))) { bd = score; best = { x, z, h, dx, dz, h2, wet, wl, hot }; }
         }
       }
       if (best) {

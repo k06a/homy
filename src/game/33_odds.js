@@ -95,6 +95,7 @@ const Odds = {
     if (T.millNear && T.millNear(x, z, R0 + 6)) return null;   // not in the yard of a windmill (35_mill.js)
     for (const l of T.lairs0(x - R0, z - R0, x + R0, z + R0, [])) if (Math.hypot(l.x - x, l.z - z) < R0 + 14) return null;   // not on an animal's home
     for (const g of T.giants(x - R0, z - R0, x + R0, z + R0, [])) if (Math.hypot(g.x - x, g.z - z) < (g.r || 20) + R0) return null;
+    if (T.karsts && T.gw >= DEEP_GW && T.cavOpen(x, z, y, R0 + 2)) return null;   // nor over the way into a cave
     if (kind !== 'fairy' && kind !== 'ants') {   // trunks of ordinary trees keep out of what is built (a glade)
       for (let tz = Math.floor((z - R0 - 3) / 30); tz <= Math.floor((z + R0 + 3) / 30); tz++) for (let tx = Math.floor((x - R0 - 3) / 30); tx <= Math.floor((x + R0 + 3) / 30); tx++) {
         const e = T.small(tx, tz); if (e && Math.hypot(e.x - x, e.z - z) < R0 + 3 + (e.R || 0) * .5) return null;   // nor under a big crown

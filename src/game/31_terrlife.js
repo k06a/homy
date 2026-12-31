@@ -50,7 +50,7 @@ Object.assign(Terr.prototype, {
     if (this.ed > 0 && dRect(x, z, 0, 0, this.lx, this.lz) < 44) return null;   // the crown of a giant would hang over the house
     if (this.cragBy(x, z, CRAG.WOOD)) return null;   // nor over a crag: it is seen from far
     if (b === 8 ? r > .3 : (b === 1 || b === 2 || b === 6 || b === 7 || r > (own ? f0 : this.f) * .92)) return null;
-    if (this.cavOpen(x, z, h, 8)) return null;   // (the trunk is up to 7.5 cells; asked last: it asks other points)
+    if (this.cavOpen(x, z, h, 8, 1)) return null;   // (the ways out of the deep keep off a giant themselves; the trunk is up to 7.5 cells; asked last: it asks other points)
     // in a wood the giants are its few veterans that stand over the roof: three cells in ten, none in a gap; the stand is the wood
     if (b === 0 || WOOD_LO[b]) { const c = Wood.stand(this, x, z, b, own ? f0 : this.f, own ? m0 : this.m); if (Wood.w > 0 && (c <= .5 || hash2(gx, gz, s + 107) >= .3)) return null; }
     const H = (b === 8 ? 60 : 110) + Math.floor(hash2(gx, gz, s + 104) * (b === 8 ? 70 : 95));
@@ -199,9 +199,9 @@ Object.assign(Terr.prototype, {
   trunks(x, z, r) { const q0 = this.q, w0 = WL; let hit = false; for (const t of this.smalls(x - r, z - r, x + r, z + r, [])) if (Math.hypot(t.x - x, t.z - z) < r) { hit = true; break; } this.q = q0; WL = w0; return hit; },
   // a cave opens to the sky within m cells of (x, z), whose ground is h: the sphere of a passage comes within three
   // cells of the surface there (Land.gen cuts a sphere out to r × 1.14, the jitter of its rim). Asks other points: the state at(x, z) set is gone
-  cavOpen(x, z, h, m) {
+  cavOpen(x, z, h, m, wild) {
     const q0 = this.q, w0 = WL; let hit = false;
-    for (const c of this.caves(x - m, z - m, x + m, z + m, [])) { const n = c.n; for (let j = 0; j < n.length && !hit; j += 4) { const r = n[j + 3] * 1.14; if (n[j + 1] + r >= h - 3 && Math.hypot(n[j] - x - .5, n[j + 2] - z - .5) < r + m) hit = true; } if (hit) break; }
+    for (const c of this.caves(x - m, z - m, x + m, z + m, [], wild)) { const n = c.n; for (let j = 0; j < n.length && !hit; j += 4) { const r = n[j + 3] * 1.14; if (n[j + 1] + r >= h - 3 && Math.hypot(n[j] - x - .5, n[j + 2] - z - .5) < r + m) hit = true; } if (hit) break; }
     this.q = q0; WL = w0; return hit;
   },
   lair(gx, gz, key) {
@@ -212,6 +212,7 @@ Object.assign(Terr.prototype, {
     if (z > ROAD.side0 - 24 && z < SLOT + 24 && (this.built(Math.floor(x / SLOT)) || z < 24)) return null;   // not on the street or on a neighbour's lot
     for (const t of this.giants(x - 14, z - 14, x + 14, z + 14, [])) if (Math.hypot(t.x - x, t.z - z) < t.r + 13) return null;   // not under a giant tree
     if (this.penNear(x, z, 18)) return null;   // nor in a pen or on its pasture (79_pen.js)
+    if (this.karsts && this.gw >= DEEP_GW && this.cavOpen(x, z, this.at(x, z), 8)) return null;   // nor over the way into a cave (31_terrkarst_deep.js)
     if (this.millNear && this.millNear(x, z, 12)) return null;   // nor in the yard of a windmill (35_mill.js)
     let h = this.at(x, z); if (this.flat > 0 || this.pool || this.lf > 1 || this.over(x, z, 14)) return null;
     let wx = 0, wz = 0, shore = false;

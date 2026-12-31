@@ -29,10 +29,12 @@ const matOf = (L, id) => id ? L.pm[id] : -1;
 
 // 2) caves
 // the hollow of cave c as its record tells it (Land._genCaves carves it so), whatever grew in it afterwards
-const hollow = (c, X, Y, Z) => { const n = c.n;
+// (the walls of the endless caves have an unevenness of their own, Land._deepWob)
+const deepR = (L, X, Z, r) => { const w = L._deepWob(X & ~15, Z & ~15), q = ((Z & 15) + 1) * 18 + (X & 15) + 1; return r * w[q] + w[q + 324]; };
+const hollow = (L, c, X, Y, Z) => { const n = c.n;
   for (let j = 0; j < n.length; j += 4) {
     const y = n[j + 1], r = n[j + 3], ax = X + .5 - n[j], az = Z + .5 - n[j + 2]; if (ax * ax + az * az >= r * r * 1.3) continue;
-    const rr = c.rock ? r : r * (.86 + .28 * W.hash2(X, Z, c.sd + (j >> 2))), v = rr * rr - ax * ax - az * az; if (v <= 0) continue;
+    const rr = c.rock ? r : c.deep ? deepR(L, X, Z, r) : r * (.86 + .28 * W.hash2(X, Z, c.sd + (j >> 2))), v = rr * rr - ax * ax - az * az; if (v <= 0) continue;
     const cy = c.cy ? c.cy[j >> 2] : 0, dy = cy ? cy - y : Math.sqrt(v), fy = cy ? y : y - r * .55, bs = c.b ? c.b[j >> 2] : 0;
     const fl = bs && rr * rr - v < bs * r * bs * r ? fy - (bs > .5 ? 4 : 2) * (1 - (rr * rr - v) / (bs * r * bs * r)) : fy;
     if (Y >= Math.ceil(Math.max(fl, y - dy)) && Y <= Math.floor(y + dy)) return true;
@@ -52,7 +54,7 @@ const hollow = (c, X, Y, Z) => { const n = c.n;
         if (y > Math.floor(T.at(x, z)) - 2) { if (isM) open++; continue; }   // the skin of the land: no moss in it
         // which hollows it faces: of its own column, of the next one
         let a = 0, b = 0; for (const [dx, dy, dz] of SIX) if (!vox(L, x + dx, y + dy, z + dz)) { if ((x + dx) >> 4 !== x >> 4 || (z + dz) >> 4 !== z >> 4) b++; else a++; }
-        if (isM) { moss++; if (!a && !b) { grown++; if (!SIX.some(([dx, dy, dz]) => near.some(k => hollow(k, x + dx, y + dy, z + dz)))) bare++; } }
+        if (isM) { moss++; if (!a && !b) { grown++; if (!SIX.some(([dx, dy, dz]) => near.some(k => hollow(L, k, x + dx, y + dy, z + dz)))) bare++; } }
         if (a && !b) { own[1]++; if (isM) own[0]++; } else if (b && !a) { next[1]++; if (isM) next[0]++; }
       }
     }

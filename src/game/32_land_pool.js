@@ -336,7 +336,7 @@ const LodPool = {
     if (Lava.wk && ![...live].some(L => L.T === Lava.wk.T)) old.add(Lava.wk.T);
     return old.size;
   },
-  wtrim() { const sh = Mem.share(); for (const L of this.lands.values()) { Settle.fit(L.T, sh * ST_KEEP.part); Roads.fit(L.T, sh * RD_KEEP.part); } },
+  wtrim() { const sh = Mem.share(); for (const L of this.lands.values()) { Settle.fit(L.T, sh * ST_KEEP.part); Roads.fit(L.T, sh * RD_KEEP.part); L.T.karstFit(sh * KARST_KEEP.part); } },
   serve(m) {
     if (typeof GenStore !== 'undefined' && GenStore.handleMsg(m, (ans, tr) => postMessage(ans, tr || []))) return null;
     Settle.now = performance.now() / 1000;

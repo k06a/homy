@@ -671,6 +671,29 @@ const LandGen = Object.assign(Land.prototype, {
     this._genWild(col, X0, Z0, surf, pmax, put, m => { mode = m; });
     return this.foldGen(col);
   },
+  // the mood of a stretch of the deep, a hundred cells or so long: { moss — how far the glowing moss spreads, den — how thick dripstone, crystals and glowing plants
+  // stand (1 — as in the old caves) }. Bare dark rock and gardens of light take turns, so there is something to walk towards; a hall is dressed by its own kind
+  _deepMood(cvs, x, z) {
+    const s = this.seed, v = vnoise(x / 95, z / 95, s + 811), w = vnoise(x / 60, z / 60, s + 812); let den = .1 + 1.1 * clamp((w - .3) * 2.2, 0, 1), moss = (v - .46) * .9;
+    for (const c of cvs) if (c.halls) for (const h of c.halls) if (Math.hypot(x - h.x, z - h.z) < h.R + 8) { den = .12; moss = Math.min(moss, HALL_BARE[h.kind] ? -.5 : .02); }
+    return { den, moss };
+  },
+  // the middle of a passage of the deep stays bare: nothing hangs or stands within two cells of the line one walks along (c.ways), else a thick
+  // stand of dripstone could shut it. → a mark for each of the 256 cells of a column
+  _deepWay(cvs, X0, Z0) {
+    const m = this._dway || (this._dway = new Uint8Array(256)); m.fill(0);
+    for (const c of cvs) if (c.ways) for (const w of c.ways) for (let i = 3; i < w.length; i += 3) {
+      const ax = w[i - 3], az = w[i - 1], ux = w[i] - ax, uz = w[i + 2] - az, l2 = ux * ux + uz * uz || 1; if (Math.min(ax, w[i]) > X0 + 19 || Math.max(ax, w[i]) < X0 - 3 || Math.min(az, w[i + 2]) > Z0 + 19 || Math.max(az, w[i + 2]) < Z0 - 3) continue;
+      for (let o = 0; o < 256; o++) { const x = X0 + (o & 15) + .5 - ax, z = Z0 + (o >> 4) + .5 - az, t = clamp((x * ux + z * uz) / l2, 0, 1); if ((x - ux * t) ** 2 + (z - uz * t) ** 2 < 5.3) m[o] = 1; }
+    }
+    return m;
+  },
+  // the unevenness of the deep's walls round a column (18 × 18, a cell of margin): a share of the radius, then cells to add
+  _deepWob(X0, Z0) {
+    let w = this._wob; if (w && w.X === X0 && w.Z === Z0) return w; w = this._wob = w || new Float32Array(648); w.X = X0; w.Z = Z0;
+    for (let q = 0; q < 324; q++) { const x = X0 - 1 + q % 18, z = Z0 - 1 + (q / 18 | 0); w[q] = .88 + .16 * vnoise(x / 11, z / 11, this.seed + 805) + .07 * vnoise(x / 4, z / 4, this.seed + 806); w[q + 324] = (hash2(x, z, this.seed + 807) - .5) * 1.4; }
+    return w;
+  },
   // Slabs of tilted rock (31_terrcrag.js): slb = [index of the point in the 18 × 18 field, the slab, the ground under it, its thickness upright, m, which slab, …].
   // The beds of a slab lie along its back, so its layers are counted down from the surface; the room under its front is cut out exactly
   // (no roughness of a cave wall: every cell of the plate keeps the plate beside it down to the foot) and has the ground of the place for a floor.
@@ -684,16 +707,31 @@ const LandGen = Object.assign(Land.prototype, {
       if (y1 > g) { WL = _wl[q]; this._nc = 1; const s = this.surf(x, z, g, 0, _bi[q], slb[j + 4], 0, 0, _sd[q], 0, 0, 0), u = this._u; for (let y = g - 5; y < g; y++) this._arr(col, y >> 4)[(y & 15) << 8 | o] = y === g - 1 ? s : u; }
     }
   },
+  // Where the roof of a cave falls in: over a cave there are four cells of rock at least, or the sky. A sphere cut under a slope left a crust of
+  // one to three cells with holes in it, and stones that hung in the air between them. Which columns are open is told by the smooth shape of the walls
+  // (with their roughness every column would answer for itself, and lone ones would stay), and a column with two open neighbours goes with
+  // them. → 18 × 18 marks (a cell of margin), then the same marks with the lone columns: [q + 324]
+  _caveFall(cvs, X0, Z0) {
+    let lo = LSY, on = 0; for (let q = 0; q < 324; q++) if (_hs[q] < lo) lo = _hs[q];
+    const m = this._cfall || (this._cfall = new Uint8Array(648)); m.fill(0);
+    for (const c of cvs) { if (c.rock || c.cy) continue; const n = c.n, wob = c.deep ? this._deepWob(X0, Z0) : null;
+      for (let j = 0; j < n.length; j += 4) { const x = n[j], y = n[j + 1], z = n[j + 2], r = n[j + 3], e = r * 1.14 + 1; if (y + e < lo - 4 || x + e < X0 || x - e > X0 + 16 || z + e < Z0 || z - e > Z0 + 16) continue;
+        for (let q = 0; q < 324; q++) { if (m[q] || _fl[q] || _pl[q] || _lf[q] === 4 || _hs[q] < _wl[q]) continue; const ax = X0 - .5 + q % 18 - x, az = Z0 - .5 + (q / 18 | 0) - z, rr = wob ? r * wob[q] : r, v = rr * rr - ax * ax - az * az; if (v > 0 && y + Math.sqrt(v) >= _hs[q] - 4) m[q] = on = 1; } } }
+    if (on) for (let q = 19; q < 305; q++) m[q + 324] = m[q] || (m[q - 1] + m[q + 1] + m[q - 18] + m[q + 18] > 1 ? 1 : 0);
+    return m;
+  },
   _genCaves(col, chArr, X0, Z0, ntn) {
     const T = this.T, B = this.B, ring = [], cvs = T.caves(X0 - 2, Z0 - 2, X0 + 17, Z0 + 17, []);
     if (cvs.length) {
       const wfb = T.gw >= FALL_BED_GW ? T.fallNear(X0 + 8, Z0 + 8) : null;   // the waterfall whose channel may cross this column: a cave leaves the bed under its water
-      const R = this.rfx(), wtr = B.lake[2], tr = this.transp; let c0 = LSY, c1 = 0, hot = 0;
+      const R = this.rfx(), wtr = B.lake[2], tr = this.transp, fall = T.karsts && T.gw >= DEEP_GW ? this._caveFall(cvs, X0, Z0) : null; let c0 = LSY, c1 = 0, hot = 0;
+      const shore = q => _hs[q - 18] < Math.max(_pl[q - 18], _wl[q - 18]) || _hs[q - 1] < Math.max(_pl[q - 1], _wl[q - 1]) || _hs[q + 1] < Math.max(_pl[q + 1], _wl[q + 1]) || _hs[q + 18] < Math.max(_pl[q + 18], _wl[q + 18]);   // open water beside a column
       for (const c of cvs) {
         const n = c.n; if (c.hot) hot = 1;
+        const wob = c.deep ? this._deepWob(X0, Z0) : null;   // the walls of the deep swell and draw in along the passage, with a roughness of a cell: a share of the radius drawn for every column apart would tear a wide vault into a forest of pillars
         for (let j = 0; j < n.length; j += 4) {
           const x = n[j], y = n[j + 1], z = n[j + 2], r = n[j + 3], cy = c.cy ? c.cy[j >> 2] : 0, fy = cy ? y : y - r * .55;
-          const bs = c.b ? c.b[j >> 2] : 0, br2 = bs * r * bs * r;
+          const bs = c.b ? c.b[j >> 2] : 0, br2 = bs * r * bs * r, bd = c.w && c.w[j >> 2] || (bs > .5 ? 4 : 2), bl = c.l && c.l[j >> 2] || Math.ceil(fy) - 1, bf = c.l && c.l[j >> 2] ? bl : fy;   // a basin: bs — its share of the radius, bd — its depth, bl — the level of its water, bf — the floor it is sunk into
           {
             const e = r * 1.14 + 1.5;
             if (!(x + e < X0 || x - e > X0 + 16 || z + e < Z0 || z - e > Z0 + 16)) {
@@ -702,12 +740,12 @@ const LandGen = Object.assign(Land.prototype, {
                 const ax = X + .5 - x, az = Z + .5 - z; if (ax * ax + az * az >= r * r * 1.3) continue;
                 const q = (Z - Z0 + 1) * 18 + X - X0 + 1, kept = _fl[q] || _pl[q] || _lf[q] === 4;
                 if (kept && !c.karst) continue;
-                const rr = c.rock ? r : r * (.86 + .28 * hash2(X, Z, c.sd + (j >> 2))), v = rr * rr - ax * ax - az * az;
+                const rr = c.rock ? r : wob ? r * wob[q] + wob[q + 324] : r * (.86 + .28 * hash2(X, Z, c.sd + (j >> 2))), v = rr * rr - ax * ax - az * az;
                 if (v <= 0) continue;
                 const dy = cy ? cy - y : Math.sqrt(v), h = _hs[q];
                 if (kept && Math.min(h - 1, Math.floor(y + dy)) > h - 7) continue;
-                let wl = _wl[q], fl = fy;
-                if (bs && rr * rr - v < br2) { fl = fy - (bs > .5 ? 4 : 2) * (1 - (rr * rr - v) / br2); wl = Math.max(wl, Math.ceil(fy) - 1); }
+                let wl = c.deep ? 0 : _wl[q], fl = fy;
+                if (bs && rr * rr - v < br2) { fl = bf - bd * (1 - (rr * rr - v) / br2); wl = Math.max(wl, bl); }
                 const ya = Math.max(2, wl, Math.ceil(Math.max(fl, y - dy))), yb = Math.min(h - 3, Math.floor(y + dy));
                 if (yb >= ya && !c.rock) ring.push(s === 0 ? k << 4 : s === 1 ? k << 4 | 15 : s === 2 ? k : 240 | k, ya, yb);
               }
@@ -719,15 +757,20 @@ const LandGen = Object.assign(Land.prototype, {
               const q = (Z - Z0 + 1) * 18 + X - X0 + 1, o = (Z - Z0) << 4 | (X - X0);
               const kept = _fl[q] || _pl[q] || _lf[q] === 4 || (_kp[o] && _kp[o] < LSY);
               if (kept && !c.karst) continue;
-              const rr = c.rock ? r : r * (.86 + .28 * hash2(X, Z, c.sd + (j >> 2)));
+              const rr = c.rock ? r : wob ? r * wob[q] + wob[q + 324] : r * (.86 + .28 * hash2(X, Z, c.sd + (j >> 2)));
               const v = rr * rr - (X + .5 - x) * (X + .5 - x) - (Z + .5 - z) * (Z + .5 - z);
               if (v <= 0) continue;
-              const dy = cy ? cy - y : Math.sqrt(v), h = _hs[q], bed = wfb && X >= wfb.x - 5 && X <= wfb.x + 5 && Z >= wfb.z && Z < wfb.z + FALL_D ? wfb.top - 6 : LSY, yb = Math.min(h - 1, Math.floor(y + dy), bed);
-              let wl = _wl[q], fl = fy;
-              if (kept && yb > h - 7) continue;
-              if (bs && rr * rr - v < br2) { fl = fy - (bs > .5 ? 4 : 2) * (1 - (rr * rr - v) / br2); wl = Math.max(wl, Math.ceil(fy) - 1); }
+              const dy = cy ? cy - y : Math.sqrt(v), h = _hs[q], bed = wfb && X >= wfb.x - 5 && X <= wfb.x + 5 && Z >= wfb.z && Z < wfb.z + FALL_D ? wfb.top - 6 : LSY; let yb = Math.min(h - 1, Math.floor(y + dy), bed);
+              if (fall && !c.rock && !cy && bed === LSY && yb >= h - 12) { if (fall[q + 324]) yb = h - 1; else if (yb >= h - 4) yb = h - 5; }
+              let wl = c.deep ? 0 : _wl[q], fl = fy;   // (the deep is dry under the level of the sea: its rock is whole)
+              if ((kept || c.deep && h < _wl[q]) && yb > h - 7) continue;
+              if (bs && rr * rr - v < br2) { fl = bf - bd * (1 - (rr * rr - v) / br2); wl = Math.max(wl, bl); }
               const ya = Math.max(1, Math.ceil(Math.max(fl, y - dy)));
+              // the rock beside open water stays whole: a passage of the deep that comes to the side of a river, a lake or a brook leaves a wall
+              let g0 = LSY, g1 = 0; if (c.deep) for (const e of [-18, -1, 1, 18]) { const u = Math.max(_pl[q + e], _wl[q + e]); if (_hs[q + e] < u) { if (_hs[q + e] < g0) g0 = _hs[q + e]; if (u > g1) g1 = u; } }
+              if (g1 > g0 && yb >= h - 4) continue;   // (and all the way down: a lip over the passage would hold the water by itself)
               for (let Y = ya; Y <= yb; Y++) {
+                if (Y >= g0 && Y < g1) continue;
                 const brk = chArr[Y >> 4]; if (brk === 0) continue;
                 const a = typeof brk === 'number' ? this._arr(col, Y >> 4) : brk, i = (Y & 15) << 8 | o, id = a[i];
                 if (!id || tr[id] === 2) continue;
@@ -751,7 +794,9 @@ const LandGen = Object.assign(Land.prototype, {
             for (let X = Math.max(X0, Math.floor(x - 3.5)); X <= Math.min(X0 + 15, Math.ceil(x + 3.5)); X++) {
               if ((X + .5 - x) * (X + .5 - x) + (Z + .5 - z) * (Z + .5 - z) > 12.3) continue;
               const o = (Z - Z0) << 4 | (X - X0), q = (Z - Z0 + 1) * 18 + X - X0 + 1;
-              const top = _hs[q] - (_fl[q] || _pl[q] || (_kp[o] && _kp[o] < LSY) ? 8 : 2);
+              const held = _fl[q] || _pl[q] || (_kp[o] && _kp[o] < LSY) || fall && shore(q), sky = fall && !held && yf + 13 > _hs[q] - 4, top = _hs[q] - (held ? 8 : sky ? 0 : 2);   // (the headroom of a stair keeps the law of the roof too: four cells of rock, or the sky)
+              if (sky) _kp[o] = LSY;
+              if (c.deep && _lf[q] === 2 && _hs[q] < yf && _wl[q] < _hs[q]) for (let Y = Math.max(1, Math.floor(_hs[q]) - 2); Y < yf; Y++) { const a = this._arr(col, Y >> 4), i = (Y & 15) << 8 | o; if (!a[i] || tr[a[i]] === 2) a[i] = B.rock; }   // a causeway over the bed of a dry gorge
               for (let Y = yf - 2; Y < yf + 13 && Y < top; Y++) {
                 if (Y < 1) continue;
                 const a = this._arr(col, Y >> 4), i = (Y & 15) << 8 | o, id = a[i];
@@ -765,7 +810,7 @@ const LandGen = Object.assign(Land.prototype, {
       }
       const at = (o, Y) => { const brk = chArr[Y >> 4]; return typeof brk === 'number' ? brk : brk[(Y & 15) << 8 | o]; };
       const wr = (o, Y, id) => { this._arr(col, Y >> 4)[(Y & 15) << 8 | o] = id; };
-      const gm = ring && !hot ? this.gfx().moss : null, pm = this.pm, sdm = this.seed + 783, gz = gm ? T.glow(X0 + 8, Z0 + 8) * .22 : 0;
+      const gm = ring && !hot ? this.gfx().moss : null, pm = this.pm, sdm = this.seed + 783, dm = cvs.some(c => c.deep) ? this._deepMood(cvs, X0 + 8, Z0 + 8) : null, gz = dm ? dm.moss : gm ? T.glow(X0 + 8, Z0 + 8) * .22 : 0, den = dm ? dm.den : 1;
       const moss = (o, Y, k) => {
         const id = at(o, Y); if (!id || Y > _hs[((o >> 4) + 1) * 18 + (o & 15) + 1] - 3) return;
         const m = pm[id]; if (m !== MAT.stone && m !== MAT.dirt) return;
@@ -775,7 +820,7 @@ const LandGen = Object.assign(Land.prototype, {
       };
       if (c1 >= c0) {
         // Collect crystal geode chambers & skylight shafts touching this column
-        const geodes = [], skies = [];
+        const geodes = [], skies = [], way = dm ? this._deepWay(cvs, X0, Z0) : null;
         for (const c of cvs) {
           if (c.geodes) for (const g of c.geodes) if (g[0] + g[3] + 2 >= X0 && g[0] - g[3] - 2 <= X0 + 16 && g[2] + g[3] + 2 >= Z0 && g[2] - g[3] - 2 <= Z0 + 16) geodes.push(g);
           if (c.sky && c.sky.length >= 3) {
@@ -796,8 +841,8 @@ const LandGen = Object.assign(Land.prototype, {
             if (sd2 >= (sk[2] - 1.5) * (sk[2] - 1.5) && sd2 <= (sk[2] + 2.2) * (sk[2] + 2.2)) { nearSky = true; break; }
           }
           for (let Y = Math.max(2, c0); Y <= Math.min(c1, h - 2); Y++) {
-            if (at(o, Y) || (trd && trd.has(Y << 8 | o))) continue;
-            const dn = at(o, Y - 1), up = at(o, Y + 1), r = hash2(x + Y * 57, z, this.seed + 601);
+            if (at(o, Y) || (trd && trd.has(Y << 8 | o)) || (way && way[o])) continue;
+            const dn = at(o, Y - 1), up = at(o, Y + 1), r0 = hash2(x + Y * 57, z, this.seed + 601), r = dm ? (r0 < .5 ? Math.min(.5, r0 / den) : Math.max(.5, 1 - (1 - r0) / den)) : r0;
             if (dn && tr[dn] !== 2) {
               if (inGeode >= 0 && r < .42) {
                 const cid = r < .12 ? B.bio[(inGeode * 2 + (r * 30 | 0)) % 8] : R.crys[inGeode % 3];
@@ -839,6 +884,7 @@ const LandGen = Object.assign(Land.prototype, {
           }
         }
       }
+      if (c1 >= c0) this._genHalls(cvs, X0, Z0, at, wr);   // (32_land_hall.js)
       if (gm) {
         for (let i = 0; i < ring.length; i += 3) for (let Y = ring[i + 1]; Y <= ring[i + 2]; Y++) moss(ring[i], Y, 1);
         if (c1 >= c0) for (let o = 0; o < 256; o++) {

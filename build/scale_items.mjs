@@ -443,6 +443,16 @@ thunderbird x a creature of legends: no real size
 firebird x a creature of legends: no real size
 djinn x a creature of legends: no real size
 lake_monster x a creature of legends: no real size
+lantern_snail x a dweller of the endless caves that nobody has seen: no real size
+ember_moth x a dweller of the endless caves that nobody has seen: no real size
+crystal_beetle x a dweller of the endless caves that nobody has seen: no real size
+glow_train x a dweller of the endless caves that nobody has seen: no real size
+moss_hare x a dweller of the endless caves that nobody has seen: no real size
+air_jelly x a dweller of the endless caves that nobody has seen: no real size
+lamp_strider x a dweller of the endless caves that nobody has seen: no real size
+star_olm x a dweller of the endless caves that nobody has seen: no real size
+cave_ray x a dweller of the endless caves that nobody has seen: no real size
+pebbling x a dweller of the endless caves that nobody has seen: no real size
 sea_serpent x a creature of legends: no real size
 kraken x a creature of legends: no real size
 mermaid x a creature of legends: no real size

@@ -17,20 +17,31 @@
 // A system belongs to one cell of the KARST_G grid and never leaves it, so a column asks its own cell only. It is a pure function of the
 // seed and the cell; the land above it is not changed (heights, roads and towns are the same with and without it).
 const KARST_G = 832, KARST_R = 300, KARST_S = 44;
+const KARST_KEEP = { part: .1, low: .7 };   // what the cave cells of a thread may hold: this part of its share for the land (Mem.share), and how far down a trim takes them
 Object.assign(Terr.prototype, {
   // the system whose box touches the rectangle, pushed to out (Terr.caves)
   karsts(x0, z0, x1, z1, out) {
     if (this.hole) return out;
-    const G = KARST_G;
-    for (let gz = Math.floor(z0 / G); gz <= Math.floor(z1 / G); gz++) for (let gx = Math.floor(x0 / G); gx <= Math.floor(x1 / G); gx++) {
+    const G = KARST_G, M = this.gw >= DEEP_GW ? DEEP_M : 0;   // (the passages of the deep reach over the border of their cell by a radius)
+    for (let gz = Math.floor((z0 - M) / G); gz <= Math.floor((z1 + M) / G); gz++) for (let gx = Math.floor((x0 - M) / G); gx <= Math.floor((x1 + M) / G); gx++) {
       const c = this.karst(gx, gz); if (c && c.x1 >= x0 && c.x0 <= x1 && c.z1 >= z0 && c.z0 <= z1) out.push(c);
     }
     return out;
   },
   karst(gx, gz) {
     const kc = this.kc || (this.kc = new Map()), key = (gx + 32768) * 65536 + (gz + 32768); let c = kc.get(key);
-    if (c === undefined) { const q = this.q; this.q = 0; c = this.karstMake(gx, gz); this.q = q; if (kc.size > 400) kc.clear(); kc.set(key, c); }
+    if (c === undefined) { const q = this.q; this.q = 0; c = this.gw >= DEEP_GW ? this.deepMake(gx, gz) : this.karstMake(gx, gz); this.q = q; if (kc.size > 400) { kc.clear(); this.kb = 0; }
+      if (c) this.kb = (this.kb || 0) + (c.nb = 8 * (c.n.length + c.b.length * 3 + c.f.length) + 300 * (c.ways ? c.ways.length : 0)); kc.set(key, c); }
+    if (c) c.t = this.kt = (this.kt || 0) + 1;
     return c;
+  },
+  // A cell of the endless caves is 60 to 170 KB, and a thread that makes far tiles all over a long view met four hundred of them (47 MB of a
+  // phone's 65). Like the buckets of the road cells (Roads.fit): over `cap` bytes the cells looked up longest ago go, down to KARST_KEEP.low
+  // of it. A cell is a function of the seed and its place, so one that is asked again is made again, the same
+  karstFit(cap) {
+    const kc = this.kc; if (!kc || !(this.kb > cap)) return 0; let cut = 0;
+    for (const [k, c] of [...kc].filter(e => e[1]).sort((a, b) => a[1].t - b[1].t)) { if (this.kb <= cap * KARST_KEEP.low) break; kc.delete(k); this.kb -= c.nb; cut++; }
+    return cut;
   },
   karstMake(gx, gz) {
     const G = KARST_G, S = KARST_S, s = this.s, H = k => hash2(gx, gz, s + 700 + k);

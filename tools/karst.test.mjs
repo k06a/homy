@@ -1,4 +1,5 @@
 // Deep cave systems (src/game/31_terrkarst.js), without a browser: node tools/karst.test.mjs
+// (worlds before generator 153: from DEEP_GW on the caves have no end, tools/deep.test.mjs)
 // Rules (docs/ARCHITECTURE.md, "Underground"):
 //  1. a system is a pure function of the seed and its cell: a fresh copy of the game asked in another order makes the same spheres;
 //  2. it stays inside its cell of the grid, inside the world's height and away from the home; every sphere touches the rest (one network);
@@ -13,14 +14,14 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import { game, land, dense, many } from './gen/lib.mjs';
 const W = await game(), W2 = await game(), STEP = 2, H = 9, G = 832;
-const spec = seed => ({ seed, site: ['town'], biome: 'meadow', town: 1, outs: [] });
+const spec = seed => ({ seed, site: ['town'], biome: 'meadow', town: 1, outs: [], gw: W.DEEP_GW - 1 });
 let systems = 0, spheres = 0, lakes = 0, walked = 0, skies = 0, levels = 0; const fails = [];
 const fail = m => { if (fails.length < 30) fails.push(m); };
 const all = (T, n) => { const o = []; for (let gz = -n; gz < n; gz++) for (let gx = -n; gx < n; gx++) { const c = T.karst(gx, gz); if (c) o.push([gx, gz, c]); } return o; };
 const pick = [];
 for (let seed = 1; seed <= (process.env.ONLY ? 0 : 6); seed++) {
   const A = land(W, spec(seed)).L, B = land(W2, spec(seed)).L, TA = A.T, TB = B.T;
-  assert.ok(TA.gw >= W.GENV.gw, 'the test worlds are made with the current generator');
+  assert.equal(TA.gw, W.DEEP_GW - 1, 'the test worlds are made with the last generator that had single systems');
   // 5. the heights first, on a land that never heard of a system
   const P = []; for (let i = 0; i < 80; i++) P.push([Math.round((W.hash2(i, 1, seed) - .5) * 6000), Math.round((W.hash2(i, 2, seed) - .5) * 6000)]);
   const h0 = P.map(([x, z]) => TA.at(x, z));
