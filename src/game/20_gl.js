@@ -778,7 +778,8 @@ void main(){
   if (uGlow.x > 0.) { vec2 uv = (vec2(p) + .5)/uRes; vec3 b = vec3(0.);   // the bloom: its mip levels summed, each as a tent of four bilinear taps
     for (int i = 0; i < 6; i++) { if (float(i) >= uGlow.w) break; vec2 t = .5/vec2(textureSize(uBloom, i)); float l = float(i);
       b += textureLod(uBloom, uv - t, l).rgb + textureLod(uBloom, uv + t, l).rgb + textureLod(uBloom, uv + vec2(t.x, -t.y), l).rgb + textureLod(uBloom, uv + vec2(-t.x, t.y), l).rgb; }
-    if (uGlow.y > .5) { vec3 a = max(c, 0.); b *= .25*uGlow.x; float m = max(b.r, max(b.g, b.b)); c = sqrt(a*a + b*(m/(m + .03))); }   // (light adds as light; the foot of the halo is eased, or the root shows the edge of the blur) else c += b*.25*uGlow.x; }
+    // (light adds as light; the foot of the halo is eased, or the root shows the edge of the blur)
+    if (uGlow.y > .5) { vec3 a = max(c, 0.); b *= .25*uGlow.x; float m = max(b.r, max(b.g, b.b)); c = sqrt(a*a + b*(m/(m + .03))); } else c += b*.25*uGlow.x; }
   if (uGrS.a >= 0.) c = grade(c);
   float pk = max(c.r, max(c.g, c.b)); vec3 hc = pk > uGlow.z ? c*(uGlow.z/pk) : c;
   o2 = vec4(floor(hc*uLevels + th)/uLevels/uGlow.z, 1.);
