@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  786: {
+  787: {
     ru: [
       "🗿 Посреди ровной земли теперь вырастают одинокие горы: гладкие каменные купола, острые пики, столовые скалы и группы каменных башен. Они редкие, видны издалека и стоят там, где гор не ждёшь",
       "🪨 Из земли торчат огромные наклонные плиты: по спине можно взойти на гребень, а под нависающим краем спрятаться. Лес у подножия расступается, а новые города встают рядом, а не поверх",
@@ -11,6 +11,16 @@ export const NOTES = {
     en: [
       "🗿 Lone mountains now rise from level land: smooth rock domes, sharp peaks, buttes and groups of stone towers. They are rare, seen from far away and stand where no mountain is expected",
       "🪨 Huge tilted slabs stick out of the ground: walk up the back to the crest, or shelter under the overhanging edge. The wood parts at their foot, and new towns stand beside them, not on top",
+    ],
+  },
+  786: {
+    ru: [
+      "🌾 Трава больше не из кубиков: луга, рожь с колосьями, лаванда, камыш и цветы стали тонкими гнутыми травинками. Блоками остались земля, деревья и дома",
+      "🌱 У травы своя высота для каждого места: мох в лесу, стриженый газон у дома, луг с кочками, степь, осока у воды и рожь по пояс. По ней идут волны ветра, а где прошли, остаётся тропа",
+    ],
+    en: [
+      "🌾 Grass is no longer made of cubes: meadows, rye with its ears, lavender, reeds and flowers are thin curved blades now. The ground, the trees and the houses are still blocks",
+      "🌱 Every place grows grass of its own height: moss in the woods, a mown lawn by the house, a tussocky meadow, steppe, sedge by the water and waist-high rye. The wind runs over it in waves, and whoever walks through leaves a trail",
     ],
   },
   785: {

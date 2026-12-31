@@ -1059,9 +1059,36 @@ sign on the big map).
   vertex's height over its root (wind byte 16 + level, up to `PLANT_LV` = 12; the padded chunk copy reaches `PADB` = 12 cells below
   the chunk so a stem across a chunk's floor knows its root) and the corner of its cell, so every vertex of a stem gets the same
   rotation: cells stay cubes, stay stacked, keep the stem's length, and the foot pivots on its edge towards the walker without
-  lifting off. Never displace plant vertices one by one (that shears the voxels). Test: `tools/trample.test.mjs` PART=bend (the
+  lifting off. (This is the picture of the plants that still are cubes: those that hang from something, the lot in the start screen,
+  WebGPU. A rooted plant is a blade, next section, and leans as one arc.) Never displace plant vertices one by one (that shears the voxels). Test: `tools/trample.test.mjs` PART=bend (the
   real shader through transform feedback: distances kept, the foot's edge fixed, near-chunk records bend like vertices) and
   PART=pad (a reed across the chunk floor; Rust and JS meshers give the same bytes).
+
+### Grass is drawn as blades, by the height its ground gives it
+
+- **The world is blocks; what grows out of the ground and is thinner than a block is drawn as itself.** Grass, moss, corn, reeds and
+  flowers are curved blades (`Blade`, 23_blade.js); trees, bushes, hedges, mushrooms, bales and the ground under it all stay blocks. A kind
+  of blade is a row of `BLADE_K` (how many in a cell, width, lean, stiffness, head, petals); a new low plant is a new row, never a mesh or a
+  shader of its own.
+- **The blades are a picture, the cells are the truth.** The land keeps every plant as a stack of plant cells, so the generator, the trails
+  of feet and wheels, the plough, the mower, the crops and the saves know nothing of the blades. One rule says which cells they stand for: a
+  stack of plant cells with a root (`Blade.holds`), and a glowing flower with its pale stem. `Blade.strip` takes just those cells out of the
+  mesher's copy and `Blade.scan` writes just those down as records, so nothing is drawn twice and nothing is lost; a plant that hangs in the
+  air stays a cube.
+- **Height is a function of the place and the ground.** A stack is as tall as its cells (rye, reeds). The turf between them has the height its
+  ground gives it (`Blade.turf`, a pure function of the ground, the place and the seed): moss under trees 3 to 7 cm, a mown lawn 6 cm, a
+  meadow from 6 cm up to the tussocks it rises into, steppe and sedge 10 to 60 cm, standing rye 1.2 m. It changes smoothly from cell to cell,
+  and it spreads a little over the edge of its cell, so two grounds meet in a ragged line. Where somebody has just walked it lies.
+- **One light, one wind.** A blade is shaded by the main fragment shader with the material fixed (`#define BLADE`), so lamps, weather,
+  shadows and the glow at night are those of the blocks round it; it leans by `waveAt`, `gustAt` and `uPart` as everything else does. The
+  sods under the blades take the light of the blades, sides too: a step of one block in a meadow is no bright line.
+- **Fewer and wider with the distance, never gone in a frame.** The number of blades of a cell falls continuously with the distance and
+  the quality (`BLADE.full`, `pow`, `dens`), what is left out is made up for by the width of what stays, and no blade is thinner than a pixel.
+  No vertex is stored: 8 bytes a plant or a cell of turf, about 200 of them a column.
+- Built on: Wohllaib, *Procedural Grass in Ghost of Tsushima* (GDC 2021); Jahrmann & Wimmer, *Responsive Real-Time Grass Rendering for
+  General 3D Scenes* (I3D 2017); Cook, Halstead, Planck & Ryu, *Stochastic Simplification of Aggregate Detail* (SIGGRAPH 2007).
+- Test: `tools/blade.test.mjs` (every plant cell of real lands is a blade or a cube and never both; a flower and a mushroom told apart; the
+  order and the smoothness of the heights; a leaning blade keeps its length; the number of blades is continuous).
 
 ### Where water may show
 

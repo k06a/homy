@@ -169,6 +169,7 @@ flat in vec3 vSea;
 flat in vec2 vSg;
 uniform vec4 uSw, uSw2, uSeaZ, uRip[4], uUW, uBio; uniform vec3 uUWC;   // uUW: the eye is under water (w) whose surface is at height x, y is the density of the water; uUWC its colour
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
+uniform float uTurf;   // how far the turf is drawn as blades (23_blade.js); 0: it is not
 uniform float uShow;   // the share of a body that is shown (71_vis.js): 1 all of it, less while it dissolves in or out
 uniform vec4 uTint, uGrid, uCut, uCut2;
 uniform vec4 uJL, uJLC;   // the flame of a flamethrower (79_jet.js): where it is and how far it lights; its light (rgb)
@@ -207,6 +208,9 @@ float shStill(vec3 p, vec3 n, float rnd, float open){
   float edge = max(abs(s.x), abs(s.y)); if (edge > .99) return 1.; if (s.z > 1.) return open;
   s = s*.5 + .5; vec4 P = uShP[l]; float L = uShL[l], z = s.z - P.z;
   if (l == 2) return mix(shTap(s.xy, L, z), 1., smoothstep(.85, .99, edge));
+#ifdef BLADE
+  return shTap(s.xy, L, z);
+#endif
   // a nearer map holds only what stands close by: is there anything in the next map that casts from beyond its reach?
   vec3 f = (uShM[l + 1]*vec4(p + n*uShP[l + 1].w, 1.)).xyz*.5 + .5; vec4 Q = uShP[l + 1];
   float fd = texture(uShT, vec3(f.xy, uShL[l + 1])).r;
@@ -306,8 +310,13 @@ void main(){
   vec3 an = abs(vN);
   if (vRot > .5 && vRot < 1.5) { t = t.zyx; an = an.zyx; } // batched furniture rotated by 90°: the material pattern uses the model's own axes
   vec2 ab = an.x > .5 ? t.zy : an.y > .5 ? t.xz : t.xy;
-  int m = int(vMat + .5);
-  vec3 vc = vCol, c = vSm > .5 ? vColF : vCol, sn = vec3(0., 1., 0.); float al = 1., em = 0., gw = 0., ao = vAO;
+  // BLADE: this same shader for the grass (23_blade.js): the material fixed, so what tells one block from another falls away in the compiler
+#ifdef BLADE
+  const int m = 0; vec3 c = vCol;
+#else
+  int m = int(vMat + .5); vec3 c = vSm > .5 ? vColF : vCol;
+#endif
+  vec3 vc = vCol, sn = vec3(0., 1., 0.); float al = 1., em = 0., gw = 0., ao = vAO;
   float n1 = h3(t);
   if (m == 0 || m == 23) c *= .97 + .06*n1;
   else if (m == 1) { // brick
@@ -323,9 +332,10 @@ void main(){
     if (q.x < .5 || q.y < .5) c *= .76; else { c *= .95 + .08*h3(vec3(floor(ab/8.), 5.)); if (q.x < 1.5 && q.y > 6.5) c *= 1.07; }
   } else if (m == 4) { // grass (from the side: soil with a green edge)
     float ty = mod(t.y,4.);
-    if (an.y < .5 && ty < 3. - step(.6, h3(vec3(ab.x, 7., floor(t.y/4.))))) c = vec3(.43,.31,.2)*(.85 + .3*n1);
+    if (an.y < .5 && ty < (uTurf > 0. ? 1. : 3.) - step(.6, h3(vec3(ab.x, 7., floor(t.y/4.))))) c = vec3(.43,.31,.2)*(.85 + .3*n1);
     else {
-      c *= .84 + .32*n1; if (h3(t*1.7 + 3.) > .88) c *= 1.16;
+      float tk = uTurf > 0. ? smoothstep(uTurf*.45, uTurf*.9, distance(vWorld, uEye)) : 1.;   // under the blades (23_blade.js) the ground is plain and in their shade
+      c *= mix(.8, .84 + .32*n1, tk); if (h3(t*1.7 + 3.) > .88) c *= 1. + .16*tk;
       if (an.y > .5) { // wind waves run over the grass: light and dark bands
         float k = 1. - smoothstep(500., 900., distance(vWorld.xz, uEye.xz));   // (farther a pixel is wider than the pattern)
         if (k > 0.) c *= 1. + .3*k*min(uWind.z, 1.4)*(floor(waveAt(floor(vWorld.xz*2.)*.5)*5. + .5)*.2 - .4);
@@ -455,6 +465,9 @@ void main(){
     if (cu*.7 + n1*.3 < .4) { gw = br*.08; c = vec3(.37,.32,.28)*(.8 + .4*n1); }
     else { gw = br*(.4 + .8*cu); c = mix(c, vec3(dot(c, vec3(.3,.5,.2))), .5)*(.26 + .14*cu + .08*n1); }
   }
+#ifdef BLADE
+  BLADE   // the colour of a blade and of a petal (23_blade.js)
+#endif
   // a light of its own (19_glow.js): as bright as its material says while it is on. A colour over white (a brake lamp at 3× its red, a
   // beacon) says the light is that much brighter: the hue goes on, the excess joins its brightness, so it too goes through emit()
   if (em > .5) { float pk = max(max(c.r, c.g), max(c.b, 1.)); c = emit(c/pk, mix(1., LUM[m]*pow(pk, ${GLOW.gamma.toFixed(1)}), uLit)); }
@@ -466,6 +479,9 @@ void main(){
   if (em < .5) {
     vec3 pw = fwidth(vPos); c = mix(c, vc*.94, smoothstep(2., 5., max(pw.x, max(pw.y, pw.z))));   // far away the material pattern blends into a flat colour (no shimmer)
     vec4 lg = vec4(1., 0., 0., 1.); vec3 alb = c, sp = (floor(vWorld*4. + vWN*.5) + .5)*.25;   // sp — the centre of the texel in front of the face
+#ifdef BLADE
+    sp = vWorld + vec3(0., .12, 0.);
+#endif
     // Where the light volume does not reach, a texel is open land under the sky, unless it is under a cover (35_tunnel.js Cover): a face
     // says so in its byte (vRot from 224: a block laid under the crown of a tunnel), a body in uCov. Then no sky and the lamps of the cover
     if (cov) lg = vec4(0., (cvb - 224.)/31., 0., 0.);
@@ -476,7 +492,10 @@ void main(){
     if (uUW.w > 0. && vWorld.y < uUW.x) lg.r = max(lg.r, .8);   // seen from under water: water lets the light of the sky through (the volume counts it as a roof)
     float ad = seen(uDay, lg.r);   // the eye's adaptation at this texel (19_glow.js): how much of a lamp's light on it is seen
     vec3 wn = sn.y < .999 ? sn : vWN;
+#ifndef BLADE
     if (vSm > .5) { wn = normalize(cross(dFdx(vWorld), dFdy(vWorld))); if (wn.y < 0.) wn = -wn; wn = normalize(wn + vec3(0., .6, 0.)); }   // smooth far relief: the slope of the triangle itself, softened
+    if (m == 4 && uTurf > 0. && vWN.y > -.5) wn = normalize(mix(vec3(0., 1., 0.), wn, smoothstep(uTurf*.45, uTurf*.9, distance(vWorld, uEye)) + .001));   // the side of a sod among the blades takes the light as they do: no bright dash along each step of the ground
+#endif
     // the light of the sky (weaker where less of the sky is seen; a room under a roof is filled by what bounces in through its windows)
     // + the direct light of the sun or the moon where nothing stands in its way; lamps light their surroundings on their own
     float ndl = dot(wn, uSun), ind = .87 + .09*wn.y + .05*wn.x, sh = 0.;
@@ -518,7 +537,12 @@ void main(){
     // lg.r is the share of the sky the texel sees. The sea sparkle of plankton glows in its own blue, 23_sea.js)
     vec3 gp = (m == 9 ? vec3(.3,.82,1.) : vCol)*gw*ad; c = min(c + gp, vec3(1.)) + emit(gp, m == 9 ? LUM_SEA : LUM[m == 28 ? 28 : 24]) - gp;
   }
-  if (!gl_FrontFacing) {
+#ifdef BLADE
+  bool back = false;
+#else
+  bool back = !gl_FrontFacing;
+#endif
+  if (back) {
     if (uUW.w > 0.) {   // from under water only the water surface is drawn from behind: its underside
       if (m != 9 || an.y < .5) discard;
       // Snell's window: all the sky above squeezes into a cone of 48.6° around the vertical (cos = .66 for n = 1.33);
@@ -561,6 +585,10 @@ void main(){
   c = mix(c, uFogCol, max(cov ? 0. : 1. - exp(-fd*uFogK), fw2));   // (the haze is the light of the sky scattered on the way: under a cover there is none, a tunnel is seen to its end)
   }
   c = mix(c, uTint.rgb, uTint.a);
+#ifdef BLADE
+  o = vec4(c, .5);   // no outline round a blade
+  return;
+#endif
   o = vec4(c, uShow < 1. ? .5 : mix2 > 0. && al*uAlpha > .99 ? .74 - .24*mix2 : al*uAlpha > .99 && pud > 0. ? 1. + pud : al*uAlpha);   // .5: the mark of a body that dissolves (FS_POST draws no outlines through its dither); nothing else writes that alpha. Over 1: wet ground, by how much it mirrors (Puddle.run)
 }`;
 
@@ -859,7 +887,7 @@ class Mesh {
 const QCorner = [[1, 2, 3, 4], [5, 6, 7, 8]].map(v => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(v), gl.STATIC_DRAW); return b; });
 class QMesh {
   // near: the records of near columns (see packQuads) instead of those of far tiles
-  constructor(near) { this.vbo = gl.createBuffer(); this.vo = this.vt = this.sm = this.gm = null; this.nq = this.ns = this.nt = 0; this.bytes = 0; this.near = near ? 1 : 0; }
+  constructor(near) { this.vbo = gl.createBuffer(); this.vo = this.vt = this.sm = this.gm = null; this.tb = null; this.nq = this.ns = this.nt = 0; this.bytes = 0; this.near = near ? 1 : 0; }
   _vao(off) {
     const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.SHORT, false, 16, off); gl.vertexAttribDivisor(0, 1);
@@ -894,13 +922,14 @@ class QMesh {
   read(off, len) { return cardBytes(this.vbo, off, len); }
   // all that upload takes, read back from the card: who keeps a mesh (the saved view) keeps this and lists no parts of its own
   // (docs/ARCHITECTURE.md, "What is kept of a mesh is all of it": tools/viewsnap.test.mjs)
-  pack() { return { buf: this.read(0, this.bytes), nq: this.nq, nt: this.nt, ns: this.ns, sbuf: this.sm ? this.sm.read(0, this.ns * 64) : null, gbuf: this.gm ? this.gm.read(0, this.gm.bytes) : null }; }
-  _drop() { if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free(); if (this.gm) this.gm.free(); this.vo = this.vt = this.sm = this.gm = null; }
+  pack() { return { buf: this.read(0, this.bytes), nq: this.nq, nt: this.nt, ns: this.ns, sbuf: this.sm ? this.sm.read(0, this.ns * 64) : null, gbuf: this.gm ? this.gm.read(0, this.gm.bytes) : null, ...BladeBuf.pack(this.tb) }; }
+  _drop() { if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free(); if (this.gm) this.gm.free(); this.vo = this.vt = this.sm = this.gm = null; if (this.tb) { this.tb.free(); this.tb = null; } }
   _set(d, bytes) {
     Mem.gpu += bytes - this.bytes; this.bytes = bytes; this.nq = d.nq; this.nt = d.nt; this.ns = d.ns | 0;
     if (d.nq) this.vo = this._vao(0); if (d.nt) this.vt = this._vao(d.nq * 16);
     if (this.ns) { this.sm = new Mesh(); this.sm.upload(d.sbuf, d.ns); }
     if (d.gbuf) this.gm = new GridMesh(d.gbuf);
+    if (d.tbuf) this.tb = new BladeBuf(d);   // the grass of a near group (23_blade.js)
   }
   // the same call as Mesh.draw of a tile: (0, opaque) or (opaque, see-through)
   draw(q0) {
@@ -912,39 +941,8 @@ class QMesh {
   }
   free() {
     if (this._wb) { Wgpu.gone(this._wb); this._wb = null; }
-    if (!this.vbo) return; if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free(); if (this.gm) this.gm.free();
+    if (!this.vbo) return; if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free(); if (this.gm) this.gm.free(); if (this.tb) { this.tb.free(); this.tb = null; }
     gl.deleteBuffer(this.vbo); this.vbo = this.vo = this.vt = this.sm = this.gm = null; Mem.gpu -= this.bytes; this.bytes = 0;
-  }
-}
-
-// The ground of a far tile as one sloped surface: a grid of 33×33 shared vertices (16 bytes each), two triangles a cell, one
-// index list for all tiles. Every cell has a vertex of its own as the last of both its triangles (the provoking vertex),
-// which carries the colour of the cell: the cells stay flat patches of one colour, lit by the slope of each triangle.
-const GridIdx = (() => {
-  const n = GRID_N, V = n + 1, a = new Uint16Array(n * n * 6);
-  for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
-    const o = (k * n + i) * 6, va = k * V + i, vb = va + 1, vc = va + V, vd = vc + 1;
-    a[o] = vb; a[o + 1] = va; a[o + 2] = vd; a[o + 3] = va; a[o + 4] = vc; a[o + 5] = vd;   // both end on d: the cell's own vertex
-  }
-  const b = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, a, gl.STATIC_DRAW); return b;
-})();
-class GridMesh {
-  constructor(buf) {
-    this.vao = gl.createVertexArray(); this.vbo = gl.createBuffer(); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.SHORT, false, 16, 0);
-    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 16, 8);
-    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, false, 16, 12);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, GridIdx); gl.bindVertexArray(null); this.bytes = buf.byteLength; Mem.gpu += this.bytes;
-    if (typeof Wgpu !== 'undefined') Wgpu.took(this, buf); this._wver = 1;
-  }
-  read(off, len) { return cardBytes(this.vbo, off, len); }
-  draw() {
-    if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.drawGrid(this); return; }
-    gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, GRID_N * GRID_N * 6, gl.UNSIGNED_SHORT, 0);
-  }
-  free() {
-    if (this._wb) { Wgpu.gone(this._wb); this._wb = null; }
-    if (!this.vao) return; gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); this.vao = this.vbo = null; Mem.gpu -= this.bytes; this.bytes = 0;
   }
 }
 
@@ -1162,7 +1160,7 @@ const Render = {
   // set up the main shader
   // the uniforms of the main fragment shader for a program that shares it (the main one, the sea sheet)
   uni(u, cam, o) {
-    gl.uniform2f(u.uLod, 0, 1e9); gl.uniform4f(u.uOwn, 0, 0, 0, 0); gl.uniform1i(u.uOwnT, OWN_U); gl.uniform1f(u.uCov, 0); gl.uniform1f(u.uLFade, cam.ortho ? 48 : 6);
+    gl.uniform2f(u.uLod, 0, 1e9); gl.uniform4f(u.uOwn, 0, 0, 0, 0); gl.uniform1i(u.uOwnT, OWN_U); gl.uniform1f(u.uCov, 0); if (u.uTurf) gl.uniform1f(u.uTurf, cam.ortho || !Blade.live() ? 0 : Blade.reach()); gl.uniform1f(u.uLFade, cam.ortho ? 48 : 6);
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Wx.ambient()); Wx.bind(u, cam); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh && !Sky.classic) ? 1 : Sky.classic ? -1 : 0); gl.uniform1f(u.uTime, this.time);
     gl.uniform4fv(u.uWind, Wind.u); if (u.uGustF) { gl.uniform4fv(u.uGust, Wind.gs); gl.uniform4fv(u.uGustF, Wind.gf); gl.uniform4fv(u.uWave, Wind.wv); } if (u.uFarm) { gl.uniform1f(u.uFarm, Farm.day()); gl.uniform1i(u.uFarmS, Farm.w ? Farm.w.T.s | 0 : 0); } if (u.uPart) gl.uniform4fv(u.uPart, Grass.part);
     const dy = this.day; gl.uniform1f(u.uDay, dy); Glow.uni(u, dy);
