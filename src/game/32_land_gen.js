@@ -576,7 +576,7 @@ const LandGen = Object.assign(Land.prototype, {
     const trl = Wood.near(T, X0, Z0, X0 + 15, Z0 + 15, 3, []), tw = trl && trl.length ? WOOD.tw : 0;
     const eco = Eco.on(T);
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
-      const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k; WL = _wl[q];
+      const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k, b0 = _bi[q]; WL = _wl[q];
       const sl = Math.max(Math.abs(h - _hs[q - 1]), Math.abs(h - _hs[q + 1]), Math.abs(h - _hs[q - 18]), Math.abs(h - _hs[q + 18]));
       let s, u, rk, rd = 1, tr = 0; _rc[k * 16 + i] = 0;
       const rs = _fl[q] ? T.road(x, z) : 0;
@@ -608,7 +608,8 @@ const LandGen = Object.assign(Land.prototype, {
         if (rk === 4) { _rc[k * 16 + i] = 1; rd = 1; }
         if (tw && !rd && this.trod(s) && !T.penNear(x, z, 4) && Wood.dist(trl, x + .5, z + .5) < tw + hash2(x, z, 78) * .8) { tr = 1; s = this.trail(); }
       }
-      if (rd && !_pl[q] && _hs[q] >= WL && Eco.snowy(T, x, z, _bi[q])) snow[k * 16 + i] = 1;
+      _bw[q] = Eco.way(T, b0, _bi[q]);   // (the snow of a way here, and of a deck over it: Span.build)
+      if (rd && !_pl[q] && _hs[q] >= WL && Eco.snowy(T, x, z, _bw[q])) snow[k * 16 + i] = 1;
       surf[k * 16 + i] = s; under[k * 16 + i] = u;
       _kp[k * 16 + i] = s === B.asph || s === B.line || rs || _rd[q] || _rb[q] ? Math.max(h, _rb[q]) + (_rd[q] === 5 && !_rb[q] ? 14 : KEEP) : tr ? h + 14 : 0;
     }

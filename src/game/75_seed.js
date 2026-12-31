@@ -67,7 +67,8 @@
 // gw 153: a seam is a band, not a line (31_ecotone.js ECO_GW): two kinds of land stand in patches in each other, stones lie under a rock, a water has
 // margins of sand, gravel, mud and turf; a high cut or bank is uneven and benched, a way has a verge of gravel, stones lie where its bank stands in
 // water, and bushes grow on its skirts
-const GENV = { gh: 14, gl: 13, gw: 153 };
+// gw 154: a road, a track and a bridge turn white once, along one line: their snow asks the plain biome (31_ecotone.js WAY_SNOW_GW)
+const GENV = { gh: 14, gl: 13, gw: 154 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 12, gl: 12, gw: 122 };
 const Seed = {

@@ -5171,6 +5171,10 @@ module holds the law for all of them, `Eco` (`src/game/31_ecotone.js`, gate `ECO
 - **The ground of an earthwork is that of its place** (`Eco.work`): a verge of gravel beside a paved way, rock in a deep cut, stones where a bank stands
   in water, turf where the slope holds it. Bushes, ferns and tussocks grow on its skirts (`Eco.bank`), no nearer to a carriageway than `ECO.bush`,
   and no trunk.
+- **What is driven on turns once** (`WAY_SNOW_GW` = gw 154). The snow of a road, a track or a deck is a cell high, so a patch of it is a step under the
+  wheels: in the first worlds of this law 230 steps along the tracks and 33 along the decks of one world. A way asks `Eco.snowy`, which reads the plain
+  biome: the snow begins along one line across it, and only the land beside it goes over in patches. The same for any cover that has a height: if
+  something moves over it, it has one edge.
 - **A coarse caller sees the same.** `step` leaves out what is finer than its cells; the far tiles, the map and the exact blocks call one chain.
 
 **Applies to** every border drawn on the ground from now on. A new kind of ground says where its band is by `Eco.wob`, a new earthwork blends by
@@ -5179,7 +5183,8 @@ a bridge, the edge between two fields (a real one is a line).
 
 **Tests.** `tools/ecotone.test.mjs`: `band` (both kinds on both sides of a border, thinning out; no seam along the blocks the borders are looked up by;
 the plain biome is that of the version before), `order` (the cover and the plants do not depend on what was asked before; the coarse ground follows the
-exact one), `face` (exact at both ends, never outside them, low ones plain, high cuts benched), `ways` (verges, bushes off the carriageway, fields without holes).
+exact one), `face` (exact at both ends, never outside them, low ones plain, high cuts benched), `ways` (verges, bushes off the carriageway, fields without holes,
+the snow of a way in one piece); `tools/deck.test.mjs` and `tools/ramp.test.mjs` measure the steps on the made roads.
 
 Built on: the ecotone of plant ecology (Clements 1905); Cordonnier et al., "Authoring landscapes by combining ecosystem and terrain erosion simulation"
 (ACM TOG 36(4), 2017) for soil, stones and plants that follow the relief; the biome dither of Minecraft's Pufferfish mod for looking the biome up aside;
