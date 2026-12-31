@@ -201,7 +201,11 @@ try {
     const dev = G.Wgpu.dev, W = G.Walk, p = W.p, B = G.dbg.Blade, can = G.Wgpu.canFrame, T = 20; G.Shadow.on = false; G.Shadow.off(); G.Wx.take(1);
     const put = () => { p.fly = true; p.x = 60; p.z = 90; p.y = W.w.T.at(60, 90) + 14; W.eyeY = p.y + 7; p.yaw = 1.45; p.pitch = -.7; p.vx = p.vy = p.vz = 0; W.night = false; W.dayT = 140; G.Sky.t = 140; G.Sky.tick(.016, 140); };   // (a dry noon: the drops of the rain are drawn by the first renderer alone)
     const fr = G.Render.frame; G.Render.frame = () => {};   // (a software card draws a frame in a second or two: none while the land is made)
-    for (let i = 0; i < 200 && (i < 40 || !W.w._idle); i++) { put(); W.w.update(p.x, p.y, p.z, 40, 0, 0); await new Promise(r => setTimeout(r, 30)); }
+    // the land and its light are made whole first, however long this machine takes: what came in between the two frames was in one of them only
+    const w = W.w, t0 = performance.now(), late = () => performance.now() - t0 > 240e3, nap = ms => new Promise(r => setTimeout(r, ms));
+    for (let i = 0; (i < 40 || !w._idle) && !late(); i++) { put(); w.update(p.x, p.y, p.z, 40, 0, 0); await nap(30); }
+    while ((!w.lightTick(40) || w.lv.job || w.ltBox || w.ltDirty || w.ltIn) && !late()) await nap(10);
+    const made = !late();
     const px = async wg => {   // the picture of a frame: rows of RGBA, from the top
       G.Wgpu.canFrame = wg ? can : () => false; for (let i = 0; i < 3; i++) { put(); fr.call(G.Render, T, 0); }
       const w = G.Render.rt.w, h = G.Render.rt.h, C = document.createElement('canvas'), c = C.getContext('2d'); C.width = w; C.height = h;
@@ -218,10 +222,11 @@ try {
     const grain = a => { let s = 0, n = 0; for (let y = 0; y < a.h; y++) for (let x = 1; x < a.w; x++) { const o = (y * a.w + x) * 4; s += Math.abs(a.d[o + 1] - a.d[o - 3]); n++; } return s / n; };
     dev.pushErrorScope('validation'); const wg = await px(true), val = await dev.popErrorScope(), g = await px(false), draw = B.draw; B.draw = () => {}; const bare = await px(true); B.draw = draw; G.Wgpu.canFrame = can; G.Render.frame = fr;
     const rnd = v => +v.toFixed(2), png = a => { const C = document.createElement('canvas'), c = C.getContext('2d'), I = c.createImageData(C.width = a.w, C.height = a.h); I.data.set(a.d); for (let i = 3; i < I.data.length; i += 4) I.data[i] = 255; c.putImageData(I, 0, 0); return C.toDataURL().split(',')[1]; };
-    return { png: out ? [wg, g, bare].map(png) : null, val: val && val.message, on: [wg.on, g.on], tris: [wg.tris, g.tris], same: rnd(diff(wg, g)), grain: [wg, g, bare].map(a => rnd(grain(a))), errs: [...G.Guard.errs.values()] };
+    return { made, png: out ? [wg, g, bare].map(png) : null, val: val && val.message, on: [wg.on, g.on], tris: [wg.tris, g.tris], same: rnd(diff(wg, g)), grain: [wg, g, bare].map(a => rnd(grain(a))), errs: [...G.Guard.errs.values()] };
   }, !!process.env.OUT);
   if (gr.png) ['wgpu', 'webgl', 'bare'].forEach((n, i) => fs.writeFileSync(path.join(process.env.OUT, n + '.png'), Buffer.from(gr.png[i], 'base64')));   // (OUT=<folder>: the pictures)
   delete gr.png; console.log('grass ' + JSON.stringify(gr));
+  assert.ok(gr.made, 'the land and its light are there before the pictures');
   assert.equal(gr.val, null, '0 WebGPU validation errors with grass in the picture');
   assert.deepEqual(gr.on, [true, false], 'one picture by each renderer');
   assert.ok(gr.tris[0] > 5e4 && gr.tris[0] === gr.tris[1], 'as much grass with either renderer: ' + gr.tris);
