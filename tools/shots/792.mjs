@@ -21,7 +21,6 @@ export default {
       hall('shroom', 'A forest of mushrooms as tall as houses', 2, 'shroom', 0),
       hall('garden', 'A lost garden under a vault that fell in', 2, 'garden', 0),
       hall('lake', 'An underground lake lit by hanging threads of light', 2, 'lake', 0),
-      hall('abyss', 'The abyss: the way across is a bridge of rock', 2, 'abyss', 0),
       hall('stars', 'The hall of living stars: a ceiling of glow-worms', 2, 'stars', -6),
     ] },
     { id: 'halls2', start, shots: [
@@ -36,15 +35,18 @@ export default {
       meet('beetle', 'Crystal beetles', 3, 'crystal', 0, 'crystal_beetle', 11, 4),
       meet('strider', 'A lamp strider among the mushrooms', 3, 'shroom', 0, 'lamp_strider', 26, 5),
       meet('olm', 'Star olms in a lake', 3, 'lake', 0, 'star_olm', 11, 5),
-      meet('jelly', 'Air jellies over the abyss', 3, 'abyss', 0, 'air_jelly', 34, -3),
       meet('hare', 'Moss hares in the garden', 3, 'garden', 0, 'moss_hare', 9, 2),
     ] },
     { id: 'life2', start, shots: [
       meet('pebbling', 'Pebblings stand still while they are looked at', 3, 'bones', 0, 'pebbling', 9, 2),
-      meet('train', 'A glow train in the old mine', 3, 'mine', 0, 'glow_train', 10, 3, -.7),
       meet('moth', 'Ember moths', 3, 'stars', -6, 'ember_moth', 12, 0),
       meet('ray', 'A cavern ray under the vault', 3, 'falls', -6, 'cave_ray', 20, -5),
       meet('snail', 'A lantern snail', 3, 'shroom', 0, 'lantern_snail', 9, 2),
+    ] },
+    { id: 'abyss', start, shots: [
+      hall('abyss', 'The abyss: the way across is a bridge of rock', 2, 'abyss', 1),
+      meet('jelly', 'Air jellies over the abyss', 3, 'abyss', 1, 'air_jelly', 34, -3),
+      meet('train', 'A glow train in a passage by the old mine', 3, 'mine', 0, 'glow_train', 13, 4, 1),
     ] },
     { id: 'ways', start, shots: [
       { name: 'gallery', title: 'A gallery that goes on into the dark', note: 1, steps: [`(()=>{ const c=HL.shroom[0][1], w=c.ways.filter(w=>w.length>=30&&Math.abs(w[1]-w[w.length-2])<4).sort((a,b)=>b.length-a.length)[0]; return LOOK(w[3],w[4]+5,w[5],w[15],w[16]+6,w[17]) })()`, ...SETTLE] },
