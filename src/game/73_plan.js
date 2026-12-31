@@ -17,6 +17,7 @@
 // around (cells), cones: [[x, z]] seen without blocks, max: expansions, margin }.
 const PLAN_H = 72, PLAN_WB = 14.25, PLAN_ARC = 3, PLAN_TOL = 1.2, PLAN_YT = .12, PLAN_HW = 3, PLAN_HWR = 1.6, PLAN_LOCK = .9, PLAN_GAP = 1.45, PLAN_AHEAD = 10;   // GAP: the distance field counts whole cells, so over 1.41 keeps a cell clear (20 cm) between the car and anything
 const PLAN_INF = .15;   // cells the outline of the body is pushed out when poses are looked at: the follower (Pilot.manIn) keeps to the same body
+const PLAN_SLICE = 500;   // bodies set against the room in one slice of a search: about half a millisecond
 const PLAN_COST = { back: 1.6, gear: 14, steer: .15, turn: .05 };
 const Plan = {
   work: 0,   // what the searches cost since the start: bodies set against a room (free). Not a clock: the same on every machine, so a ratchet can hold it (tools/plancost.test.mjs, the driving arena)
@@ -146,7 +147,7 @@ const Plan = {
   },
   // the whole search at once (see gen)
   search(c, gx, gz, gyaw, o = {}) { const G = this.gen(c, gx, gz, gyaw, o); let r; do r = G.next(); while (!r.done); return r.value; },
-  // the search, a slice at a time: a generator that yields every few hundred poses (Pilot.job spreads it over frames, so a driver thinking
+  // the search, a slice at a time: a generator that yields every PLAN_SLICE bodies set against the room (Pilot.job spreads it over frames, so a driver thinking
   // never stalls the game) and returns { P, n, g, room } or null. o: arc (cells a move), lock (share of full lock), cell / nh (the grid of
   // poses: cells, headings a turn), sp (outline points), margin, max (poses looked at), hw (weight of the heuristic), rs (false: the old
   // heuristic, no Reeds–Shepp: as in build 347), room, R, cones, tol, yt, turn (see Plan.turn), not (what Pilot.man was held on here, c.mno: the first move is none of those)
@@ -191,9 +192,10 @@ const Plan = {
     const tans = steers.map(d => Math.tan(d)), st = ARC / NS;
     // (the loop is a function of its own, the generator only hands out its slices: a loop inside a generator is run unoptimised, every
     // number of it an object made, which was most of what a search cost)
-    let held = 0;
-    const run = () => { while (heap.length && n < max) {
-      if ((n & 255) === 255 && !held) return held = 1, false; held = 0;
+    // (a slice is measured by the bodies set against the room, not by the poses: a pose among walls with its shots at the goal costs a hundred
+    // times one in the open, and 256 of them were 10 to 60 ms of a frame in which the driver had 3)
+    const run = () => { const w1 = this.work + PLAN_SLICE; while (heap.length && n < max) {
+      if (this.work >= w1) return false;
       const i = pop(), a = N[i]; n++;
       const k0 = key(a.x, a.z, a.y); if (best.get(k0) < a.g - 1e-6) continue;
       if (RS_HYP(a.x - rgx, a.z - rgz) < tol && Math.abs(_wrap(a.y - gyaw)) < yt) { end = i; break; }

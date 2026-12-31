@@ -10,6 +10,7 @@ const RELAX = {
   cooldown: 20,    // simulation seconds after last edit before grass/snow begins to recover
   stepRate: 0.1,   // simulation seconds between recovery steps
   batch: 2,        // surface cells restored per step
+  never: 32767,    // (Relax.ceil) nothing of the place is nature's to heal
 };
 
 const Relax = {
@@ -66,24 +67,28 @@ const Relax = {
     return false;
   },
 
-  // Returns true if cell is safe to relax (in the wild, not player owned, not a road/built)
-  isRelaxable(w, x, y, z) {
-    if (typeof Law !== 'undefined' && Law.own && typeof Walk !== 'undefined' && Walk.w && Law.own(x, z)) return false;
-    if (w && w.T && x >= -4 && x < w.T.lx + 4 && z >= -4 && z < w.T.lz + 4) return false;
-    if (typeof Fix !== 'undefined' && w && w.T) {
-      if (Fix.way && Fix.way(w.T, x, z)) return false;
-      if (Fix.lot && Fix.lot(w.T, x, z)) return false;
-      const roof = Fix.roof && typeof Walk !== 'undefined' && Walk.w ? Fix.roof(x, z) : -1;
-      if (roof >= 0 && y <= roof) return false;
-    }
-    return true;
+  // The highest cell of the place (x, z) that is not nature's to heal: NEVER on the player's lot, a neighbour's lot and a way, the top of what
+  // people built, -1 in the wild. It asks the generator (Terr.road, Terr.at), so it is asked last and once a place: see stepCol
+  ceil(w, x, z) {
+    if (typeof Law !== 'undefined' && Law.own && typeof Walk !== 'undefined' && Walk.w && Law.own(x, z)) return RELAX.never;
+    if (w && w.T && x >= -4 && x < w.T.lx + 4 && z >= -4 && z < w.T.lz + 4) return RELAX.never;
+    if (typeof Fix === 'undefined' || !w || !w.T) return -1;
+    if (Fix.way && Fix.way(w.T, x, z) || Fix.lot && Fix.lot(w.T, x, z)) return RELAX.never;
+    return Fix.roof && typeof Walk !== 'undefined' && Walk.w ? Fix.roof(x, z) : -1;
   },
+  // Returns true if cell is safe to relax (in the wild, not player owned, not a road/built)
+  isRelaxable(w, x, y, z) { return y > this.ceil(w, x, z); },
+
+  // A column with nothing left to heal is at rest: it is not looked at again until something in it changes (Land counts the changes of a
+  // column in sv, its edited chunks are the bits of mod). A quarry stays a quarry for ever, and so did the work of looking through it
+  rests(c) { return c.rlM === c.mod && c.rlV === (c.sv | 0); },
+  rest(c) { c.rlM = c.mod; c.rlV = c.sv | 0; c.rlC = null; },
 
   // O(1) memory-only recovery step on column `c` once `baseCol` is ready
   stepCol(w, c, baseCol) {
     let columnChanged = false;
     const k = ckey(c.cx, c.cz);
-    const ox = c.cx << 4, oz = c.cz << 4;
+    const ox = c.cx << 4, oz = c.cz << 4, top = c.rlC || (c.rlC = new Int16Array(256).fill(-2));   // (ceil of its places, -2: not asked yet)
 
     for (let cy = 0; cy < LNCY; cy++) {
       if (!(c.mod >> cy & 1)) continue;
@@ -107,11 +112,10 @@ const Relax = {
         const genId = typeof baseBr === 'number' ? baseBr : baseBr[i];
         if (curId === genId) continue;
 
-        const lx = i & 15, lz = (i >> 4) & 15, ly = (i >> 8) & 15;
-        const wx = ox + lx, wy = oy + ly, wz = oz + lz;
-
-        if (!this.isRelaxable(w, wx, wy, wz)) continue;
-        if (!this.isNaturallyRecoverable(w, curId, genId)) continue;
+        if (!this.isNaturallyRecoverable(w, curId, genId)) continue;   // (two reads: most of what is changed is stone and walls)
+        const o2 = i & 255; let t = top[o2];
+        if (t === -2) t = top[o2] = this.ceil(w, ox + (i & 15), oz + (o2 >> 4));
+        if (oy + (i >> 8) <= t) continue;
 
         if (!dst) dst = w.arr ? w.arr(c, cy) : raw.ch[cy];
         dst[i] = genId;
@@ -147,6 +151,7 @@ const Relax = {
       const curTime = this.steps * RELAX.stepRate;
       for (const c of w.cols.values()) {
         if (!c.mod) { if (c._base) c._base = null; continue; }
+        if (this.rests(c)) continue;
         const k = ckey(c.cx, c.cz);
         const last = this.lastEdit.get(k);
         if (last !== undefined && curTime + 1e-9 < last + RELAX.cooldown) continue;
@@ -169,6 +174,7 @@ const Relax = {
           if (typeof Save !== 'undefined' && Save.touch) Save.touch();
           break;
         }
+        this.rest(c);
       }
     }
   }

@@ -507,7 +507,7 @@ class Land {
   brickIn(cx, cz, cy, b) {
     const col = this.raw(this.own(cx, cz));
     col.ch[cy] = typeof b === 'number' ? b : new Uint16Array(b);
-    Vox.touchBrick(col, cy); this.told();
+    Vox.touchBrick(col, cy); this.told(); col.sv = (col.sv | 0) + 1;
     if (!col.mod) this.modMark(cx, cz);
     col.mod |= 1 << cy;
     this.markEditCol(col);

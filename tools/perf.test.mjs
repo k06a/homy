@@ -17,6 +17,14 @@ ok(P.miss.length === 0, 'every listed Land method exists' + (P.miss.length ? ': 
 const must = ['Walk.update', 'Walk.draw', 'Walk.scene', 'Walk.casters', 'Town.update', 'Town.draw', 'Shadow.update', 'Land.gen', 'Land.update', 'Land.lightTick', 'Land.meshChunk', 'Land.lodPump', 'Render.frame', 'Quality.tick', 'Sea.tick', 'Fauna.update', 'BigMap.tick', 'Minimap.tick', 'Beam.frame'];
 const lacking = must.filter(l => !P.ix.has(l));
 ok(!lacking.length, `the main systems have clocks (${P.lab.length} labels)` + (lacking.length ? ': no ' + lacking.join(', ') : ''));
+// A system without a clock hides in the one that calls it: the turf that grows back (Relax.tick) took a tenth of a second of a phone and the
+// report charged it to Walk.update. Whatever a system with a clock calls by the name of a per-frame entry has a clock of its own
+{
+  const HOOK = W.PERF_HOOK, hid = new Set();
+  for (const [n, o] of Object.entries(W.G)) { if (!o || typeof o !== 'object' || n === 'Perf') continue; for (const k of Object.keys(o)) { let f = o[k]; if (!HOOK.test(k) || typeof f !== 'function') continue; while (f.__perf || f.__made && f.__perf) f = f.__perf;
+    for (const m of Function.prototype.toString.call(f).matchAll(/\b([A-Z]\w+)\.(\w+)\(/g)) if (HOOK.test(m[2]) && m[1] !== 'InstBatch' && !W.G[m[1]]) hid.add(`${m[1]}.${m[2]} (called by ${n}.${k})`); } }   // (InstBatch: a class, its batches are named by who draws them)
+  ok(!hid.size, 'every system called in a frame has a clock of its own' + (hid.size ? ': not ' + [...hid].join(', ') : ''));
+}
 ok(Object.keys(W.PERF_BUDGET).filter(l => !/^\(/.test(l) && l !== 'gl.upload').every(l => P.ix.has(l)), 'every budget names a system that has a clock');
 // own time: a fake system with a nested one; the outer one's own time excludes the inner one. The clock is a made-up one that the fake
 // system itself moves (6 ms, then 4 ms inside): on the real clock a busy machine stretched the waits and the check failed by chance

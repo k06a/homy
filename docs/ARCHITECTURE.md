@@ -4082,6 +4082,19 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   Test: `tools/avhit.test.mjs` (48 thousand pairs of bodies of five kinds on straight and bent lines answer as the check with no
   cull does; the line of one look is walked once; vehicles beside the line cost no exact check; nothing is made).
 
+### Work in a frame does not grow with what the world has kept
+
+Three rules found by one report from a phone (10 frames a second in a world played for weeks, 60 in a fresh one).
+
+- **Upkeep follows changes, not contents.** A system that looks after everything the player ever changed keeps what is still to be done and
+  lets the rest lie: its cost at rest is nothing, however old the world is. Measure a system in an old world too, not only in the one of the
+  scenarios. (`Relax`, "Procedural Relaxation and Save Delta Pruning"; `tools/relax.test.mjs`.)
+- **A slice is measured by what it costs.** Work spread over frames checks its clock between slices, so a slice must be small by its
+  work, never by a count of things that cost differently: 256 poses of a manoeuvre search were 1 ms in the open and 10 to 60 ms among walls,
+  in a frame that had given the driver 3 (`PILOT_MS`). A slice of `Plan.gen` is `PLAN_SLICE` bodies set against the room (`tools/plancost.test.mjs`).
+- **Every system in a frame has a clock of its own.** A system missing from `G` is charged to its caller, and the report points at the wrong
+  place (`tools/perf.test.mjs`).
+
 ### One queue builds the world
 
 The work that builds the world (columns of exact voxels, far tiles, chunk meshes, and after them the light window, the plans of a
@@ -6665,6 +6678,12 @@ transient surface marks while obeying both simulation determinism and the zero-m
   are requested asynchronously via `LodPool.baseGen` / `JobQ` (at most one pending column at a time); once `c._base` is ready,
   `Relax.stepCol` restores worn grass and drifted snow tracks and calls `Land.back(c, cy)` to clear `c.mod` and prune the column
   from save and network deltas.
+
+- **A column at rest costs nothing.** What the player dug stays for ever, so work that is done "for every changed cell, every step" never
+  ends and grows with the age of the world: a world with 90 000 cells taken away read the generator 90 000 times ten times a second,
+  a tenth of a second of a phone each time. A column in which nothing is left to heal is at rest (`Relax.rests`) until something in it changes
+  (`col.sv`, `col.mod`; every door that writes blocks counts its change). Of the two questions about a cell the cheap one comes
+  first (would this heal at all: two reads), and the dear one (whose ground is this: `Relax.ceil`, the generator) is asked once a place.
 
 Test: `tools/relax.test.mjs`.
 
