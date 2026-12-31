@@ -645,7 +645,7 @@ const LandLod = Object.assign(Land.prototype, {
         else {
           this._nc = T.flat > 0 || T.pool;
           s = this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, step, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1), T.sea);
-          if (T.ew && Eco.on(T) && !T.pool) s = Eco.work(this, x, z, h, Math.abs(T.ew) > 10 ? 3 : 0, T.ew, 0, T.b, s, step);
+          if (T.ew && Eco.on(T) && !T.pool) s = Eco.work(this, x, z, h, Math.abs(T.ew) > 10 && T.flat < .97 ? 3 : 0, T.ew, 0, T.b, s, step);   // (the slope of a skirt; what is level stays the ground it is)
         }
         if ((rs || (!onElev && T.lk) || (!onElev && rdv && rdv !== 7)) && !T.pool && Eco.snowy(T, x, z, T.b, step)) s = B.snow;
         if (step >= 32 && !this._nc && !rs && !T.lk && !rdv && (s === B.grass || s === B.agrass || s === B.pgrass || this._ff && this._ff.k.has(s))) s = this.surfMaj(x, z, h, step, s);

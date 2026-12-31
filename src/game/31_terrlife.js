@@ -337,7 +337,8 @@ Object.assign(Terr.prototype, {
           if (b !== 1 && b !== 7) for (const g of this.giants(x, z, x, z, [])) { const d = Math.hypot(g.x - x, g.z - z); if (d < g.r + 5) cap = 0; else if (st) { if (d < g.r + 5 + WOOD.D) cap = 0; } else if (d < g.H * .36) cap = Math.min(cap, g.H * .3); }   // (a tree of a stand keeps a walker's way off a giant and grows on beside it)
           H = Math.round(Math.min(cap, st ? S.H[1] * (.88 + .46 * a) : S.H[0] + (S.H[1] - S.H[0]) * Math.pow(a, 1.25)));
           if (st && H < S.H[1] * .8) { st = 0; H = Math.min(H, S.H[1]); }
-          if (H >= 6) { air = Air.ceil(this, x, z, 0); if (air < LSY) { H = Math.min(H, Math.floor(air - y)); if (H >= 6) H = Math.min(H, Math.floor(Air.ceil(this, x, z, Math.ceil(Sp.reach(sp, H, st ? Sp.he(sp, H, seed) : 0))) - y)); } }   // (kept low by the lot or a giant: the tree of the open land)
+          if (H >= 6) { air = Air.ceil(this, x, z, 0); const tip = Eco.on(this) ? 7 : 0;   // (the topmost leaves stand up to so many cells over the height of a tree)
+            if (air < LSY) { H = Math.min(H, Math.floor(air - y) - tip); if (H >= 6) H = Math.min(H, Math.floor(Air.ceil(this, x, z, Math.ceil(Sp.reach(sp, H, st ? Sp.he(sp, H, seed) : 0))) - y) - tip); } }   // (kept low by the lot or a giant: the tree of the open land)
           if (H < 6) sp = null; else R = Math.ceil(Sp.reach(sp, H, st ? Sp.he(sp, H, seed) : 0));
         }
         if (sp || !BS || palm || sand || (b === 3 && k < 1)) t = { x, z, y, H: sp ? H : 12 + Math.floor(U(114) * 26), k: !sp && b === 3 ? 0 : k, seed, b, palm, sp, th, R };

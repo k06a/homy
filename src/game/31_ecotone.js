@@ -23,7 +23,7 @@
 const ECO_GW = 153;
 // BK: the block the borders are asked for by · R: how far a border is felt (no less than half the reaches of A together) · A: how far aside the biome is looked up, by scales [cells of a patch, reach]
 // scree: the mountain measure where the stones begin under the rock (which begins at .22) · low: earthworks under this height keep their plain
-// skirt · step: the height of a bench · stone: a cut deeper than this shows the rock · bush: how far off a carriageway its verge takes bushes
+// skirt · step: the least height of a bench · stone: a cut deeper than this shows the rock · bush: how far off a carriageway its verge takes bushes
 const ECO = { BK: 64, R: 118, A: [[88, 150], [21, 60], [2, 26]], scree: .17, low: 10, step: 25, bench: 42, stone: 11, bush: 10 };
 const Eco = {
   on(T) { return (T.gw | 0) >= ECO_GW; },
@@ -70,8 +70,9 @@ const Eco = {
     L._u = B.dirt;
     const mw = m + w * .035, hw = h + w * 16;
     if (mw > .22 && (sl >= 2 || hw > LG + 110)) { L._u = B.stone; return hw + w * 12 > LG + (b === 1 ? 40 : MELT_H) && sl < 3 ? B.snow : B.rock; }
-    // the scree under the rock: narrow tongues of stones on the slope at its foot, single stones where the ground is level
-    if (mw > ECO.scree && b !== 2 && sl < 3) {
+    // the scree under the rock: narrow tongues of stones on the slope at its foot, single stones where the ground is level;
+    // none on ground somebody levelled, and in the land of snow only where the slope sheds it
+    if (mw > ECO.scree && b !== 2 && sl < 3 && !L._nc && (b !== 1 || sl === 2)) {
       const k = Math.min(1, (mw - ECO.scree) / (.22 - ECO.scree)), n = vnoise(x / 13, z / 13, T.s + 625) + w * .08;
       if (n > (sl >= 1 ? 1 - .22 * k : 1.12 - .2 * k)) { const G = this.pal(L); L._u = B.stone; const r = hash2(x, z, T.s + 626); return step > 2 || r < .5 ? G.grav2 : r < .85 ? G.grav : B.stone; }
     }
@@ -84,8 +85,9 @@ const Eco = {
   face(T, x, z, h, y, w) {
     const D = h - y, a = Math.abs(D); if (a <= ECO.low || w <= 0 || w >= 1) return h - D * w;
     let u = 1 - w; const e = 4 * u * (1 - u), k = Math.min(1, (a - ECO.low) / 24);   // u: 0 at the level, 1 at the land; e: nothing at both ends
-    u += e * k * ((vnoise(x / 23, z / 23, T.s + 630) - .5) * .3 + (T.q > 8 ? 0 : (vnoise(x / 6, z / 6, T.s + 631) - .5) * .12));
-    if (D > ECO.bench) { const S = ECO.step, v = u * a / S + (vnoise(x / 60, z / 60, T.s + 632) - .5) * .9, i = Math.floor(v), g = i + sstep(.32, 1, v - i); u += (g - v) * S / a * Math.min(1, e * 2.5) * Math.min(1, (a - ECO.bench) / 20); }
+    u += e * k * ((vnoise(x / 29, z / 29, T.s + 630) - .5) * .5 + (T.q > 8 ? 0 : (vnoise(x / 7, z / 7, T.s + 631) - .5) * .14));
+    // the ledges: a quarter of a very high face each, or they would be too narrow to hold anything; half of the way is level ground, half a wall
+    if (D > ECO.bench) { const S = Math.max(ECO.step, a / 4), v = u * a / S + (vnoise(x / 60, z / 60, T.s + 632) - .5) * .9, i = Math.floor(v), g = i + sstep(.5, 1, v - i); u += (g - v) * S / a * Math.min(1, e * 3) * Math.min(1, (a - ECO.bench) / 20); }
     return y + D * clamp(u, 0, 1);
   },
   // e: how far the land stands over (a fill) or under (a cut) what it was; vg: the class of the way whose verge this is (0 none); s: the block of the open land here

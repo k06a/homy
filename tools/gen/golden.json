@@ -1498,5 +1498,18 @@
   "land in the town": "41910c95",
   "mills": "596f01cb",
   "roads": "9cbd2473"
+ },
+ "{\"seed\":777,\"type\":\"cottage\",\"site\":[\"town\",\"river\"],\"biome\":\"snow\",\"gh\":14,\"gl\":13,\"gw\":153}": {
+  "house": "da53e024",
+  "furniture": "b3916568",
+  "terrain": "02f04aa3",
+  "land at home": "7ed63e29",
+  "land in the wild": "a6aa3d51",
+  "far tile level 2": "bd2d43f1",
+  "far tile level 5": "7e62b905",
+  "town asian": "ffd40294",
+  "land in the town": "48e2b80b",
+  "mills": "18ffce74",
+  "roads": "a6fe9507"
  }
 }
