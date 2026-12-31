@@ -460,7 +460,7 @@ const Span = {
     }
     if (T.tn && dk) { for (let q = dk.length - 1; q >= 0; q--) if (dk[q].r === T.tnr && Math.abs(dk[q].y - T.tn) < TN_SLAB) dk.splice(q, 1); if (!dk.length) dk = null; }
     if (T.tn && dk) { let lo = h + TN_SLAB; for (const e of dk) if (e.y < lo) lo = e.y; const room = Math.floor(lo - TN_SLAB - T.tn) - 2; if (room < TN_HS) T.tn = 0; else T.tnc = room; }   // a deck over a tunnel: both where the bore has room under the deck and the land (35_tunnel.js), else the deck
-    const c = T._rn.lc; if (c && c.isl && (T.rd || dk)) for (const s of c.isl) if ((x - s.x) * (x - s.x) + (z - s.z) * (z - s.z) < s.ri * s.ri) { T.rd = 0; T.rdg = 0; dk = null; break; }   // the island of a roundabout (no road and no deck across it)
+    const c = T._rn.lc; if (c && c.isl && (T.rd || dk || T.vg)) for (const s of c.isl) if ((x - s.x) * (x - s.x) + (z - s.z) * (z - s.z) < s.ri * s.ri) { T.rd = 0; T.rdg = 0; dk = null; if (T.gw >= VERGE_ISL_GW) T.vg = 0; break; }   // the island of a roundabout (no road and no deck across it, nor the verge of one)
     if (dk) for (let q = dk.length - 1; q >= 0; q--) { const e = dk[q]; if (e.r.cls === 5 && (T.rd && T.rd !== 5 && e.y - h < FP_CLR || dk.some(f => f !== e && f.r.cls !== 5 && f.d <= f.r.w + 1 && Math.abs(f.y - e.y) < FP_CLR))) dk.splice(q, 1); }   // a footpath that crosses on a road (Span.fx): the road carries it there, no planks over the asphalt
     if (dk) {
       const hw = e => this.half(e.r, e.i, e.t);   // (half the width of a deck: Span.cell)

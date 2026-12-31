@@ -21,7 +21,7 @@
 //   Eco.face(T, x, z, h, y, w)      the height of an earthwork that blends the land h into the level y by the weight w (0 the land, 1 the level):
 //                                   low ones as before, high ones uneven and benched. The one law of every skirt: roads, railways, places, airports
 //   Eco.work(L, …)                  the ground of an earthwork: the verge of a way, the rock or the earth of a cut, stones where a bank stands in water
-const ECO_GW = 153;
+const ECO_GW = 153, VERGE_ISL_GW = 155;   // VERGE_ISL_GW: no verge of a way runs over the island of a roundabout (35_span.js)
 // Worlds where a way takes its snow by the plain biome. The snow of a way is a cell high and wheels go over it: in patches every one of them was
 // a step across the lane (230 on the tracks of one world, 33 on its decks). What is driven on turns white once, along one line
 const WAY_SNOW_GW = 156;
