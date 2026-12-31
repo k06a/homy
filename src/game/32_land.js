@@ -575,7 +575,7 @@ class Land {
     if (!(col.mod & 1 << cy) && Grass.byCol.size) Grass.lift(this, col, cy);
     const A = this._arr(col, cy), ai = (y & 15) << 8 | o2, o = A[ai];
     A[ai] = id; Vox.touchCell(col, o2, y, id);
-    col.sv = (col.sv | 0) + 1; col.tf = null;   // (its plants are read again too: Blade.scan)
+    col.sv = (col.sv | 0) + 1;
     if (!col.mod) this.modMark(x >> 4, z >> 4);
     col.mod |= 1 << cy;
     this.markEditCol(col);
@@ -1014,7 +1014,7 @@ class Land {
   wid(sea, dep) { return (sea ? this.B.sea : this.B.lake)[dep <= 1 ? 0 : dep <= 3 ? 1 : dep <= 8 ? 2 : 3]; }
   meshChunk(col, cy) {
     const ld = col.todo > 0, aw = (ld || this.dirty.size >= MESHW_EDITS) && MeshW.ready(col), keep = aw && !ld;
-    col.sv = (col.sv | 0) + 1;
+    col.sv = (col.sv | 0) + 1; col.tf = null;   // (its plants are read again too: Blade.scan)
     if (!aw) this.fin(col);
     if (!col.mesh) col.mesh = new Array(LNCY).fill(null);
     if (col.mj) col.mj[cy] = 0;

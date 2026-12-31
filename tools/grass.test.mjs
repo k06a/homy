@@ -4,6 +4,7 @@
 //  - the tyres leave ruts: no plants over the ground, the ground in the trodden colour; under the body the plants are one cell high;
 //  - regrowth follows the world clock only: one GRASS.grow step later one more plant cell stands in every rut, after all the steps the
 //    column is exactly what the generator made and the records are gone;
+//  - what is drawn follows: the blades of every column (Blade.scan) are those of its cells once the marks are meshed;
 //  - a column made again by the generator gets the same track back (Grass.got), so does a reload (the Ent rows) and another player
 //    (Net 'gt' cells through Grass.netIn);
 //  - a vehicle the player does not drive (traffic) leaves tracks the same way;
@@ -87,6 +88,17 @@ const res = await page.evaluate(() => {
   out.part = [0, 1, 2, 3, 4, 5, 6, 7].some(i => Math.abs(Gr.part[i * 4] - p.x) < .01 && Math.abs(Gr.part[i * 4 + 2] - p.z) < .01 && Gr.part[i * 4 + 3] > 2);
   return out;
 });
+// what is drawn follows the cells: the land round the player is meshed and read into blades (23_blade.js); then a strip is trodden, and once it is
+// meshed again the blades of every column are those of its cells now
+res.blades = await page.evaluate(async () => {
+  const L = G.Walk.w, p = G.Walk.p, Gr = G.Grass, B = G.dbg.Blade, wait = ms => new Promise(r => setTimeout(r, ms));
+  const load = async () => { for (let i = 0; i < 600; i++) { L.update(p.x, p.y, p.z, 100, L.fx, L.fz); if (L._idle && !L.dirty.size && !(G.MeshW.n > 0)) break; await wait(5); } };
+  await load(); const seen = [...L.cols.values()].filter(q => q.mesh && Math.hypot(q.cx * 16 + 8 - p.x, q.cz * 16 + 8 - p.z) < 60), of = r => r.p + '|' + r.t, was = seen.map(q => of(B.scan(L, q)));
+  for (let z = -20; z < 20; z++) for (let x = 6; x < 26; x++) Gr.mark(p.x + x, L.T.at(Math.floor(p.x + x), Math.floor(p.z + z)), p.z + z, G.Life.T, 0, 0);
+  Gr.fT = 1; Gr.gT = 1; G.Walk.update(1 / 60); await load(); let bad = 0, trod = 0;
+  seen.forEach((q, i) => { const a = q.tf; q.tf = null; const b = B.scan(L, q); if (of(b) !== was[i]) trod++; if (a && of(a) !== of(b)) bad++; });
+  return [seen.length, trod, bad];
+});
 console.log(JSON.stringify(res));
 await browser.close();
 const fail = [];
@@ -94,6 +106,7 @@ if (!(res.drove > 60)) fail.push('the car did not drive through the strip');
 if (!(res.ruts > 20)) fail.push('too few ruts in tall grass: ' + res.ruts);
 if (!(res.body > 10)) fail.push('too few cells under the body: ' + res.body);
 for (const k of ['rutFlat', 'rutTrod', 'bodyOne', 'bodyGround', 'regenFlat', 'reload', 'grow1', 'restored', 'net', 'part', 'through']) if (!res[k]) fail.push(k);
+if (!(res.blades[1] > 1) || res.blades[2]) fail.push('blades drawn of cells that are gone (columns, trodden, stale): ' + res.blades);
 if (res.left) fail.push('records left after full regrowth: ' + res.left);
 if (!(res.traffic > 10)) fail.push('traffic left no ruts: ' + res.traffic);
 if (fail.length) { console.log('FAIL: ' + fail.join('; ')); process.exit(1); }
