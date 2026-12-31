@@ -15,8 +15,8 @@ const LightTex = {
     return t;
   },
   // bind the world light to the main shader (or "everything lit" if there is no light yet)
-  bind(w, mix) {
-    const u = PM.u, lv = w && w.lv, ok = lv && lv.tex && mix !== 0;
+  bind(w, mix, u = PM.u) {
+    const lv = w && w.lv, ok = lv && lv.tex && mix !== 0;
     if (!this.def) this.def = this.make(1, 1, 1, new Uint8Array([255, 0, 0, 255]));
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_3D, ok ? lv.tex : this.def); gl.uniform1i(u.uLight, 2);
     if (ok) { gl.uniform3f(u.uLSize, lv.sx, lv.sy, lv.sz); gl.uniform3f(u.uLOrg, lv.tx, lv.ty, lv.tz); gl.uniform2f(u.uLWrap, lmod(lv.tx, lv.sx), lmod(lv.tz, lv.sz)); } else { gl.uniform3f(u.uLSize, 1, 1, 1); gl.uniform3f(u.uLOrg, 0, 0, 0); gl.uniform2f(u.uLWrap, 0, 0); }

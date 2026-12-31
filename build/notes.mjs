@@ -17,6 +17,30 @@ export const NOTES = {
       "✨ Moss, beads of light and sparks light some stretches of the caves while others stay dark. The new caves are in new worlds, old worlds stay as they were",
     ],
   },
+  787: {
+    ru: [
+      "🌾 Снег, луг, осень и болото больше не сходятся по линейке: пятна одной земли заходят в другую, и деревья с подлеском смешиваются вместе с ними",
+      "🪨 Под скалами лежат камни и языки осыпи, а берега озёр и рек стали разными: где песок, где галька, где ил, где трава до самой воды",
+      "⛰️ Высокие склоны у дорог, рельсов и городов больше не гладкие стены: они неровные, с уступами, на которых держатся трава и снег",
+      "🛣️ У дорог появилась гравийная обочина, на откосах растут кусты и папоротники, а насыпь у воды укреплена камнями. Новые миры получают всё это сразу, старые остаются как были",
+    ],
+    en: [
+      "🌾 Snow, meadow, autumn and swamp no longer meet along a ruler: patches of one land reach into the other, and the trees and the undergrowth mix with them",
+      "🪨 Stones and tongues of scree lie under the rocks, and the shores of lakes and rivers differ: sand here, gravel there, mud, or grass down to the water",
+      "⛰️ The high slopes beside roads, railways and towns are no longer smooth walls: they are uneven, with ledges that hold grass and snow",
+      "🛣️ Roads have a verge of gravel, bushes and ferns grow on their banks, and a bank that stands in water is laid with stones. New worlds have all of it, old ones stay as they were",
+    ],
+  },
+  786: {
+    ru: [
+      "🌾 Трава больше не из кубиков: луга, рожь с колосьями, лаванда, камыш и цветы стали тонкими гнутыми травинками. Блоками остались земля, деревья и дома",
+      "🌱 У травы своя высота для каждого места: мох в лесу, стриженый газон у дома, луг с кочками, степь, осока у воды и рожь по пояс. По ней идут волны ветра, а где прошли, остаётся тропа",
+    ],
+    en: [
+      "🌾 Grass is no longer made of cubes: meadows, rye with its ears, lavender, reeds and flowers are thin curved blades now. The ground, the trees and the houses are still blocks",
+      "🌱 Every place grows grass of its own height: moss in the woods, a mown lawn by the house, a tussocky meadow, steppe, sedge by the water and waist-high rye. The wind runs over it in waves, and whoever walks through leaves a trail",
+    ],
+  },
   785: {
     ru: [
       "↩️ На остром углу встречные машины больше не запирают друг друга: первый проезжает, второй ждёт до перекрёстка, а если пришлось разъезжаться, назад сдаёт тот, кому ближе. Поток идёт через угол колонной и почти вдвое быстрее",

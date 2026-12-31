@@ -50,7 +50,7 @@ Status: ✅ in the game · 🟡 partly · ⬜ planned (the number is the batch).
 | Landform | Status | How |
 |---|---|---|
 | Table lands, canyons, slot canyons, rifts | ✅ v173 | height rule |
-| Scree and talus fans under cliffs, alluvial fans | ⬜ 3 | height rule from the slope above |
+| Scree and talus fans under cliffs, alluvial fans | 🟡 3 | stones and tongues of scree under the rock are in the ground (`Eco.cover`, `ECO_GW`); the fans as a shape are to come: a height rule from the slope above |
 | Hoodoos (spires under caps of hard rock), fins with arches, tors, erratic boulders | ✅ `ROCK_GW` | sparse grid + height rule + carved volume (`Terr.mkRocks`, `Terr.rockCave`); the split of a form into a height field and what is cut out of it follows Peytavie et al. 2009, "Arches" |
 | Overhangs of cliffs, badlands, buttes | ⬜ 3b | carved volume + height rule |
 | Basalt columns, boulder fields | ⬜ 3b | sparse grid |

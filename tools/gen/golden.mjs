@@ -163,6 +163,8 @@ export const WORLDS = [
   { seed: 99, type: 'cottage', site: ['river'], biome: 'meadow', gh: 14, gl: 13, gw: 149 },
   // gw 150: a train fits under every bridge and through every tunnel, and its long coaches past every wall on a curve (35_track.js RL_FIT_GW)
   { seed: 4242, type: 'cottage', site: ['river', 'mount'], biome: 'meadow', gh: 14, gl: 13, gw: 150 },
+  // gw 153: a seam is a band, not a line (31_ecotone.js ECO_GW): snow and meadow, a town in a cut, the banks of the ways
+  { seed: 777, type: 'cottage', site: ['town', 'river'], biome: 'snow', gh: 14, gl: 13, gw: 153 },
   // gw 154: the caves are one endless network with great halls (31_terrkarst_deep.js DEEP_GW): the hall nearest to the home is hashed too
   { seed: 1, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 154 },
 ];

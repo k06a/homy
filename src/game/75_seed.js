@@ -64,6 +64,9 @@
 // lot slides along its street to the room there is (33_meet.js MEET_ROOM_GW), a city builds a second row of houses behind the first (34_weave.js
 // WV_DEEP_GW), a small shop under flats keeps its toilet and its closet (47_vplan.js VP_LOW_GW),
 // no board of a shop hangs over a railway (47_venue.js SIGN_RAIL_GW)
+// gw 153: a seam is a band, not a line (31_ecotone.js ECO_GW): two kinds of land stand in patches in each other, stones lie under a rock, a water has
+// margins of sand, gravel, mud and turf; a high cut or bank is uneven and benched, a way has a verge of gravel, stones lie where its bank stands in
+// water, and bushes grow on its skirts
 // gw 154: the caves are one endless network under the whole land (31_terrkarst_deep.js DEEP_GW), with great halls, each a surprise of its kind
 const GENV = { gh: 14, gl: 13, gw: 154 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)

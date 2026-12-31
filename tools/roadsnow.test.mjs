@@ -38,7 +38,7 @@ ok(now.sum[1] === 0, `no bare cell on a snowy road: ${now.sum[1]} (${now.sum[3]}
   const c = { land: [0, 0], deck: [0, 0], off: [0, 0] };
   for (const r of now.roads) for (let i = 1; i + 2 < r.n; i += 2) {
     const x = Math.round((r.px[i] + r.px[i + 1]) / 2), z = Math.round((r.pz[i] + r.pz[i + 1]) / 2); if (Math.abs(x) > R || Math.abs(z) > R) continue;
-    T.q = 0; T.dk = null; T.rdb = 0; const h = T.at(x, z), b = T.b; if (T.tn || T.rtn || T.pool || h < W.getWL() && !T.dk) continue;
+    T.q = 0; T.dk = null; T.rdb = 0; const h = T.at(x, z), b = W.Eco.of(T, x, z); if (T.tn || T.rtn || T.pool || h < W.getWL() && !T.dk) continue;
     let y = null, dk = 0; if (T.dk) for (const e of T.dk) if (e.r === r && e.d <= 1 && r.sp[r.spi[e.i] >= 0 ? r.spi[e.i] : 0].ty !== 7) { y = e.y; dk = 1; } if (y == null && !T.dk && T.rd && T.rdg && T.rdr === r) y = h; if (y == null) continue;
     const [top, white] = far(x, z); if (Math.abs(top - y) > 4) continue;   // (something over the road in this cell of the far tile: a crown, another deck)
     const o = b !== 1 ? c.off : dk ? c.deck : c.land; o[0]++; if (white) o[1]++;

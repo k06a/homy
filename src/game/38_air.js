@@ -189,7 +189,7 @@ const Air = {
   pad(T, A, x, z, h) {
     const [u, v] = this.uv(A, x, z), du = Math.max(0, Math.abs(u) - AIR_UL), dv = Math.max(0, A.v0 - v, v - AIR_V1), d = Math.hypot(du, dv);
     if (d >= AIR_SK) return h;
-    const w = 1 - sstep(0, AIR_SK, d); h += (A.y - h) * w;
+    const w = 1 - sstep(0, AIR_SK, d); h = Eco.on(T) ? Eco.face(T, x, z, h, A.y, w) : h + (A.y - h) * w;
     if (w > .5) { T.pool = 0; T.rk = 0; T.sand = 0; T.lf = 0; T.lq = 0; T.cl = 0; T.flat = Math.max(T.flat, w >= 1 ? 1 : Math.min(w, .99)); }
     if (!d) { T.rd = 0; T.rdb = 0; T.lk = 0; }
     return h;
