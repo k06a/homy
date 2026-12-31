@@ -6,7 +6,8 @@
 //     not a clock) than written down. A cheaper search lowers the numbers;
 //  3. a search makes little: under 20 KB of objects a pose looked at (it was 150 KB: the loop ran inside the generator, unoptimised,
 //     every number of it an object, and every shot at the goal built arrays of poses to throw away);
-//  4. a search in slices (as Pilot.job runs it over frames) finds the way of the search at once, and hands out a slice every 256 poses.
+//  4. a search in slices (as Pilot.job runs it over frames) finds the way of the search at once, and a slice is small by what it costs (PLAN_SLICE
+//     bodies set against the room and the one pose it ends in), not by its poses: 256 poses among walls held a frame for 10 to 60 ms.
 //  5. a search told that one way is held (o.not: Pilot.man ran into something there) begins the other way, and still gets to the goal.
 import assert from 'node:assert';
 import { loadPlan, run, made, SCENES, car } from './plancost.lib.mjs';
@@ -46,11 +47,12 @@ for (const name of ['round', 'park', 'shut']) {
 }
 
 // 4
-for (const name of ['park', 'behind']) {
-  const S = SCENES[name](), G = Plan.gen(S.c, S.g[0], S.g[1], S.g[2], Object.assign({ cones: S.cones, R: 40 }, S.o)); let n = 0, r, last = 0;
-  for (r = G.next(); !r.done; r = G.next()) { n++; assert(r.value - last <= 256, 'a slice of more than 256 poses'); last = r.value; }
+for (const name of ['park', 'behind', 'round', 'busround']) {
+  const S = SCENES[name](), G = Plan.gen(S.c, S.g[0], S.g[1], S.g[2], Object.assign({ cones: S.cones, R: 40 }, S.o)); let r, top = 0;
+  do { const w = Plan.work; r = G.next(); top = Math.max(top, Plan.work - w); } while (!r.done);
+  assert(top <= 800, `${name}: a slice of ${top} bodies set against the room`);
   let dig = 0; for (const p of r.value.P) dig = (dig * 31 + Math.round(p.x * 1000) * 7 + Math.round(p.z * 1000) * 13 + Math.round(p.y * 1000)) % 1000000007;
-  assert.strictEqual(dig, R[name].dig, name + ': in slices another way'); assert.strictEqual(n, Math.floor((R[name].n + 1) / 256), name + ': slices');
+  assert.strictEqual(dig, R[name].dig, name + ': in slices another way');
 }
 // 5
 { const said = [];

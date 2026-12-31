@@ -78,7 +78,8 @@ const Minimap = {
     return c;
   },
   // Non-blocking coarse landscape sample using T.natC + Settle.known + FarShare/Lv records when readyAt is still warming in workers
-  sampleCoarse(w, x, z, sc) {
+  sampleCoarse(w, x, z, sc) { const T = w.T; T.blind = w; try { return this.coarse(w, x, z, sc); } finally { T.blind = null; } },
+  coarse(w, x, z, sc) {
     const T = w.T, B = w.B, q0 = T.q, w0 = WL;
     T.q = Math.max(16, sc);
     const h = T.natC(x, z), wl = Math.max(T.pool || 0, WL);
@@ -131,7 +132,7 @@ const Minimap = {
       return true;
     }
     // When regional records are still warming in workers, never block on synchronous T.at!
-    if (sc < 512 && w.readyAt && !w.readyAt(x, z, x, z)) {
+    if (sc < 512 && w.readyAt && !(w.readyAt(x, z, x, z) && Field.told(w, x, z))) {
       if (this.src[q] === 3) return false;
       const cr = this.sampleCoarse(w, x, z, sc);
       this.rgb[q] = cr[0]; this.hgt[q] = cr[1]; this.src[q] = 3;

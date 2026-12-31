@@ -83,6 +83,9 @@ const Field = {
     [T.flat, T.pool, T.run, T.rk, T.rd, T.rdb, T.lk, T.h, T._std] = e;
     if (M.size > 16384) M.clear(); M.set(key, v); return v;
   },
+  // can the plot of (x, z) be told without making anything: it was worked out before, or the land of its middle is there (the middle lies up to 56 cells
+  // away, over the edge of the piece of the world asked about: a map that drew this side of it made the roads of the other side, in the frame)
+  told(L, x, z) { const T = L.T, gx = Math.floor(x / 64), gz = Math.floor(z / 112), X = gx * 64 + 32, Z = gz * 112 + 56; return !!T._fpl && T._fpl.has(gx * 100003 + gz) || !L.readyAt || L.readyAt(X, Z, X, Z); },
   // the crop of a cell, 0 on the grass between the fields
   kindAt(T, x, z) {
     const gx = Math.floor(x / 64), gz = Math.floor(z / 112), k = this.plot(T, gx, gz); if (!k) return 0;

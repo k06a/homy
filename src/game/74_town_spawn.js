@@ -68,8 +68,16 @@ Object.assign(Town, {
   // the ground of (x, z): on a path of a road, the way of that road; off a path, the ground next under the height `y` the asker
   // knows (where it stood a moment ago, where its car stands); only an asker that names no height is taken to be on the home
   // street. The home street is not the world: a town a road leads to has a ground of its own, and a world may have no home street.
-  hAt(x, z, P, y) {
-    if (P && P.rd) return Ground.road(x, z, y, 0, { r: P.rd.town ? P.via : P.rd });
+  // (i: the point of the path it is at. What the land says of the level of a way is kept with the path, at every fourth point: every car on it asks twice a
+  // frame, and the land was worked out for each. It only says where to begin to look, the blocks are read anew every time)
+  hAt(x, z, P, y, i) {
+    if (P && P.rd) {
+      const by = { r: P.rd.town ? P.via : P.rd }; if (i == null || y == null) return Ground.road(x, z, y, 0, by);
+      const H = P.hw || (P.hw = new Float32Array(P.n).fill(NaN)), e = P.n - 1, a = Math.min(e, i >> 2 << 2), b = Math.min(e, a + 4);
+      const lv = k => { let h = H[k]; if (!(Math.abs(h - y) < 8)) { h = Ground.level(P.x[k], P.z[k], y, by); if (!Ground.untold) H[k] = h; } return h; };
+      let h = lv(a); if (i > a) { const q = lv(b); h = Math.abs(q - h) < 8 ? h + (q - h) * (i - a) / (b - a || 1) : i - a < b - i ? h : q; }
+      return Ground.stand(x, z, y, 0, h);
+    }
     const N = this._net; let a = y;
     if (a == null) a = z > ROAD.side0 - .5 || !N ? LG : z > N.k.z1 ? Math.floor(this.w.T.linkH(z)) : N.y;
     if (y == null) { const g = this.loaded(x, z) ? Ground.at(x, z, a) : null; return g != null ? g : a; }
@@ -436,6 +444,12 @@ Object.assign(Town, {
       V: tl ? [q.x - sx * tl, q.z - cz * tl, q.x, q.z, q.x + sx * hn, q.z + cz * hn] : in0 && !leg ? [q.x, q.z] : [P0.x[i0], P0.z[i0], P0.x[n0 - 18], P0.z[n0 - 18], ex, ez],
       raw: tl || !in0 || leg ? 3 : 1, lead: leg ? 34 : undefined, r0: tl ? 2 : null, vl: Math.min(in0 ? TOWN_VL : P0.vl || TOWN_VL, 40),
     };
+  },
+  // the town a road ends in is made ready for the driver who comes to it: its plan is asked for and the net of its streets is laid in the frames of the last
+  // RD_TOLD cells, a few milliseconds each, so the driver finds both when he looks for his way in (rdFrom; made there and then the net was half a second of one frame)
+  rdTold(c) {
+    const w = this.w, P0 = c.route.path; if (!P0.rd || P0.rd.town) return 1; const s = Settle.at(w.T, P0.x[P0.n - 1], P0.z[P0.n - 1]); if (!s) return 1;
+    const P = Settle.soon(w, s); return P && Pilot.spend(() => Urban.soon(P)) ? 1 : 0;
   },
   onNet(net, x, z, yaw) {
     const N = net.N, E = net.E, fx = Math.sin(yaw), fz = Math.cos(yaw); let b = null, bd = 60;

@@ -363,4 +363,36 @@ function advanceSim(R, w, seconds, stepDt = 0.1) {
   assert.ok(G, "game globals verified");
 }
 
+// 8. A column with nothing left to heal costs nothing. A world somebody has dug in keeps its quarries for ever; every step looked through all
+// of them again and asked the generator about every cell taken away (Terr.road, Terr.at): 90 000 cells were 90 000 reads, a tenth of a second
+// of a phone ten times a second. What heals is found by reading the blocks, a place is asked about once, and a column at rest is left alone
+// until something in it changes
+{
+  const { game } = await import("./gen/lib.mjs");
+  const W = await game(), R = W.ctx.Relax, X = W.ctx.RELAX, r = 14, X0 = 900, Z0 = -900;
+  const L = new W.Land(323441721, { pal: [null], sx: 16, sz: 16, meta: { ox: 0, oz: 0, nf: 1, fh: 10, box: { x0: 0, x1: 15, z0: 0, z1: 15 }, trees: [], spawn: { x: 8, y: 80, z: 8, yaw: 0 } } });
+  W.G.Walk.w = L; R.reset(); X.cooldown = 0; X.batch = 4096;
+  for (let z = (Z0 - r) >> 4; z <= (Z0 + r) >> 4; z++) for (let x = (X0 - r) >> 4; x <= (X0 + r) >> 4; x++) L.own(x, z);
+  const gy = Math.round(L.T.at(X0, Z0)), cut = [];
+  for (let y = -r; y <= 2; y++) for (let z = -r; z <= r; z++) for (let x = -r; x <= r; x++) if (x * x + y * y + z * z <= r * r && L.get(X0 + x, gy + y, Z0 + z)) cut.push(X0 + x, gy + y, Z0 + z, 0);
+  L.clear(cut); const mods = () => [...L.cols.values()].filter(c => c.mod);
+  for (const c of mods()) c._base = L.gen(c.cx, c.cz);
+  let reads = 0, bricks = 0; const at = L.T.at, brick = L.brick, step = () => R.tick(0.1, { x: 0, y: 0, z: 0 }, L);
+  L.T.at = function (...a) { reads++; return at.apply(this, a); }; L.brick = function (...a) { bricks++; return brick.apply(this, a); };
+  const places = mods().length * 256; assert.ok(cut.length / 4 > 2 * places, "a quarry deeper than its places are many");
+  for (let i = 0; i < 60; i++) step();
+  assert.ok(reads <= 4 * places, `the generator is asked ${reads} times about ${places} places`);
+  assert.ok(mods().length > 0, "the quarry stays"); reads = bricks = 0;
+  for (let i = 0; i < 20; i++) step();
+  assert.equal(reads, 0, "a quarry at rest asks the generator nothing"); assert.equal(bricks, 0, "a quarry at rest is not read");
+  // (a change wakes its column: a scar in the grass beside the quarry heals)
+  let g = null; for (const c of mods()) for (let i = 0; i < 256 && !g; i++) { const y = L.topOf(c, i, 255), x = c.cx * 16 + (i & 15), z = c.cz * 16 + (i >> 4); if (y > 0 && c.mod >> (y >> 4) & 1 && L.get(x, y, z) === L.cell(c._base, i, y) && L.pm[L.get(x, y, z)] === W.MAT.grass && R.isRelaxable(L, x, y, z)) g = [x, y, z, L.get(x, y, z)]; }
+  assert.ok(g, "grass beside the quarry"); L.set(g[0], g[1], g[2], L.B.dirt); step(); step();
+  assert.equal(L.get(g[0], g[1], g[2]), g[3], "a scar made in a column at rest heals");
+  // (and so does one that comes from a save or another device, a chunk at a time)
+  const c = L.cols.get(W.G.ckey(g[0] >> 4, g[2] >> 4)), cy = g[1] >> 4, b = Uint16Array.from(L.arr(c, cy)); for (let i = 0; i < 5; i++) step(); assert.ok(R.rests(c));
+  b[(g[1] & 15) << 8 | (g[2] & 15) << 4 | (g[0] & 15)] = L.B.dirt; L.brickIn(c.cx, c.cz, cy, b); step(); step();
+  assert.equal(L.get(g[0], g[1], g[2]), g[3], "a scar that came with a chunk heals");
+}
+
 console.log("Realistic surface recovery, deterministic clock, and non-blocking async baseline tests passed!");

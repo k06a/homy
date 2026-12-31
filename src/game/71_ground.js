@@ -150,8 +150,10 @@ const Ground = {
   // how high y is over the land: from the land that is there (T.at makes the land of a place not loaded yet, roads and all, in the frame that asks)
   high(x, y, z) { return y - this.land(x, z); },
   under(x, z, y) { if (!Town.loaded(x, z)) return this.land(x, z); const g = this.at(x, z, y, GROUND.fly); return g == null ? y - 70 : g; },
-  road(x, z, y, room, by) {
-    const w = Walk.w, T = w.T; let h = this.way(x, z, y, by), dk = T.deck(x, z, 0) ? LG : -1e9;
+  road(x, z, y, room, by) { return this.stand(x, z, y, room, this.level(x, z, y, by)); },
+  // the level of the way at (x, z) near y, decks and all, from the land: no block is read
+  level(x, z, y, by) {
+    const T = Walk.w.T; let h = this.way(x, z, y, by), dk = T.deck(x, z, 0) ? LG : -1e9;
     let dn = -1e9;
     if (T.dk) for (const e of T.dk) if (e.d <= e.r.w + 1) {
       const Y = Math.ceil(e.y);
@@ -160,6 +162,11 @@ const Ground = {
     }
     if (y == null || dk <= y + 3) h = Math.max(h, dk);
     h = Math.max(h, dn);
+    return h;
+  },
+  // where the wheels stand at (x, z) near y, on the blocks that are there now; h: the level of the way (level)
+  stand(x, z, y, room, h) {
+    const w = Walk.w;
     if (!Town.loaded(x, z)) return h;
     const s = Math.max(y != null ? y : h, h - 1), f = this.at(x, z, s, GROUND.fly); let g = f != null && f > s - 60 ? f : h;
     if (g <= Math.ceil(WL)) { const top = this.way(x, z); if (top > g) g = top; }

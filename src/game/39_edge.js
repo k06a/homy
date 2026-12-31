@@ -102,15 +102,22 @@ const Edge = {
     for (let i = 0; i < nW; i++) wet[i] = { t0: wetA[i * 3], t1: wetA[i * 3 + 1], y: wetA[i * 3 + 2] };
     return { ax: meta[0], x0: meta[1], z0: meta[2], s: meta[3], ports, wet };
   },
+  // where the lines of the network end at the border of a settlement, in the plan: [{ k, r, x, z, j: the end of the line, o: the point before it }]. Who asks
+  // only where (the net of the streets, HNav) asks here: the height of a line is made by its profile, all of its length with every line it
+  // crosses, and a town with thirty footpaths paid half a second for heights nobody read
+  ends(T, s) {
+    if (!Roads.ok(T)) return []; const q0 = T.q, w0 = WL, G = []; T.q = 0; if (!T._rn) Roads.init(T);
+    const add = (r, end, k) => { const j = end ? r.n - 1 : 0; G.push({ k, r, j, o: end ? r.n - 2 : 1, x: Math.round(r.px[j] * 100) / 100, z: Math.round(r.pz[j] * 100) / 100 }); };
+    for (const e of Roads.into(T, s)) add(e.r, e.end, 'road');
+    for (const f of Roads.feetInto(T, s)) add(f.r, f.r.px[0] === f.x && f.r.pz[0] === f.z ? 0 : 1, 'foot');
+    T.q = q0; WL = w0; return G;
+  },
   // the gates of a settlement: where a road, a railway or a footpath of the network ends at its border and its streets take over.
   // [{ k, c, id, x, z, y: the height the line arrives at, a: its heading into the settlement }]
   gates(T, s) {
-    if (!Roads.ok(T)) return [];
-    const N = T._rn || Roads.init(T), q0 = T.q, w0 = WL, G = []; T.q = 0;
-    const add = (r, end, k) => { if (r.cls === 5) Roads.fprof(T, r); else Roads.prof(T, N, r); const j = end ? r.n - 1 : 0, o = end ? r.n - 2 : 1;
-      G.push({ k, c: r.cls, id: String(r.key), x: Math.round(r.px[j] * 100) / 100, z: Math.round(r.pz[j] * 100) / 100, y: Math.round(r.hy[j] * 100) / 100, a: Math.round(Math.atan2(r.pz[j] - r.pz[o], r.px[j] - r.px[o]) * 1e4) / 1e4 }); };
-    for (const e of Roads.into(T, s)) add(e.r, e.end, 'road');
-    for (const f of Roads.feetInto(T, s)) add(f.r, f.r.px[0] === f.x && f.r.pz[0] === f.z ? 0 : 1, 'foot');
+    const N = Roads.ok(T) && (T._rn || Roads.init(T)), q0 = T.q, w0 = WL; T.q = 0;
+    const G = this.ends(T, s).map(({ k, r, j, o, x, z }) => { if (r.cls === 5) Roads.fprof(T, r); else Roads.prof(T, N, r);
+      return { k, c: r.cls, id: String(r.key), x, z, y: Math.round(r.hy[j] * 100) / 100, a: Math.round(Math.atan2(r.pz[j] - r.pz[o], r.px[j] - r.px[o]) * 1e4) / 1e4 }; });
     T.q = q0; WL = w0; return G;
   },
 };

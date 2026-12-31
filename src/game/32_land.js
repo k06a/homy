@@ -508,7 +508,7 @@ class Land {
   brickIn(cx, cz, cy, b) {
     const col = this.raw(this.own(cx, cz));
     col.ch[cy] = typeof b === 'number' ? b : new Uint16Array(b);
-    Vox.touchBrick(col, cy); this.told();
+    Vox.touchBrick(col, cy); this.told(); col.sv = (col.sv | 0) + 1;
     if (!col.mod) this.modMark(cx, cz);
     col.mod |= 1 << cy;
     this.markEditCol(col);
@@ -1026,6 +1026,20 @@ class Land {
       : b === 8 ? B.cap3[k % 3] : b === 4 ? B.aleaf[k % 3] : b === 5 ? B.leaf[4] : B.leaf[k === 3 ? 3 : k === 4 ? 2 : k % 2];
   }
   wid(sea, dep) { return (sea ? this.B.sea : this.B.lake)[dep <= 1 ? 0 : dep <= 3 ? 1 : dep <= 8 ? 2 : 3]; }
+  // is nothing of a chunk to be seen: every cell of it stops the light, and so does every cell that touches it from outside. Four of ten
+  // chunks of new land are such (the rock under the surface: ores and layers, so no uniform bricks), and each cost a copy of 9396 cells, a trip to the
+  // mesher and an empty answer. Read from the top, where the open air of a chunk on the surface answers at once
+  buried(col, cy) {
+    if (cy >= LNCY - 1) return false; const tr = this.transp, sh = this.shp, C = col.ch || col.z, cz = col.cz, cx = col.cx;
+    // the cells of a brick from i on, by the step d and rows of 16 that are D apart: n rows
+    const full = (b, i, d, D, n) => {
+      if (typeof b === 'number') { if (b >= 0) return b > 0 && !tr[b] && !sh[b]; b = Cold.into(-b, _cbrk); }
+      for (; n--; i += D) for (let k = 0, o = i; k < 16; k++, o += d) { const id = b[o]; if (!id || tr[id] || sh[id]) return false; } return true;
+    };
+    if (!full(C[cy], 4080, 1, -16, 256) || !full(C[cy + 1], 0, 1, 16, 16) || cy && !full(C[cy - 1], 3840, 1, 16, 16)) return false;
+    const by = (x, z) => { const n = this.own(x, z); return (n.ch || n.z)[cy]; };
+    return full(by(cx - 1, cz), 15, 16, 256, 16) && full(by(cx + 1, cz), 0, 16, 256, 16) && full(by(cx, cz - 1), 240, 1, 256, 16) && full(by(cx, cz + 1), 0, 1, 256, 16);
+  }
   meshChunk(col, cy) {
     const ld = col.todo > 0, aw = (ld || this.dirty.size >= MESHW_EDITS) && MeshW.ready(col), keep = aw && !ld;
     col.sv = (col.sv | 0) + 1; col.tf = null;   // (its plants are read again too: Blade.scan)
@@ -1036,13 +1050,8 @@ class Land {
     const cx = col.cx, cz = col.cz, cch = col.ch || col.z, c = cch[cy], tr = this.transp;
     const drop = () => { this.gdirty.add(ckey(cx >> 1, cz >> 1)); col.mesh[cy] = null; };
     if (!keep) drop();
-    if (c === 0) { if (keep) drop(); if (aw) this.fin(col); return; }
-    if (typeof c === 'number' && c > 0 && !tr[c]) {
-      const s = v => typeof v === 'number' && v > 0 && !tr[v], nb = (x, z) => { const n = this.own(x, z); return (n.ch || n.z)[cy]; };
-      if ((cy === 0 || s(cch[cy - 1])) && cy < LNCY - 1 && s(cch[cy + 1]) && s(nb(cx - 1, cz)) && s(nb(cx + 1, cz)) && s(nb(cx, cz - 1)) && s(nb(cx, cz + 1))) {
-        if (keep) drop(); if (aw) this.fin(col); return;
-      }
-    }
+    if (c === 0) { col.bur &= ~(1 << cy); if (keep) drop(); if (aw) this.fin(col); return; }
+    { const b = this.buried(col, cy); col.bur = b ? col.bur | 1 << cy : col.bur & ~(1 << cy); if (b) { if (keep) drop(); if (aw) this.fin(col); return; } }   // (bur: the bits of the buried chunks, for Blade.scan)
     /* (the padded copy lies in the memory of the core, and what is read for it (a neighbour made now, a cold chunk packed) can make that
        memory grow: a growth leaves the view taken before without its memory, and what is written after it is lost. So the view is asked
        for again when the copy is made, and a copy whose view was replaced meanwhile is made again into the view of now) */
@@ -1063,7 +1072,7 @@ class Land {
           if (typeof src === 'number') {
             for (let pz = 0; pz < 16; pz++) P.fill(src, row0 + pz * 18, row0 + pz * 18 + 16);
           } else {
-            for (let pz = 0; pz < 16; pz++) P.set(src.subarray(ly | (pz << 4), (ly | (pz << 4)) + 16), row0 + pz * 18);
+            for (let pz = 0, d = row0, q = ly; pz < 16; pz++, d += 2) for (const e = q + 16; q < e;) P[d++] = src[q++];   // (a plain loop: a view and a set() for each row of 16 cost twice as much)
           }
         }
         continue;
@@ -1170,11 +1179,11 @@ class Land {
     const cut = u.uLod != null, r1 = this.lodR(1), own = this._own || (this._own = new Map()); let cu = 1e9;
     if (!pass) own.clear();
     const fine = (tx, tz) => { const k = ckey(tx, tz); let v = own.get(k); if (v === undefined) own.set(k, v = this.fineWhole(tx, tz)); return v; };
-    if (cut) gl.uniform2f(u.uLodO, px, pz);
     const ly = this.layer | 0;
     const OE = this._ownE || (this._ownE = { has: (k, tx, tz) => { const l = this.lods[k].get(ckey(tx, tz)); return l ? l.f ? 2 : 1 : 0; }, R: k => this.lodR(k), tun: (k, tx, tz) => this.tunYield(k, tx, tz), no: () => false, o: [0, 0, 0, 0] });
     OE.fine = coarse ? OE.no : fine; OE.px = px; OE.pz = pz; OE.top = this.lodTop(); OE.far = ly === 2; OE.farM = this.farM || 0; OE.ex = !coarse && this.inf;
     const wg = typeof Wgpu !== 'undefined' && Wgpu.rec;
+    if (cut && !wg) gl.uniform2f(u.uLodO, px, pz);   // (the second renderer measures from the eye of the scene)
     const oc = this._oc = cut && OE.ex && (wg ? !!this.ownB : u.uOwn != null && this.ownBind());
     Perf.tag = 1;
     const oz = ly === 1 ? FarLayer.f : 1, of = oc ? cam.ortho || cam.all ? -9 : 1 - oz : 0;

@@ -14,6 +14,8 @@
 // take at 60 fps; over-budget systems lead the report.
 const PERF_HOOK = /^(tick|update|draw|draw3d|frame|step|work|hear|mind|keep|scene|casters|pick|third|eye|focus|begin|end|sky|main|bind|flyTick|meTick|trim|sample|compose|roads|plans|drawRoads|place|marks|over|under|roof)$/;
 const PERF_LAND = ['update', 'gen', 'meshChunk', 'remesh', 'buildGroup', 'lodPlan', 'lodPlanU', 'lodPump', 'lodOne', 'lodTile', 'lodFeed', 'lodData', 'lightTick', 'populate', 'trim', 'extra', 'modPump', 'gotGen', 'drawPass', 'drawU', 'drawFurn', 'drawTransp', 'raycast', 'cool'];
+// the parts of Town.update with clocks of their own: the whole traffic under one name said that it is dear and never what in it
+const PERF_TOWN = ['stepRoute', 'placeRoute', 'giveWay', 'gather', 'meet', 'rdTraffic', 'spawnRoute', 'lots', 'roadIn', 'leave', 'roam', 'legOf', 'rdTold'];
 // NOTHING IS BUILT ON THE MAIN THREAD (docs/ARCHITECTURE.md): the makers are found, not listed, as the systems are. A member whose name
 // says that it makes (PERF_MADE) on any module of G and on the prototypes of the generator and of the land, and the members of the
 // generator that make under a noun (PERF_TERR), are watched; a call that takes MADE_MS or more of its own (what the makers it
@@ -52,6 +54,8 @@ const Perf = {
       const pr = Object.getPrototypeOf(o); if (pr && pr !== Object.prototype && !seen.has(pr)) for (const k of Object.keys(pr)) if (PERF_HOOK.test(k) && !Object.prototype.hasOwnProperty.call(o, k)) wrap(pr, k, name + '.' + k);   // BigMap inherits Minimap
     }
     if (typeof Land !== 'undefined') for (const k of PERF_LAND) { if (typeof Land.prototype[k] === 'function') wrap(Land.prototype, k, 'Land.' + k); else this.miss.push('Land.' + k); }
+    if (typeof Town !== 'undefined') for (const k of PERF_TOWN) { if (typeof Town[k] === 'function') wrap(Town, k, 'Town.' + k); else this.miss.push('Town.' + k); }
+    if (typeof Pilot !== 'undefined') wrap(Pilot, 'spend', 'Pilot.spend');
     if (typeof Render !== 'undefined') wrap(Render, 'frame', 'Render.frame');
     if (typeof LodPool !== 'undefined') wrap(LodPool, 'done', 'LodPool.done');
     // the makers (after the clocks: a per-frame entry that is a build in steps keeps its clock under the watch)
