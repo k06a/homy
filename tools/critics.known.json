@@ -2,11 +2,12 @@
  "panel": {
   "7": {
    "unreached": 0,
-   "faults": 0,
-   "air": 531,
+   "faults": 3,
+   "air": 561,
    "kinds": [
     "air.land",
-    "air.thing"
+    "air.thing",
+    "road.grade"
    ]
   },
   "20261129": {
