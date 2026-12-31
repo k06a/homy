@@ -11,7 +11,7 @@ import { game, land, dense, many } from './gen/lib.mjs';
 const W = await game(), W2 = await game(), GW = W.GENV.gw;
 const KIND = f => f.t === 4 ? 'fin' : ['hoodoo', 'tor', 'erratic'][f.k], fails = [], fail = m => { if (fails.length < 20) fails.push(m); }, cnt = { hoodoo: 0, fin: 0, tor: 0, erratic: 0 }, seenK = { hoodoo: 0, fin: 0, tor: 0, erratic: 0 };
 let caps = 0, capless = 0, arches = 0, cells = 0, raised = 0;
-const all = (T, rev) => { const m = new Map(), R = 7; for (let a = -R; a < R; a++) for (let b = -R; b < R; b++) { const gz = rev ? -1 - a : a, gx = rev ? -1 - b : b; for (const f of T.forms(gx, gz)) if (f.t >= 3) m.set(f.x + ',' + f.z, f); } return [...m.values()].sort((p, q) => p.x - q.x || p.z - q.z); };
+const all = (T, rev) => { const m = new Map(), R = 7; for (let a = -R; a < R; a++) for (let b = -R; b < R; b++) { const gz = rev ? -1 - a : a, gx = rev ? -1 - b : b; for (const f of T.forms(gx, gz)) if (f.t === 3 || f.t === 4) m.set(f.x + ',' + f.z, f); } return [...m.values()].sort((p, q) => p.x - q.x || p.z - q.z); };
 const desc = f => [KIND(f), f.x, f.z, Math.round(f.R), f.t === 4 ? [f.L, f.th, f.H].map(v => v.toFixed(2)) : f.S.map(v => (+v).toFixed(2))].join(' ');
 for (let seed = 1; seed <= many(3); seed++) {
   const spec = { seed, site: ['town'], biome: 'meadow', town: 1, outs: [] }, L = land(W, spec).L, T = L.T, A = all(T, 0), Bq = all(land(W2, spec).L.T, 1);

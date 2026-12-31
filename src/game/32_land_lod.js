@@ -554,7 +554,7 @@ const LandLod = Object.assign(Land.prototype, {
     if (edPack === undefined) edPack = this.packModTile(kLvl, tx, tz);
     T.q = (this.opt.hole || (T && T._fastHz)) ? step : big ? step : 0;
     const bore = !fld && step <= 16 && typeof Cover !== 'undefined', rda = bore ? new Uint8Array(N * N) : null;
-    const canBrg = !fld && step <= 32;
+    const canBrg = !fld && step <= 32, slabs = !fld && step <= 16; if (slabs) T.slabsOpen(X0 - step, Z0 - step, X0 + size + step, Z0 + size + step);
     let bo = null, brg = null, bmin = 1e9;
     const wk = canBrg && step <= 8 ? T.walk : null;
     const scoped = size <= ST_G; if (scoped) T.colBegin(X0 - step * 2, Z0 - step * 2, X0 + size + step * 2, Z0 + size + step * 2);
@@ -569,7 +569,8 @@ const LandLod = Object.assign(Land.prototype, {
         const onWkSpan = wk && rawH < LG - 2 && z >= wk.z0 && z <= wk.z1 && Math.abs(x - wk.x) <= (wk.head && z > wk.z1 - 9 ? 6 : 3) + step * .35;
         const h0 = !canBrg && ib ? Math.max(rawH, LG) : rawH;
         const rdv = T.rd && 2 * RD_CLS[T.rd].w >= step * .75 ? T.rd : 0;
-        const h = !canBrg && rdv && T.rdb > h0 ? T.rdb : h0;
+        const slb = slabs && T.so && T.so.op[T.sj] && T.su - T.st > 1 && !rdv;   // the room under the front of a slab (31_terrcrag.js): the ground, and the plate over it as a deck
+        const h = slb ? T.sb : !canBrg && rdv && T.rdb > h0 ? T.rdb : h0;
         const hq = Math.floor((Math.floor(h) - 1) / quant) * quant;
         if (bore) {
           if ((T.rd || T.rdo) && !(T.rdb > rawH + 2)) rda[k * N + i] = 1;
@@ -644,13 +645,14 @@ const LandLod = Object.assign(Land.prototype, {
         else if (!onElev && rdv) s = rdv === 1 ? B.dirt : rdv === 7 ? Rail.pal(this).bal : B.asph;
         else {
           this._nc = T.flat > 0 || T.pool;
-          s = this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, step, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1), T.sea);
+          s = this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, slb ? 0 : T.rk, T.sand, step, slb ? 0 : T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1), T.sea);
           if (T.ew && Eco.on(T) && !T.pool) s = Eco.work(this, x, z, h, Math.abs(T.ew) > 10 && T.flat < .97 ? 3 : 0, T.ew, 0, T.b, s, step);   // (the slope of a skirt; what is level stays the ground it is)
+          if (slb) { const y1 = Math.floor((Math.floor(rawH) - 1) / quant) * quant + 1, id = T.lf === 1 ? this.rfx().red[1] : B.rock, y0 = Math.max(hq + 1, Math.floor((rawH - T.st) / quant) * quant); if (y1 > y0) (brg || (brg = new Array(N * N)))[k * N + i] = [y1, y1 - y0, id, id, 0, 0, 0, 0, 0]; }
         }
         if ((rs || (!onElev && T.lk) || (!onElev && rdv && rdv !== 7)) && !T.pool && Eco.snowy(T, x, z, T.b, step)) s = B.snow;
         if (step >= 32 && !this._nc && !rs && !T.lk && !rdv && (s === B.grass || s === B.agrass || s === B.pgrass || this._ff && this._ff.k.has(s))) s = this.surfMaj(x, z, h, step, s);
         if (FF && !this._nc && !rs && !T.lk && (!rdv || onElev) && h >= WL + 2 && !T.pool) { tg[k * N + i] = this.lodGrass(x, z, s, step, FF); ts[k * N + i] = s; }
-        const cl = T.cl && T.pool === T.cl ? T.cl : 0; red[k * N + i] = T.lf === 1 ? 1 : 0;
+        const cl = T.cl && T.pool === T.cl ? T.cl : 0; red[k * N + i] = T.lf === 1 && !slb ? 1 : 0;
         hs[k * N + i] = T.pool && !cl ? Math.min(hq, T.pool - 5) : hq;
         hf[k * N + i] = (T.pool ? Math.min(h, T.pool - 4) : h) - 1;
         sf[k * N + i] = s; wls[k * N + i] = cl || WL;

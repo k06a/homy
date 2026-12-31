@@ -8,7 +8,7 @@
 //   1. the named faults, each on its own seed: decided and built heights agree there;
 //   2. over the worlds of the list: every crossing counted, the ones off by more than a cell against a ceiling that only falls
 //      (tools/railx.known.json; UPDATE=1 lowers it): what is left is roads that cannot meet their own towns and decks of main roads
-//      held by their interchanges, counted by kind so a new kind shows;
+//      held by their interchanges, counted by kind so a new kind shows; the places known to be open are named one by one, with the cause;
 //   3. a level crossing is level: decided and built, the road and the track within 1.05 cells (counted with the rest, ceiling 0).
 //   4. what a crossing may never be: a road under a track below the water's edge (it was decided 15 cells under a lake), a level
 //      crossing inside a tunnel of the road (a road tunnel and a railway met on the level 39 cells inside a mountain),
@@ -52,7 +52,12 @@ for (const [seed, site, x, z, was] of part([[2, ['town'], -3728, 3517, 22.2], [5
 // 2, 3. the worlds of the list
 const all = []; for (const seed of seeds) for (const site of sites) for (const c of scan(seed, site)) all.push(c);
 const uniq = new Map(); for (const c of all) uniq.set(c.seed + ':' + c.r + ':' + c.o + ':' + c.x + ':' + c.z + ':' + c.site, c);
-const offs = all.filter(c => off(c) > 1.05), kinds = { level: 0, over: 0, under: 0 };
+// (the places of `open` in the list of known: a road that cannot come to the height its crossing decided, for a junction holds it a few points
+// away. Each by its seed, its place and how far it is off, never a number of them: a place that is not named fails, one that got worse too, and
+// a place that is no longer off is said, to be taken from the list)
+const OPEN = (fs.existsSync(KNOWN) ? JSON.parse(fs.readFileSync(KNOWN, 'utf8')).open : 0) || [], at = (o, c) => o.seed === c.seed && Math.hypot(o.x - c.x, o.z - c.z) < 30, isOpen = c => OPEN.some(o => at(o, c) && off(c) <= o.off + .3);
+for (const o of OPEN) if (seeds.includes(o.seed)) { const L = all.filter(c => at(o, c) && off(c) > 1.05); console.log(`  (open: seed ${o.seed} at ${o.x},${o.z}, ${L.length ? 'off by ' + Math.max(...L.map(off)).toFixed(1) + ': ' + o.why : 'no longer off: take it from the list'})`); }
+const offs = all.filter(c => off(c) > 1.05 && !isOpen(c)), kinds = { level: 0, over: 0, under: 0 };
 for (const c of offs) { kinds[c.lc ? 'level' : c.yo > c.yr ? 'over' : 'under']++; if (process.env.V) console.log('  ' + say(c)); }
 const known = fs.existsSync(KNOWN) ? JSON.parse(fs.readFileSync(KNOWN, 'utf8')) : {}, key = 'gwnew' + (process.env.SEEDS || process.env.SITES ? ':' + seeds.join() + ':' + sites.join(';') : '');
 const cap = known[key];

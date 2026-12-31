@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  788: {
+  791: {
     ru: [
       "🕳️ Пещеры больше не кончаются: ход уводит из одной горы в другую, под леса, поля и города, и до последней стены не дойти. Входы ищи на склонах, в провалах и в старых пещерах",
       "💎 Под землёй ждут залы двенадцати видов: гигантские кристаллы, лес грибов выше дома, затерянный сад, ледяной зал, бездна с каменным мостом, озеро с цветами света, кости неведомого зверя, старая шахта и другие. Соседние залы никогда не повторяются",
@@ -15,6 +15,38 @@ export const NOTES = {
       "💎 Twelve kinds of great halls wait under the ground: giant crystals, a forest of mushrooms taller than a house, a lost garden, a hall of ice, an abyss with a bridge of rock, a lake with flowers of light, the bones of an unknown beast, an old mine and more. Two halls next to each other are never alike",
       "🪼 Animals and insects nobody has ever seen live there: the lantern snail, the air jelly, the crystal beetle, the lamp strider, the glow train, the moss hare, the cavern ray, the star olm, the ember moth and the pebbling, which stands still while you look at it. All of them are harmless",
       "✨ Moss, beads of light and sparks light some stretches of the caves while others stay dark. The new caves are in new worlds, old worlds stay as they were",
+    ],
+  },
+  790: {
+    ru: [
+      "🗿 Посреди ровной земли теперь вырастают одинокие горы: гладкие каменные купола, острые пики, столовые скалы и группы каменных башен. Они редкие, видны издалека и стоят там, где гор не ждёшь",
+      "🪨 Из земли торчат огромные наклонные плиты: по спине можно взойти на гребень, а под нависающим краем спрятаться. Лес у подножия расступается, а новые города встают рядом, а не поверх",
+    ],
+    en: [
+      "🗿 Lone mountains now rise from level land: smooth rock domes, sharp peaks, buttes and groups of stone towers. They are rare, seen from far away and stand where no mountain is expected",
+      "🪨 Huge tilted slabs stick out of the ground: walk up the back to the crest, or shelter under the overhanging edge. The wood parts at their foot, and new towns stand beside them, not on top",
+    ],
+  },
+  789: {
+    ru: [
+      "🛣️ Дороги размечены там, где они встречаются: видно, кто кому уступает. У второстепенной дороги есть линия и треугольник «уступи», у шоссе раскрыта разделительная полоса, у кольца обведён островок, перед рельсами стоп-линия (в новых мирах)",
+      "🏘️ В городах улица, которая вливается в другую, заканчивается линией «уступи», а перед ней осевая сплошная (в новых мирах)",
+      "🚜 Грунтовка больше не выгрызает край асфальта, а шоссе у въезда в город плавно сужается до улицы (в новых мирах)",
+    ],
+    en: [
+      "🛣️ Roads are marked where they meet, so you see who gives way: the lesser road has a line and a triangle, a highway opens its median, a roundabout has a line round its island, and there is a stop line before the rails (in new worlds)",
+      "🏘️ In towns a street that joins another one ends in a give-way line, with a solid centre line before it (in new worlds)",
+      "🚜 A dirt track no longer bites into the edge of the asphalt, and a highway narrows to a street where it enters a town (in new worlds)",
+    ],
+  },
+  788: {
+    ru: [
+      "🎥 Камера за спиной больше не дёргается в траве: хлеба, камыш и цветы её не держат, а стены и деревья держат как прежде",
+      "🌸 Светящиеся лесные цветы больше не ступеньки: по ним идёшь ровно, они ложатся под ногами и вырастают снова",
+    ],
+    en: [
+      "🎥 The camera behind your back no longer jerks in the grass: corn, reeds and flowers do not hold it, walls and trees do as before",
+      "🌸 The glowing flowers of the woods are no steps any more: you walk through them evenly, they lie down under the feet and grow again",
     ],
   },
   787: {

@@ -67,7 +67,7 @@ const Cine = {
   },
   // how much of the way from the vehicle at q to the eye E is free (0..1); the ray starts over the roof
   free(q, E, ht) {
-    const y = q.y + (ht || 8) * .8 + 1, dx = E[0] - q.x, dy = E[1] - y, dz = E[2] - q.z, l = Math.hypot(dx, dy, dz) || 1, h = Walk.w.raycast(q.x, y, q.z, dx / l, dy / l, dz / l, l + CINE.clear, 0);
+    const y = q.y + (ht || 8) * .8 + 1, dx = E[0] - q.x, dy = E[1] - y, dz = E[2] - q.z, l = Math.hypot(dx, dy, dz) || 1, h = Walk.w.eyeRay(q.x, y, q.z, dx / l, dy / l, dz / l, l + CINE.clear, 0);
     return h ? clamp((h.t - CINE.clear) / l, 0, 1) : 1;
   },
   // the height the eye must have, from E, so that the line from the roof S to it passes over the bodies B ([x, z, sin yaw, cos yaw, half length, half

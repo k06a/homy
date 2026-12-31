@@ -30,7 +30,7 @@ const FINDS = {
 };
 // the places: [shelf, its name, () → [[id, the label Walk.where gives, starts: the label only begins with it]…]]
 const FINDS_PLACES = [
-  ['land', tr('Природа', 'Nature'), () => [...Object.entries(PLACE_UI), ...Object.entries(RELIEF_UI).map(([k, v]) => [k, v.join(' ')]), ...BIOMES.slice(1).map(k => [k, BIOME_UI[k].join(' ')])]],
+  ['land', tr('Природа', 'Nature'), () => [...Object.entries(PLACE_UI), ...Object.entries(RELIEF_UI).concat(Object.entries(CRAG_UI)).map(([k, v]) => [k, v.join(' ')]), ...BIOMES.slice(1).map(k => [k, BIOME_UI[k].join(' ')])]],
   ['odd', tr('Диковины', 'Curiosities'), () => Object.entries(ODD_KIND).map(([k, v]) => [k, v[0] + ' ' + v[1]])],
   ['mill', tr('Ветряки', 'Wind machines'), () => Object.entries(MILL_KIND).map(([k, v]) => [k, v.e + ' ' + v.n])],
   ['town', tr('Поселения', 'Settlements'), () => ST_KIND_UI.map((v, i) => [i, v[1] + ' ' + v[0] + ' ', 1])],

@@ -1064,6 +1064,25 @@ sign on the big map).
   real shader through transform feedback: distances kept, the foot's edge fixed, near-chunk records bend like vertices) and
   PART=pad (a reed across the chunk floor; Rust and JS meshers give the same bytes).
 
+### What gives way to a body does not hold the eye
+
+- **Three things meet the land: a body, a wheel and the eye of a camera, and one rule says what gives way to them.** A rooted low plant lets
+  a body through (`Land.solid`). A plant of any kind and a small mushroom give way to a wheel (`Land.yields`; `Crash` asks the same), and
+  what gives way to a wheel does not hold a camera either (`Land.eyeRay`). Walls, trunks, crowns, rocks and the ground hold all three.
+- **Every ray that places a camera is `eyeRay`**: the camera behind the back and the way over the head (`Walk.third`), the same view in the
+  picker of saves, the film of a ride (`Cine.free`), the followed person (79_who.js), the mirror of one's own look (79_me.js). `raycast` is
+  for a finger that points at a block: it meets a stalk. A new camera asks `eyeRay`, never a list of materials of its own. (Reeds and
+  flowers were walls to the camera: in ten seconds of walking along a pond it flew up to the neck of the player eighteen times and back.)
+- **What is drawn as a thin plant is a thin plant for the feet.** A glowing flower stands on a pale stem of mushroom flesh; the stem is part
+  of the flower (`Land.stem`: up to five cells of it on the ground, a glow over them and no cap over the glow), for the feet, for the trail
+  (it lies down whole, and grows back with its head on, never a stem alone) and for the blades. As blocks the stems were steps, and the eye
+  hopped over each flower of a wood.
+- Built on: the collision geometry of a camera is its own, without the small things (Haigh-Hutchinson, *Real-Time Cameras*, chapter 8);
+  the camera channel of Unreal Engine that foliage ignores.
+- Test: `tools/eyeway.test.mjs` (a walk through the reeds of a pond into a field: the distance of the camera does not change; a wall behind the back holds it; a
+  walk through the flowers of a wood: the feet stay on the ground, the flowers lie down, grow back whole and end as they were) and
+  `tools/blade.test.mjs` PART=6 (the land and the blades name the same stems in four kinds of land, and a mushroom still stands).
+
 ### Grass is drawn as blades, by the height its ground gives it
 
 - **The world is blocks; what grows out of the ground and is thinner than a block is drawn as itself.** Grass, moss, corn, reeds and
@@ -1072,7 +1091,7 @@ sign on the big map).
   shader of its own.
 - **The blades are a picture, the cells are the truth.** The land keeps every plant as a stack of plant cells, so the generator, the trails
   of feet and wheels, the plough, the mower, the crops and the saves know nothing of the blades. One rule says which cells they stand for: a
-  stack of plant cells with a root (`Blade.holds`), and a glowing flower with its pale stem. `Blade.strip` takes just those cells out of the
+  stack of plant cells with a root (`Land.holds`), and a glowing flower with its pale stem (`Land.stem`). `Blade.strip` takes just those cells out of the
   mesher's copy and `Blade.scan` writes just those down as records, so nothing is drawn twice and nothing is lost; a plant that hangs in the
   air stays a cube.
 - **Height is a function of the place and the ground.** A stack is as tall as its cells (rye, reeds). The turf between them has the height its
@@ -1469,6 +1488,39 @@ needs one.
 each kind in its nature; the land with the rule against the land without it (only raised, only within a form); in voxels no cell of
 the land hangs in the air, a hoodoo has a cap wider than its neck, the window of an arch is open for a person right through the wall
 with rock over it; every kind occurs.
+### A surprise of the land is a contrast, and it has a place of its own
+
+**Rule.** What is unexpected is not a size but a contrast: a peak in a range is one of many, and the same peak on a plain is seen for a
+kilometre and leads a walker to it. So a landform made to surprise (a crag: a lone mountain, a group of tilted slabs) follows three laws.
+1. *Calm around it.* It stands only where the land about it is a plain without it: no range, no table land, no sea, no river, no other
+   landform within its reach (`Terr.calm`, `Terr.cragMake`).
+2. *Rare among its own.* Two of a kind never stand in neighbouring cells of the sparse grid, for two would be the start of a range: of
+   the cells that could hold one, the highest roll among its neighbours has it (`Terr.crag`, Luby's rule, so no order of asking).
+3. *Seen.* The wood stops short of it and comes back over `CRAG.WOOD` cells (`T.bare`); no giant tree stands over it; the far tiles show
+   the body and the room under it as the voxels do. It has a name on the find card and in the book of finds (`CRAG_UI`).
+
+A kind stands in the nature that makes it (`CRAG_BY`): domes, horns, buttes and karst towers, none in a swamp.
+
+**A slab is a plate of rock, not a wedge.** The hard bed of tilted strata outlives the soft one under it: its back is a slope a person
+can walk up, its front hangs over the ground. The height holds the back, so every scale agrees on it; the room under the front is left
+out by whoever draws the land (`Land._genSlabs`, `lodData`). The room is cut only while the plate stands whole as the rule made it
+(`Terr.slabOpen`): where a road, a town or a spring changed any column of it, the slab stays solid, for a plate that lost its foot
+would hang in the air. The question is put to the rule, column by column, and never to a list of what might have changed it.
+
+**What hangs over the land is asked in one place.** `Terr.over(x, z, r)`: the deck of the bridge by the lot or a slab within r. Trees,
+undergrowth, lairs, props, odds and mills ask it, so nothing grows through a slab, is dug into it or is built on its crest. (A
+burrow on a crest cut the slab open; the voxel test found it.) A settlement is founded beside a crag (`Terr.cragBy` in `Settle.look`), because levelled
+ground would cut it down. The one that has room to move gives way: a town or a village finds another spot in its cell, a city fills
+its cell, so no crag rolls its place there (by the ranks of the lattice, `Settle.kmax`, which ask no land).
+
+**Applies to** every further landform whose point is to be come upon (a natural bridge, a sea stack, a balanced rock on a plain), and
+to every further maker that puts something on the open land.
+
+**Test.** `tools/crag.test.mjs`. `PART=law`: the same crags and heights in a fresh game asked in another order; the rise of a crag
+against the relief of a ring around it, measured on the land without the rule; no two of a kind side by side; none by the home, on
+the street, in a swamp, under a settlement or in the cell of a city; none in a world older than `CRAG_GW`; every kind occurs. `PART=voxels`: a flood
+through the rock from the ground reaches every cell of a slab, its back has no hole, a person can stand under its front, the
+far tile keeps that room; the wood at the foot is under half as thick as beside it; no giant over a crag, no lair in a slab.
 ### A crossing is decided inside what holds its roads
 
 **Rule.** A crossing of two roads is decided at heights both roads can have there. What holds a road at a point (a crossing decided
@@ -1663,6 +1715,37 @@ The test drives the train: `tools/railfit.test.mjs` takes the silhouette of the 
 asks the made land for one block inside it. A new kind of vehicle on rails joins its list, and with it the numbers are checked again.
 - *What a house hangs over the street keeps clear of the track too* (`SIGN_RAIL_GW`, gw 152): a lot stands off a railway along its street, but the
   board of its shop reaches 9 cells out of the wall, into the way of the coaches. Where the bed with the swing of a coach is in reach there is no board.
+
+### Roads are marked where they meet
+
+**Rule** (`RD_MARK_GW`, gw 154). A road paints its own lines along itself; where two meet, one law says whose lines stand, and it asks no
+junction what kind it is (`Mark`, `src/game/35_marks.js`: a crossing, a T, a ring, a ramp, a track, a level crossing, a bridge deck). It
+looks at the roads that lie over a cell on one level and at which of them is the greater one: the lane round an island, then the ring of a
+city, then the class, then the key, the order that also decides whose height a junction has.
+
+1. The greater road keeps its carriageway and its lines, the lesser one's stop at it. Dirt never eats asphalt.
+2. Its edge line is dashed across the mouth of the other road, and is a double row, the give-way line, on the half that comes in. A road
+   that is driven one way (a ramp) gives way over its whole width or not at all. Where lanes merge the line is dashed and nobody gives way at it.
+3. Before a give-way line the centre and lane lines are solid and a triangle stands on every lane; before rails there is a stop line.
+4. A median is open to the road that crosses it; an island has a line round it.
+5. A road that ends at a settlement closes in to the width of a street, and the round end behind it has no lines.
+
+In a town the junctions are found on the mask of the plan (`Joints`): the cells two streets share, and junctions with no room for a car
+between them are one. The way through belongs to the two arms of one street, else to those that go straight on, else to the greater class; the other arms give
+way at a line, behind the zebra if there is one. Two arms alone are a bend.
+
+**Why.** The nearest road painted its cell alone. Two centre lines ran into each other in the middle of a crossing, a track cut a notch into the
+road it came to, an edge line broke off at a ramp, a highway ended at a street in a half disc of paint, and nothing said who gives way.
+
+A road is its key: the law compares keys, never objects, and asks the land for the roads of a junction, because a thread holds some cells of
+the net as another one packed them (`Roads.pack`), where one road is two objects and a neighbour may be no more than its key.
+
+**Applies to** every way that is painted. A new kind of junction needs no line of code here, a new kind of road needs its rank.
+
+**Sources.** MUTCD 3B.06 and 3B.08 (edge lines at junctions, dotted extensions), 3B.16 (yield lines); GOST R 52289 (1.1, 1.12, 1.13, 1.20).
+
+**Tests.** `tools/marks.test.mjs` measures it on the blocks of made worlds and on plans drawn by hand, never by asking the law itself.
+What the drivers do is their own order (`Town.giveWay`): they do not read the paint.
 
 ### A road turns no tighter than a bus
 

@@ -40,7 +40,7 @@ const Odds = {
     const x = Math.floor((gx + .2 + H(1) * .6) * G), z = Math.floor((gz + .2 + H(2) * .6) * G);
     if (x > -70 && z > ROAD.side0 - 60 && x < T.lx + 70 && z < T.lz + 70) return null;                   // not by the home lot
     if (z > ROAD.side0 - 40 && z < SLOT + 40) return null;                                               // nor on the home street and its row of lots
-    const h = T.at(x, z); if (T.flat > 0 || T.pool || T.lf > 1 || T.rk || T.rd || T.deck(x, z, 20)) return null;
+    const h = T.at(x, z); if (T.flat > 0 || T.pool || T.lf > 1 || T.rk || T.rd || T.over(x, z, 20)) return null;
     const b = T.b, m = T.m, f = T.f, sand = T.sand, y = Math.floor(h), r = H(3);
     if (h < WL + (sand ? .5 : 2)) return null;
     if (T.penNear(x, z, 24)) return null;                                             // nor in a pen or on its pasture (79_pen.js)

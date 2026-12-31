@@ -310,7 +310,7 @@ const Settle = {
   // no longer be level enough, too far from level, on a slope that is no mountain's, is left at once; the ring round it is asked when the
   // spot itself will do; the places beside it (bd, a function: each asks for its own neighbours first) last of all. The answer is the same)
   look(T, x, z, R, kind, bd) {
-    const v0 = T.natC(x, z); if (v0 < WL + 1.5 || T.gco < .002) return null; const gtd = T.gtd;
+    const v0 = T.natC(x, z); if (v0 < WL + 1.5 || T.gco < .002 || T.cragBy && T.cragBy(x, z, R + 20)) return null; const gtd = T.gtd;
     const m0 = T.m, grw = T.grw, rb = T.grd < 1e8 ? T.geoDist(x, z) - grw : T.geoDist(x, z) - 25, mt = m0 > .2;
     const lim0 = [34, 44, 56][kind], tol = ST_TOL[kind], need = ST_LVL * 20, vs = [];
     let lo = v0, hi = v0, sum = v0, n = 1, wet = 0, steep = 0, ws = 0, wl = 0, ring = 0;

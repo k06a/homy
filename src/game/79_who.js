@@ -67,7 +67,7 @@ const Who = {
     const c = ag.fam ? ag : Folk.act.get(ag.i), q = c ? [c.x, c.z] : Folk.where(this.P, ag), y = (c ? c.y : this.P.y) + 5, T = this.tg || (this.tg = [q[0], y, q[1]]), k = Math.hypot(q[0] - T[0], q[1] - T[2]) > 60 ? 1 : 1 - Math.exp(-dt * 8);
     T[0] += (q[0] - T[0]) * k; T[1] += (y - T[1]) * k; T[2] += (q[1] - T[2]) * k;
     // the eye: behind the look direction, pulled in by walls
-    const cp = Math.cos(p.pitch), fx = cp * Math.sin(p.yaw), fy = Math.sin(p.pitch), fz = cp * Math.cos(p.yaw), w = Walk.w, hit = w.raycast(T[0], T[1], T[2], -fx, -fy, -fz, this.d, 0), d = hit ? Math.max(1.5, hit.t - .6) : this.d;
+    const cp = Math.cos(p.pitch), fx = cp * Math.sin(p.yaw), fy = Math.sin(p.pitch), fz = cp * Math.cos(p.yaw), w = Walk.w, hit = w.eyeRay(T[0], T[1], T[2], -fx, -fy, -fz, this.d, 0), d = hit ? Math.max(1.5, hit.t - .6) : this.d;
     p.fly = true; p.vy = 0; p.x = T[0] - fx * d; p.z = T[2] - fz * d; p.y = T[1] - fy * d - EYE; Walk.eyeY = p.y + EYE;
   },
 };

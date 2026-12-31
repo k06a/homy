@@ -154,24 +154,21 @@ const Blade = {
   on: true, pg: null, tris: 0, _st: new Int16Array(256), _top: new Uint16Array(256), _bot: new Uint16Array(256), _brk: new Uint16Array(4096), _out: new Uint32Array(0),
   // are the plants of this land drawn here (WebGPU, an experiment, still draws them as cubes)
   live() { return this.on && !(typeof Wgpu !== 'undefined' && Wgpu.wanted && Wgpu.wanted()); },
-  // is a plant over this block rooted: anything solid (a leaf and a roof of turf too), not water, not air
-  holds: (L, id) => id > 0 && !L.plant[id] && L.transp[id] !== 2,
   // ---- the cells drawn here leave the copy the mesher reads: every stack of plant cells with a root under it, and what touches one (the leaf of a
   // sunflower beside its stalk). A plant that hangs in the air by itself stays a cube. (No root within the copy: it is further down.) A glowing
   // flower on a pale stem (B.dot, the flesh of a mushroom) is one plant with it; with a cap right over it it is a part of the mushroom and
   // stays with it, stem and all. at: the corner of the copy in the land, for a stem that goes on over its top ----
   strip(L, P, at) {
     const pl = L.plant, dot = L.B.dot, n = P.length; let i = 324 * (PADB - 1); for (; i < n; i++) if (pl[P[i]] || P[i] === dot) break; if (i >= n) return 0;
-    const over = o => { if (o < n) return P[o]; if (!at) return 0; const c = o % 324; return L.get(at[0] + c % 18, at[1] + (o / 324 | 0), at[2] + (c / 18 | 0)); };
-    const glow = o => { let k = 0; while (k < 5 && over(o) === dot) { o += 324; k++; } return L.pm[over(o)] === MAT.biolum && !this.holds(L, over(o + 324)); };
+    const low = 324 * (PADB - 3), over = o => { if (o < n && (o >= low || !at)) return P[o] || 0; if (!at) return 0; const c = (o % 324 + 324) % 324; return L.get(at[0] + c % 18, at[1] + Math.floor(o / 324), at[2] + (c / 18 | 0)); };
     let k = 0; const loose = [];
     for (let c = 0; c < 324; c++) {
       const x = c % 18, z = c / 18 | 0, rim = !x || !z || x > 16 || z > 16;   // (the rows deep under the chunk are copied for its own cells only: Land.meshChunk)
       let ok = true;
       for (let o = rim ? c + 324 * (PADB - 3) : c; o < n; o += 324) {
         const id = P[o], stem = id === dot;
-        if (!pl[id] && !(stem && ok && glow(o))) { ok = this.holds(L, id); continue; }
-        if (!stem && L.pm[id] === MAT.biolum && this.holds(L, over(o + 324))) { ok = true; continue; }
+        if (!pl[id] && !(stem && ok && L.stem(0, 0, 0, k => over(o + 324 * k)))) { ok = L.holds(id); continue; }
+        if (!stem && L.pm[id] === MAT.biolum && L.holds(over(o + 324))) { ok = true; continue; }
         if (ok) { P[o] = 65535; k++; } else loose.push(o);
       }
     }
@@ -215,7 +212,7 @@ const Blade = {
       for (let i = 0; i < 256; i++) {
         const id = at ? at[y << 8 & 0xf00 | i] : this._u, s = st[i];
         if (!id) { st[i] = 0; continue; }
-        if (pl[id] || id === dot && s > 0 && (bot[i] === dot ? s < 7 : L.pm[bot[i]] === MAT.biolum)) {
+        if (pl[id] || id === dot && s > 0 && (bot[i] === dot || L.pm[bot[i]] === MAT.biolum && L.stem(x0 + (i & 15), y, z0 + (i >> 4)))) {
           if (s > 0) st[i] = s + 1; else if (s === -1 && L.pm[id] === MAT.biolum) continue; else { st[i] = 1; top[i] = id; } bot[i] = id; continue;   // (a glow right under a cap is the mushroom's: strip)
         }
         st[i] = L.transp[id] === 2 ? -2 : -1; if (s < 0) continue; const x = i & 15, z = i >> 4, W = bx + x | bz + z << 5 | y + 1 << 10; let bare = !s;

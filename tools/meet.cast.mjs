@@ -10,7 +10,7 @@
 //   node tools/meet.cast.mjs            the table of meetings by how they are settled
 //   node tools/meet.cast.mjs <maker>    one maker: its interests, its patterns, its meetings
 export const MAKERS = {
-  land: { files: ['31_ecotone', '31_terrain', '31_terrforms', '31_terrgeo', '31_terrkarst', '31_terrkarst_deep'], is: 'the relief, the waters and the rock: the level everything else reads',
+  land: { files: ['31_terrcrag', '31_ecotone', '31_terrain', '31_terrforms', '31_terrgeo', '31_terrkarst', '31_terrkarst_deep'], is: 'the relief, the waters and the rock: the level everything else reads',
     wants: { 'its slopes run on unbroken': 'Terr.at', 'water finds its way down': 'Terr.river', 'a cave keeps its roof': 'Terr.cavOpen', 'the shore keeps its line': 'Terr.coast', 'no border drawn with a ruler': 'Eco.biome' },
     moves: { patches: 'two kinds of ground stand in patches in each other', scree: 'the rock gives stones to the slope under it', benches: 'a high face goes down by ledges that hold soil', terrace: 'a slope is stepped instead of levelled', culvert: 'water passes under what crosses it', 'cut and fill': 'earth moved along a line balances' } },
   trees: { files: ['31_terrlife', '33_species', '33_flora'], is: 'the trees, the giants, the undergrowth and the ground cover of the land',
@@ -18,7 +18,7 @@ export const MAKERS = {
     moves: { aside: 'the stem stands anywhere on its patch', kin: 'a tree of another species of the same land whose whole crown has room', lift: 'the crown is carried up on a clear stem', slim: 'a younger tree (costs the crown: a truce)', bush: 'a low plant of the same land in its stead' } },
   wood: { files: ['33_species'], is: 'the woods as stands with gaps and trails',
     wants: { 'a closed roof': 'Wood.stand', 'a way between the trunks': 'Wood.on' }, moves: { gap: 'a clearing where the stand is thin anyway', trail: 'a path bends between trunks' } },
-  place: { files: ['34_settle', '34_settle_plan', '34_settle_work', '34_vill', '34_weave', '34_epoch', '37_urban', '37_estate', '37_garage', '38_plaza', '36_arch', '36_cult', '36_detail', '36_vern'], is: 'a village, a town, a city: its ground, ways, lots, houses and squares',
+  place: { files: ['34_settle', '34_settle_plan', '35_marks', '34_settle_work', '34_vill', '34_weave', '34_epoch', '37_urban', '37_estate', '37_garage', '38_plaza', '36_arch', '36_cult', '36_detail', '36_vern'], is: 'a village, a town, a city: its ground, ways, lots, houses and squares',
     wants: { 'ground level enough to build on': 'Settle.geoSite', 'a door its way out': 'Settle.doorRect', 'headroom over every way': 'Meet.need', 'a trunk off the ways and walls': 'Meet.need', 'a gate where a road comes in': 'Edge.gates' },
     moves: { terrace: 'the ground of a place in levels along the slope', 'lot to its street': 'a lot turns with its street', yard: 'a yard is laid round what stands there', pit: 'a paved way leaves a pit of soil' } },
   house: { files: [], is: 'a building of a place on its lot (its files are the place\'s: the lot of Settle.plan, the walls of 36_arch)',

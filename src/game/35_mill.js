@@ -95,7 +95,7 @@ Object.assign(Terr.prototype, {
       if (h1 - l0 > K.tol + 6) return null;
       for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, rr = i % 3 === 0 ? sw : i % 3 === 1 ? sw * .72 : sw * .45; if (this.natC(Math.round(x + Math.cos(a) * rr), Math.round(z + Math.sin(a) * rr)) > h1 + low + 2) return null; } }
     const bad = () => this.flat > .3 || this.pool || this.lf > 1 || this.rd || this.sea || this.run || this.rrl < r0 + 8 || this.cl;
-    const h = this.at(x, z); if (bad() || h < WL + 3 || this.deck(x, z, r0 + 8) || this.crop(x, z, this.b, this.m, this.f)) return null;
+    const h = this.at(x, z); if (bad() || h < WL + 3 || this.over(x, z, r0 + 8) || this.crop(x, z, this.b, this.m, this.f)) return null;
     let lo = h, hi = h;
     for (let i = 0; i < 16; i++) {
       const a = i / 16 * TAU, rr = i & 1 ? r0 * .55 : r0 + 2, px = Math.round(x + Math.cos(a) * rr), pz = Math.round(z + Math.sin(a) * rr), ph = this.at(px, pz);

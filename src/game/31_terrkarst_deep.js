@@ -18,7 +18,7 @@
 // Land._genHall (32_land_hall.js), who lives in it is told by 72_cavern.js.
 // The result is a cave like all others ({ n: spheres, b: basins, w: their depths, l: the levels of their water, f: treads }), carved by Land.gen; `deep: 1` says that its passages lie under
 // the level of the sea and are dry. It is a pure function of the seed and the cell and changes no height.
-const DEEP_GW = 154, DEEP_W = 18, DEEP_S = KARST_G / DEEP_W, DEEP_DY = 26, DEEP_K = 12, DEEP_Y = 17, DEEP_M = 26, DEEP_Q = KARST_G / 2, DEEP_HOME = 300;
+const DEEP_GW = 156, DEEP_W = 18, DEEP_S = KARST_G / DEEP_W, DEEP_DY = 26, DEEP_K = 12, DEEP_Y = 17, DEEP_M = 26, DEEP_Q = KARST_G / 2, DEEP_HOME = 300;
 // the kinds of halls, a set for each quarter of a square; the first of a set needs a place of its own (see fit in deepMake), the others stand anywhere
 const DEEP_KIND = [['garden', 'crystal', 'bones'], ['abyss', 'shroom', 'ice'], ['tiers', 'lake', 'paint'], ['mine', 'falls', 'stars']];
 Object.assign(Terr.prototype, {
@@ -29,8 +29,10 @@ Object.assign(Terr.prototype, {
   // the bare land over a place as the seed made it, or −1 where nothing may be dug: at the home, in a volcano, under water that is too deep
   deepH(x, z) {
     if (Math.hypot(x - this.lx / 2, z - this.lz / 2) < DEEP_HOME) return -1;
-    const h = this.natC(x, z); return this.vo || this.cl || this.lf === 4 ? -1 : h;
+    const h = this.natC(x, z); return this.vo || this.cl || this.lf === 4 ? -1 : this.so ? this.sb : h;
   },
+  // the height of the land over a passage; under a slab of tilted rock (31_terrcrag.js) it is the ground, for there is a room between the two
+  deepAt(x, z) { const h = this.at(x, z); return this.so ? this.sb : h; },
   // the gorges that reach into a rectangle, and a place in the frame of one (Terr.form, f.t 2): u along the crack, v across it
   deepRifts(x0, z0, x1, z1) {
     const out = [], G = FORM_G; for (let j = Math.floor(z0 / G); j <= Math.floor(z1 / G); j++) for (let i = Math.floor(x0 / G); i <= Math.floor(x1 / G); i++) for (const f of this.forms(i, j)) if (f.t === 2 && !out.includes(f)) out.push(f);
@@ -70,7 +72,7 @@ Object.assign(Terr.prototype, {
       any++; let k = 0; while (k + 1 < DEEP_K && y0[o] + (k + 1) * DEEP_DY + 18 < hs[o] && y0[o] + (k + 1) * DEEP_DY + 14 < LSY - 8) k++;
       lev[o] = Math.min(k, Math.max(0, Math.round((vnoise(x / 150, z / 150, s + 735) - .22) * 2.1 * k)));
       // near the ground the land as it is decides: under a town, a road, a pool or at a tunnel the sheet stays on its lowest horizon
-      if (lev[o]) { const h = this.at(x, z); if (this.flat > 0 || this.rd || this.pool || this.tn || this.rtn || soaked(x, z, x, z, S * .8)) lev[o] = 0; else { hs[o] = h; while (lev[o] && y0[o] + lev[o] * DEEP_DY + 17 > h) lev[o]--; } }
+      if (lev[o]) { const h = this.deepAt(x, z); if (this.flat > 0 || this.rd || this.pool || this.tn || this.rtn || soaked(x, z, x, z, S * .8)) lev[o] = 0; else { hs[o] = h; while (lev[o] && y0[o] + lev[o] * DEEP_DY + 17 > h) lev[o]--; } }
       if (hs[o] > top) top = hs[o];
     }
     if (any < 12) return null;
@@ -97,7 +99,7 @@ Object.assign(Terr.prototype, {
       const fit = { garden: (o, L, low) => low - y0[o] - L * DEEP_DY < 62 && this.deepOpen(px[o], pz[o], 20), abyss: (o, L) => L > 0, tiers: (o, L, low) => low - y0[o] - L * DEEP_DY > 40, mine: (o, L, low) => low > WL0 + 12 }[want];
       list.sort((a, b) => a[3] - b[3]); let e = null, kind = want; if (fit) { e = list.slice(0, 12).find(e => fit(...e)) || null; if (!e) kind = plain; } e = e || list[0];
       // a town has rooms of its own under the streets (Under, UG.F deep): the vault of a hall stays under their floors
-      let [o, L, low] = e; for (let d = -1; d < 8; d++) { const h = this.at(px[o] + (d < 0 ? 0 : nb[d][0] * 32), pz[o] + (d < 0 ? 0 : nb[d][1] * 32)); if (this.flat > 0 || this.tn || this.rtn) low = Math.min(low, h - UG.F - 5); }
+      let [o, L, low] = e; for (let d = -1; d < 8; d++) { const h = this.deepAt(px[o] + (d < 0 ? 0 : nb[d][0] * 32), pz[o] + (d < 0 ? 0 : nb[d][1] * 32)); if (this.flat > 0 || this.tn || this.rtn) low = Math.min(low, h - UG.F - 5); }
       lev[o] = L; for (let d = 0; d < 8; d++) lev[to(o, d)] = L; halls.push({ o, kind, low, qx, qz });
     }
     // never more than one horizon above a neighbour, and the ground of a hall level: both only lower a node, so this comes to an end
@@ -223,13 +225,13 @@ Object.assign(Terr.prototype, {
   // dry: nor does it hang in the air over a hollow of the land
   deepRoof(x, y, z, nx, ny, nz, r, dry) {
     const n = Math.ceil(Math.hypot(nx - x, nz - z) / 7);
-    for (let i = 1; i < n; i++) { const q = i / n, X = x + (nx - x) * q, Z = z + (nz - z) * q, Y = y + (ny - y) * q, h = this.at(X, Z); if (Y + r * 1.3 > h - 3 && (dry && h < Y - r * .55 || this.held(X, Z, r + 3))) return true; }
+    for (let i = 1; i < n; i++) { const q = i / n, X = x + (nx - x) * q, Z = z + (nz - z) * q, Y = y + (ny - y) * q, h = this.deepAt(X, Z); if (Y + r * 1.3 > h - 3 && (dry && h < Y - r * .55 || this.held(X, Z, r + 3))) return true; }
     return false;
   },
   // is the ground within m cells of (x, z) somebody's: a road or a trail, a field, a pen with the way of its flock, a mill's yard, a ski lift, a boat
-  // rental, the roots of a giant tree. No cave opens to the sky there. None of these may ask the deep caves back (a giant asks the wild ones only)
+  // rental, the roots of a giant tree, a slab of rock that hangs over it. No cave opens to the sky there. None of these may ask the deep caves back (a giant asks the wild ones only)
   held(x, z, m) {
-    const x0 = x - m, z0 = z - m, x1 = x + m, z1 = z + m; if (!this.clear(x, z, m + 2) || this.onField(x, z, m) || this.penNear(x, z, m + 4)) return true;
+    const x0 = x - m, z0 = z - m, x1 = x + m, z1 = z + m; if (this.over(x, z, m + 3) || !this.clear(x, z, m + 2) || this.onField(x, z, m) || this.penNear(x, z, m + 4)) return true;
     for (const g of this.giants(x0, z0, x1, z1, [])) if (Math.hypot(g.x - x, g.z - z) < g.r + m + 6) return true;
     for (const s of this.mills(x0 - 30, z0 - 30, x1 + 30, z1 + 30, [])) { const K = MILL_KIND[s.kind], r = Math.max(MillGen.yard(K), K.r0 + 4) + m; for (const q of s.ms) if (Math.hypot(q.x - x, q.z - z) < r) return true; }
     return this.lifts(x0, z0, x1, z1, []).length > 0 || this.rents(x0, z0, x1, z1, []).length > 0;

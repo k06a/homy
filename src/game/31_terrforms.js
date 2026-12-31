@@ -12,13 +12,14 @@
 const RELIEF = ['canyon', 'cave', 'volcano', 'rift', 'sink'];
 const RELIEF_UI = { canyon: ['🏜️', tr('каньон', 'canyon')], cave: ['🦇', tr('пещеры', 'caves')], volcano: ['🌋', tr('вулкан', 'volcano')], rift: ['⚡', tr('разлом', 'rift')], sink: ['🕳️', tr('провал', 'sinkhole')] };
 const FORM_G = 1200, CAVE_G = 192, CAVE_R = 230;
+const CRAG_GW = 155;   // worlds with crags: lone mountains on calm plains, slabs of tilted rock standing out of the ground (31_terrcrag.js)
 // the profile of a volcano from its axis (0) to its foot (1): a broad body that steepens towards the top
 const vcone = rr => .5 * Math.pow(1 - rr, 1.3) + .5 * (Math.exp(-3.4 * rr) - .03337) / .96663;
 Object.assign(Terr.prototype, {
   // before the road to town is laid out: nothing is forced yet, so the road and the settlements see the land as the seed made it
   formInit(rel) {
     this.rel = Array.isArray(rel) ? rel.filter(k => RELIEF.includes(k)) : [];
-    this.fc = new Map(); this.fl0 = null; this.cvc = new Map(); this.hp = null; this.hfm = []; this.hcv = 0;
+    this.fc = new Map(); this.fl0 = null; this.cvc = new Map(); this.crc = null; this.hp = null; this.hfm = []; this.hcv = 0;
     this.lf = 0; this.lq = 0; this.vq = null; this.cl = 0; this.dry = 0; this.vo = 0; this.snk = 0;
   },
   // The landforms of the "Relief" option, in sight of the house. They are placed once the road to town is known and keep clear of it:
@@ -47,7 +48,7 @@ Object.assign(Terr.prototype, {
     if (R.includes('canyon')) { const x = Math.round(hx + ms * (560 + v(12) * 120)), z = Math.round(-1050 - v(13) * 120 - D); this.hp = { x, z, r: 640, o: .5 - fbm(x / 1500, z / 1500, this.s + 112, 3) }; }
     this.hcv = R.includes('cave') ? 1 : 0;
     for (const f of this.hfm) f.lp = null;   // flows traced while the other landforms were being placed
-    this.fc.clear(); this.fl0 = null; this.cvc.clear();
+    this.fc.clear(); this.fl0 = null; this.cvc.clear(); this.crc = null;
   },
   mkVolc(x, z, act, r, home) {
     const sd = (hash2(x, z, this.s + 131) * 1e6) | 0, h = i => hash2(sd, i, 7);
@@ -88,7 +89,7 @@ Object.assign(Terr.prototype, {
   rockCaves(x0, z0, x1, z1, out) {
     const G = FORM_G;
     for (let gz = Math.floor(z0 / G); gz <= Math.floor(z1 / G); gz++) for (let gx = Math.floor(x0 / G); gx <= Math.floor(x1 / G); gx++) for (const f of this.forms(gx, gz)) {
-      if (f.t < 3 || (f.t === 3 && f.k) || f.x + f.R < x0 || f.x - f.R > x1 || f.z + f.R < z0 || f.z - f.R > z1) continue;
+      if (f.t < 3 || f.t > 4 || (f.t === 3 && f.k) || f.x + f.R < x0 || f.x - f.R > x1 || f.z + f.R < z0 || f.z - f.R > z1) continue;
       const key = 'r' + f.x + ',' + f.z; let c = this.cvc.get(key);
       if (c === undefined) { const q = this.q; this.q = 0; c = this.rockCave(f); this.q = q; this.cvc.set(key, c); }
       if (c && c.x1 >= x0 && c.x0 <= x1 && c.z1 >= z0 && c.z0 <= z1 && !out.includes(c)) out.push(c);
@@ -135,6 +136,7 @@ Object.assign(Terr.prototype, {
       for (let j = gz - 1; j <= gz + 1; j++) for (let i = gx - 1; i <= gx + 1; i++) {
         const h = k => hash2(i, j, this.s + 120 + k), x = Math.round((i + .2 + h(1) * .6) * G), z = Math.round((j + .2 + h(2) * .6) * G), d = Math.hypot(x - hx, z - hz);
         if (h(0) < .035) { const k = this.link; if (d > 1700 && Math.abs(z + 20) > 900 && !(k && Math.abs(x - k.x) < 900 && z < k.z0 + 900 && z > k.z1 - 900)) add(this.mkVolc(x, z, h(3) < .62 ? 1 : 0, h(4), 0), 570); continue; }   // a volcano has the cell to itself
+        if (this.gw >= CRAG_GW) { const f = this.crag(i, j); if (f) { add(f, f.R + CRAG.WOOD); continue; } }   // and so has a crag
         if (h(5) < .26) { const kind = h(6) < .6 ? 0 : 1, R = kind ? 150 + h(7) * 130 : 26 + h(7) * 30; if (d > 1050 + R) add({ t: 1, x, z, R, kind, sd: (h(8) * 1e6) | 0 }, R + 12); }
         if (h(9) < .2) { const an = h(10) * Math.PI, L = 330 + h(11) * 200, x2 = Math.round((i + .25 + h(12) * .5) * G), z2 = Math.round((j + .25 + h(13) * .5) * G); if (Math.hypot(x2 - hx, z2 - hz) > 1050 + L) add({ t: 2, x: x2, z: z2, ax: Math.cos(an), az: Math.sin(an), L, up: 6 + h(14) * 12, hot: h(15) < .3 ? 1 : 0, sd: (h(16) * 1e6) | 0 }, L + 260); }
         if (h(20) < .55) { const x3 = Math.round((i + .2 + h(21) * .6) * G), z3 = Math.round((j + .2 + h(22) * .6) * G); if (Math.hypot(x3 - hx, z3 - hz) > 1200) { const f = this.mkRocks(x3, z3, h(23), (h(24) * 1e6) | 0); if (f) add(f, f.R + 12); } }
@@ -145,7 +147,7 @@ Object.assign(Terr.prototype, {
   },
   // Terr.nat hook: the height with the landforms on it. m — "mountainness" so far (the result goes to this.fm), wl — the water level here
   form(x, z, h, m, wl) {
-    this.lf = 0; this.lq = 0; this.vq = null; this.cl = 0; this.dry = 0; this.fm = m; this.fk = 0; this.vo = 0; this.snk = 0; this.dl = 0; this.sf = 0;
+    this.lf = 0; this.lq = 0; this.vq = null; this.cl = 0; this.dry = 0; this.fm = m; this.fk = 0; this.vo = 0; this.snk = 0; this.dl = 0; this.sf = 0; this.so = null; this.cr = ''; this.bare = 0;
     const s = this.s, hx = this.lx / 2, dh = Math.hypot(x - hx, z - this.lz / 2); if (dh < 180 || this.q >= 1024) return h;   // q >= 1024: the map of continents (73_minimap_big.js), where a landform is less than a texel
     // the endless street and the road to town keep their own level: the landforms stop short of them
     let mk = sstep(110, 330, Math.abs(z + 20)); const k = this.link;
@@ -232,7 +234,8 @@ Object.assign(Terr.prototype, {
         const w = (8 + 12 * vnoise(u / 70, 1.1, f.sd + 1)) * Math.sqrt(tp), av = Math.abs(v); if (av >= w) continue;
         const tj = av / w + (vnoise(x / 9, z / 9, f.sd + 2) - .5) * .22, fl = 14 + 10 * vnoise(u / 120, 9.9, f.sd + 3);
         if (fl < h) { h = fl + (h - fl) * (tj < .58 ? 0 : tj < .8 ? .4 : 1) * 1; this.fk = 1; this.dry = 1; if (f.hot && tj < .3) { this.lf = 4; this.lq = .001; } else if (tj < .58) this.lf = 2; }
-      } else {   // ---- rock standing free: stones on gentle dry ground, each a rule of height; what is cut out of them (the neck of a hoodoo
+      } else if (f.t > 4) { m = Math.max(m, this.fm); this.fm = m; h = this.cragUp(f, x, z, h, mk, wl); m = this.fm; }   // ---- a crag (31_terrcrag.js) ----
+      else {   // ---- rock standing free: stones on gentle dry ground, each a rule of height; what is cut out of them (the neck of a hoodoo
         // under its cap, the window of an arch) is a carved volume (Terr.rockCave), so the far view shows them whole ----
         const B = f.R + 12; if (dx > B || dx < -B || dz > B || dz < -B) continue;
         const kk = mk * sstep(.3, .2, m) * sstep(wl + 2, wl + 5, h); if (kk <= 0) continue;
