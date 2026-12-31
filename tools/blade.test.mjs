@@ -16,17 +16,19 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('✗ ' + m)
 const on = n => !process.env.PART || process.env.PART.split(',').includes(String(n));
 const W = await game(), { MAT, PADB, PADN, LNCY, Vox } = W;
 const src = fs.readFileSync(new URL('../src/game/23_blade.js', import.meta.url), 'utf8');
-const Grass = { L: null, tint: new Map() }, env = { MAT, PADB, LNCY, Vox, vnoise: W.vnoise, clamp: W.clamp, ckey: W.ckey, WAVE: W.WAVE, WIND_GLSL: '', FS_MAIN: '#version 300 es', Grass };
+const Grass = { L: null, tint: new Map() }, env = { MAT, PADB, LNCY, Vox, vnoise: W.vnoise, clamp: W.clamp, ckey: W.ckey, WAVE: W.WAVE, WIND_GLSL: '', SWAY_GLSL: '', LEAF_LV: 5, FS_MAIN: '#version 300 es', Grass };
 const { Blade, BLADE, BLADE_K, BLADE_ID, VS_BLADE } = new Function(...Object.keys(env), src + '\nreturn { Blade, BLADE, BLADE_K, BLADE_ID, VS_BLADE };')(...Object.values(env));
-const KN = Object.keys(BLADE_K), rec = (a, i) => ({ x: a[i] & 15, z: a[i] >>> 5 & 15, y: a[i] >>> 10 & 511, k: KN[a[i] >>> 19 & 15], h: (a[i] >>> 23) / BLADE.q });
+const KN = Object.keys(BLADE_K), rec = (a, i) => ({ x: a[i] & 15, z: a[i] >>> 5 & 15, y: a[i] >>> 10 & 511, k: KN[a[i] >>> 19 & 15], h: a[i] >>> 31 ? (a[i] >>> 23 & 31) / 4 : (a[i] >>> 23) / BLADE.q, lf: a[i] >>> 31 ? a[i] >>> 28 & 7 : 0 });   // (lf: how high the leaf it stands on is over what holds it)
 // the padded copy of a chunk, made the way Land.meshChunk makes it, all of it from the cells
 const pad = (L, cx, cy, cz) => { const P = new Uint16Array(PADN); for (let y = 0, o = 0; o < PADN; y++) for (let z = 0; z < 18; z++) for (let x = 0; x < 18; x++) { const Y = cy * 16 - PADB + y; P[o++] = Y < 0 ? L.B.stone : L.get(cx * 16 - 1 + x, Y, cz * 16 - 1 + z); } return P; };
 
+let all = 0;
 if (on(1)) for (const [seed, biome] of [[323441721, 'meadow'], [7, 'swamp'], [11, 'mushroom']]) {
-  const { L } = land(W, { seed, site: [], biome, trees: 1 }), pl = L.plant; let stacks = 0, turf = 0, cells = 0, hung = 0, bad = { left: 0, gone: 0, tall: 0, bare: 0, float: 0 };
+  const { L } = land(W, { seed, site: [], biome, trees: 1 }), pl = L.plant; let stacks = 0, turf = 0, cells = 0, hung = 0, bad = { left: 0, gone: 0, tall: 0, bare: 0, float: 0, leaf: 0 }, leaves = 0;
   for (let cz = -6; cz < 6; cz += 2) for (let cx = 14; cx < 22; cx += 2) {
     const col = L.col(cx, cz), r = Blade.scan(L, col), at = new Map(); ok(Blade.scan(L, col) === r, 'the records of a column are not kept');
-    for (let i = 0; i < r.p.length; i += 2) { const q = rec(r.p, i); let n = 0; while (pl[L.get(cx * 16 + q.x, q.y + n, cz * 16 + q.z)] || L.get(cx * 16 + q.x, q.y + n, cz * 16 + q.z) === L.B.dot) n++; at.set(q.x + q.z * 16 + q.y * 256, n); stacks++; if (Math.abs(q.h - Math.min(n, BLADE.up)) > .3) bad.tall++; }
+    for (let i = 0; i < r.p.length; i += 2) { const q = rec(r.p, i); let n = 0; while (pl[L.get(cx * 16 + q.x, q.y + n, cz * 16 + q.z)] || L.get(cx * 16 + q.x, q.y + n, cz * 16 + q.z) === L.B.dot) n++; at.set(q.x + q.z * 16 + q.y * 256, n); stacks++;
+      let u = 0; for (let b; u < 5 && (!(b = L.get(cx * 16 + q.x, q.y - 1 - u, cz * 16 + q.z)) || L.soft[b]); u++); if (q.lf !== u) bad.leaf++; if (u) leaves++; if (Math.abs(q.h - Math.min(n, BLADE.up)) > .3) bad.tall++; }
     for (let i = 0; i < r.t.length; i += 2) { const q = rec(r.t, i), g = L.get(cx * 16 + q.x, q.y - 1, cz * 16 + q.z); turf++; if (L.pm[g] !== MAT.grass) bad.bare++; if (!(q.h > 0)) bad.bare++; }
     let y0 = 0; for (let cy = 0; cy < LNCY; cy++) {
       const c = (col.ch || col.z)[cy]; if (c === 0) continue; const A = pad(L, cx, cy, cz), P = A.slice(); Blade.strip(L, P, [cx * 16 - 1, cy * 16 - PADB, cz * 16 - 1]);
@@ -41,7 +43,7 @@ if (on(1)) for (const [seed, biome] of [[323441721, 'meadow'], [7, 'swamp'], [11
   }
   console.log(`  ${biome}: ${stacks} plants, ${turf} cells of turf, ${cells} plant cells, ${hung} of them hang and stay cubes`);
   ok(stacks > 300 && turf > 1000, `${biome}: too little grew to tell`); ok(!bad.gone, `${biome}: ${bad.gone} cells that are no plants left the mesh`);
-  ok(!bad.left, `${biome}: ${bad.left} plant cells are drawn twice`); ok(!bad.tall, `${biome}: ${bad.tall} plants are not as tall as their stacks`); ok(!bad.bare, `${biome}: ${bad.bare} cells of turf on no grass`);
+  ok(!bad.left, `${biome}: ${bad.left} plant cells are drawn twice`); ok(!bad.tall, `${biome}: ${bad.tall} plants are not as tall as their stacks`); ok(!bad.leaf, `${biome}: ${bad.leaf} plants do not know the leaf they stand on`); all += leaves; ok(!bad.bare, `${biome}: ${bad.bare} cells of turf on no grass`);
 }
 if (on(2)) {
   const { L } = land(W, { seed: 7, site: [], biome: 'meadow', trees: 0 }), B = L.B, bio = B.bio[1], put = (P, x, y, z, id) => { P[((y + PADB) * 18 + z) * 18 + x] = id; };
@@ -54,6 +56,7 @@ if (on(2)) {
   ok(at(8, 1) === B.dot && at(8, 2) === B.dot && at(8, 3) === bio && at(7, 3) === bio && at(8, 4) === B.cap, 'a mushroom lost its stem or the glow under its cap');
   ok(at(13, 1) === B.dot && at(13, 2) === B.cap, 'a small mushroom was taken for a flower'); ok(at(15, 6) === bio, 'a plant in the air is gone');
 }
+if (on(1)) ok(all > 2, `only ${all} flowers stand on bushes`);
 if (on(6)) for (const [seed, biome] of [[323441721, 'meadow'], [11, 'mushroom'], [5, 'autumn'], [7, 'swamp']]) {
   const { L } = land(W, { seed, site: [], biome, trees: 1 }), dot = L.B.dot; let n = 0, bad = 0, held = 0, other = 0, open = 0;
   for (let cz = -40; cz < 40; cz += 5) for (let cx = -40; cx < 40; cx += 5) {
