@@ -1,14 +1,16 @@
-// Build 786: roads are marked where they meet, seed 20261129, from above at noon: the roundabout at (4505, -2983) with the give-way lines of its
-// highways, the crossroads at (-3147, -8762), a junction of the city at (4142, -2243), and the highway that closes in to a street at the gate of a town at (579, -9193).
-import { game, TOWN, view } from './lib.mjs';
-const LOOK = (x, z, up) => `G => { G.Walk.dayT = 300; G.Wx.setMode(1); G.Fp.on = false; const T = G.Walk.w.T; return [${x}, ${z} - ${up} * .3, T.at(${x}, ${z}) + ${up}, 0, -1.28]; }`;
-const shot = (name, note, title, x, z, up) => ({ name, note, title, steps: [...view(LOOK(x, z, up), 1), ...view(LOOK(x, z, up), 1, 40000, true)] });
+// Build 786: grass as blades (23_blade.js; tools/blade.test.mjs). A new world by the fields: ripe wheat beside its stubble, a meadow by the road,
+// lavender in rows, the reeds of a pond, and a trail trodden through young sunflowers.
+import { game, view, LOAD } from './lib.mjs';
+const P = { type: 'cottage', site: [], biome: 'meadow', trees: 2, town: 1, lot: 5, area: 3 };
+const at = (x, z, up, yaw, pitch) => `G => { G.Wx.take(1); G.Quality.lock = 5; return [${x}, ${z}, G.Walk.w.T.at(${x}, ${z}) + ${up}, ${yaw}, ${pitch}]; }`;
+const TRAIL = `(()=>{ const g = G.Grass, T = G.Walk.w.T; for (let s = 0; s < 100; s += .5) { const x = -275 - s * .6 + Math.sin(s * .1) * 5, z = -122 - s * .7; for (const e of [0, 9]) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) g.mark(x + a + e, Math.floor(T.at(Math.floor(x + a + e), Math.floor(z + b))), z + b, g.T(), 0, 0); } return 1 })()`;
 export default {
-  start: game(TOWN, 20261129),
+  start: game(P, 323441721),
   shots: [
-    shot('ring', 1, '🛣️ A roundabout: who comes in gives way', 4505, -2983, 150),
-    shot('crossroads', 1, '🛣️ The lesser road ends in a give-way line', -3147, -8770, 110),
-    shot('town', 2, '🏘️ Streets that join another one end in a line', 4142, -2235, 130),
-    shot('gate', 3, '🚜 A highway narrows to a street where it enters a town', 605, -9230, 130),
+    { name: 'ripe-wheat', note: 1, title: '🌾 Ripe wheat stands beside its stubble', steps: [...view(at(140, -256, 9, .7, -.3)), LOAD] },
+    { name: 'meadow', note: 1, title: '🌼 A meadow in flower by the road', steps: [...view(at(-271, -117, 9, .7, -.3)), LOAD] },
+    { name: 'lavender', note: 1, title: '💜 Lavender in rows', steps: [...view(at(652, -146, 10, .7, -.3)), LOAD] },
+    { name: 'reeds', note: 2, title: '🌱 Reeds by the pond, a meadow, stubble: each its own height', steps: [...view(at(160, -290, 9, 3.9, -.2)), LOAD] },
+    { name: 'trail', note: 2, title: '👣 A trail trodden through a field', steps: [...view(at(-271, -117, 12, 3.9, -.45)), LOAD, TRAIL, 'until:!G.Grass.pend.length', 'wait:25000'] },
   ],
 };

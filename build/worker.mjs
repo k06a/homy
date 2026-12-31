@@ -7,7 +7,7 @@ export const WK_KEEP = new Set([
   '00_util.js', '01_guard.js', '05_unpack.js', '08_mats.js', '09_core.js', '09_rphys.js',
   '10_shape.js', '10_vox.js', '19_field.js', '19_glow.js', '19_gust.js', '19_neon.js', '19_wx.js',
   '22_wind.js', '23_sea.js', '25_wx.js', '29_jobs.js',
-  '30_genstore.js', '30_lv.js', '30_outline.js', '30_world.js', '31_terrain.js', '31_terrforms.js', '31_terrgeo.js', '31_terrkarst.js', '31_terrlife.js',
+  '30_genstore.js', '30_lv.js', '30_outline.js', '30_world.js', '31_ecotone.js', '31_terrain.js', '31_terrforms.js', '31_terrgeo.js', '31_terrkarst.js', '31_terrlife.js',
   '32_cold.js', '32_lodmesh.js', '32_land.js', '32_land_gen.js', '32_land_lod.js', '32_land_pool.js', '32_land_stream.js', '32_own.js', '32_vox.js',
   '33_flora.js', '33_meet.js', '33_odds.js', '33_ray.js', '33_species.js',
   '34_epoch.js', '34_settle.js', '34_settle_plan.js', '34_settle_work.js', '34_vill.js', '34_weave.js',
@@ -26,7 +26,7 @@ export const WK_KEEP = new Set([
 // Identifiers declared in stripped client-only modules that appear inside page-only methods of WK_KEEP modules.
 // Reserved from Terser mangling and bound to `hole` on globalThis when `self._wk` is set in a stripped worker.
 export const WK_EXT = [
-  'gl', 'canvas', 'compile', 'Stats', 'FS_MAIN', 'FOG_GLSL', 'PM', 'M_BLOCK', 'Mesh', 'QMesh', 'Camera', 'Render',
+  'gl', 'canvas', 'Blade', 'compile', 'Stats', 'FS_MAIN', 'FOG_GLSL', 'PM', 'M_BLOCK', 'Mesh', 'QMesh', 'Camera', 'Render',
   'Horizon', 'Sky', 'Shadow', 'Splash', 'Smoke', 'SMOKE', 'Shade', 'SHADE', 'Vis', 'VIS', 'SimState', 'Sfx', 'SFX_FURN', 'Music', 'Babble', 'LightVol', 'LIGHT_GAP',
   'Quality', 'Mouse', 'Walk', 'PW', 'Build', 'Drop', 'Lock', 'Dm', 'Nav', 'Occ', 'Sim', 'Spawn',
   'Aqua', 'Etho', 'Fauna', 'FAUNA_SAY', 'Flock', 'FLOCK_DT', 'FLOCK_DOG', '_turnF', 'Legend', 'Nest', 'Night',

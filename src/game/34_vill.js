@@ -52,7 +52,7 @@ const Vill = {
     const d = this.d(V, x, z); if (d >= VIL_SK) return false;
     if (d > 0 && s.y < WL && h < WL && T.gw >= SET_DAM_GW) return this.dam(T, d, h);
     const w = d <= 0 ? 1 : 1 - sstep(0, VIL_SK, d);
-    T.flat = w > .5 ? w : 0; T.h = w >= 1 ? s.y : h + (s.y - h) * w; if (w > .97) T.sand = 0;
+    T.flat = w > .5 ? w : 0; T.h = w >= 1 ? s.y : Eco.on(T) ? Eco.face(T, x, z, h, s.y, w) : h + (s.y - h) * w; if (w > .97) T.sand = 0;
     return true;
   },
   // the water beside a settlement that lies lower: a bank a cell over it, DAM_W cells wide, falls away to the bed of that water

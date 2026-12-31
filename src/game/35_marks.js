@@ -18,7 +18,7 @@
 // Built on: MUTCD 3B.06 and 3B.08 (edge lines are not carried through a junction, dotted extensions may be, a minor driveway breaks
 // none), 3B.16 (yield lines), GOST R 52289 (1.1 before a crossing, 1.12, 1.13, 1.20).
 // Read by Land.gen (the road on the land) and Span.cell (the deck of a bridge). Every number is in cells (20 cm).
-const RD_MARK_GW = 153;   // worlds whose roads are marked where they meet
+const RD_MARK_GW = 154;   // worlds whose roads are marked where they meet
 const MARK = {
   near: 60,    // the centre line is solid this far before a junction
   clear: 5,    // and ends this many rows short of the edge line of the greater road

@@ -99,7 +99,7 @@ const Weave = {
     if (d > 0 && s.y < WL && h < WL && T.gw >= SET_DAM_GW) return Vill.dam(T, d, h);
     if (d > 0 && h < WL - .5) return false;   // the water round a town stays (its edge is a quay, not a filled shore)
     const w = d <= 0 ? 1 : 1 - sstep(0, VIL_SK, d);
-    T.flat = w > .5 ? w : 0; T.h = w >= 1 ? s.y : h + (s.y - h) * w; if (w > .97) T.sand = 0;
+    T.flat = w > .5 ? w : 0; T.h = w >= 1 ? s.y : Eco.on(T) ? Eco.face(T, x, z, h, s.y, w) : h + (s.y - h) * w; if (w > .97) T.sand = 0;
     return true;
   },
   // the traditions of a settlement: { core, ext, wall } (pure function of its culture, place and seed)

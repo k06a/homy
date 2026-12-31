@@ -519,10 +519,11 @@ const Span = {
       return d <= (r.sx ? Math.max(W, r.w + Rail.dw(r, i, t)) : C.w) + 2 && h > hr - 3 ? hr - 3 : h;
     }
     if (C.foot) { if (d <= C.w && !(T.rd && T.rd !== 5)) { T.rd = 5; T.rdl = d; T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdg = 1; T.rk = 0; } return h; }
-    h += (hr - h) * w;
+    h = Eco.on(T) ? Eco.face(T, x, z, h, hr, w) : h + (hr - h) * w;
     // a way never stands in water: the inner half of its skirt is a bank at least a cell over the water of its place
     if (w > .5 && d > W && h < T.wl + 1) h = T.wl + 1;
     if (w > .4) T.rdo = 1;
+    if (d > W && w >= .999) T.vg = r.cls;   // the verge: the level strip beside the bed (Eco.work)
     if (w > .5) { T.pool = 0; T.rk = 0; T.sand = 0; if (w > T.flat) T.flat = Math.min(w, .99); T.lf = 0; T.lq = 0; T.cl = 0; }
     if (d <= W) { T.rd = r.cls; T.rdl = dl * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdg = 1; }
     return h;
@@ -547,7 +548,7 @@ const Span = {
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, D = _dk[q]; if (!D) continue;
       const rg = _rg[q] ? _rd[q] || 1 : 0;   // (the class of the road on the ground: the height of its clear way, Span.way)
-      for (const e of D) { const c = !e.r.rail ? this.ramp(q, e) : -1; this.cell(P, put, X0 + i, Z0 + k, _hs[q], _wl[q], e, rg, D, c, _bi[q] === 1 && !e.r.rail); }
+      for (const e of D) { const c = !e.r.rail ? this.ramp(q, e) : -1; this.cell(P, put, X0 + i, Z0 + k, _hs[q], _wl[q], e, rg, D, c, !e.r.rail && Eco.snowy(L.T, X0 + i, Z0 + k, _bi[q])); }
     }
   },
   // the deck of a road is a ramp of shaped blocks as the road on the land is: the corners of the cell are the heights of the
