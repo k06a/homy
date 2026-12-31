@@ -20,7 +20,7 @@
 //   Eco.face(T, x, z, h, y, w)      the height of an earthwork that blends the land h into the level y by the weight w (0 the land, 1 the level):
 //                                   low ones as before, high ones uneven and benched. The one law of every skirt: roads, railways, places, airports
 //   Eco.work(L, …)                  the ground of an earthwork: the verge of a way, the rock or the earth of a cut, stones where a bank stands in water
-const ECO_GW = 153;
+const ECO_GW = 153, VERGE_ISL_GW = 155;   // VERGE_ISL_GW: no verge of a way runs over the island of a roundabout (35_span.js)
 // BK: the block the borders are asked for by · R: how far a border is felt (no less than half the reaches of A together) · A: how far aside the biome is looked up, by scales [cells of a patch, reach]
 // scree: the mountain measure where the stones begin under the rock (which begins at .22) · low: earthworks under this height keep their plain
 // skirt · step: the least height of a bench · stone: a cut deeper than this shows the rock · bush: how far off a carriageway its verge takes bushes

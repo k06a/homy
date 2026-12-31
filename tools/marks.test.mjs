@@ -13,13 +13,16 @@
 //     median is open to a road that crosses, the edge lines close in to a street and none is left behind them.
 import { game, world, forget } from './critics/lib.mjs';
 import { GW } from './genv.mjs';
-const W = await game(), gw = +(process.env.GW || GW), V = process.env.V, ONLY = process.env.ONLY;
+// The places below were found in worlds of version 154. A later version moves towns and with them the roads (the crags of 155 did), so each place is
+// looked at in the version it was found in; the last argument of junction() names another one
+const PLACES = 154;
+const W = await game(), gw = +(process.env.GW || PLACES), last = +(process.env.GW || GW), V = process.env.V, ONLY = process.env.ONLY;
 const FAR = ['highway', 'ring at a town', 'ramps'], skip = name => ONLY && ONLY !== name && ONLY !== (name === 'streets' || name === 'threads' ? name : FAR.includes(name) ? 'far' : 'near');
 let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) bad++; if (!c || V) console.log((c ? '✓ ' : '✗ ') + m); };
 
 // ---- 1. the blocks of made worlds ----
 // (one world at a time: a new one takes the generator over)
-let cur = null; const K0 = seed => { if (!cur || cur.seed !== seed) { if (cur) forget(cur); cur = world(W, seed, { spec: { gw } }); } return cur; };
+let cur = null; const K0 = (seed, v = gw) => { if (!cur || cur.seed !== seed || cur.T.gw !== v) { if (cur) forget(cur); cur = world(W, seed, { spec: { gw: v } }); } return cur; };
 // what lies on top of the road at a cell: 'a' asphalt, 'l' a line, 'm' a median, 'd' earth, '.' anything else (snow, grass, a house)
 function ground(K) {
   // (by the colour: a block on a slope is a shape of its own, '#4b4d52/156')
@@ -47,8 +50,8 @@ function own(r, l, m) {
   const C = W.RD_CLS[r.cls], a = Math.abs(l), near = (v, e) => Math.abs(a - v) <= e * m; if (r.rnd) return l < -5; if (C.ramp) return false; if (!C.md) return a <= 2 * m + .5;
   const N = C.ln, L = (C.w - 2.6 - C.md - 1.4) / N; if (a <= C.md + 3 * m) return true; for (let k = 1; k < N; k++) if (near(C.md + 1.4 + k * L, 2)) return true; return false;
 }
-function junction(name, seed, x, z, R, want) {
-  if (skip(name)) return; const K = K0(seed), T = K.T, g = ground(K), rs = roadsAt(K, x, z, R).filter(r => !r.rail), road = c => 'alm'.includes(c);
+function junction(name, seed, x, z, R, want, v = gw) {
+  if (skip(name)) return; const K = K0(seed, v), T = K.T, g = ground(K), rs = roadsAt(K, x, z, R).filter(r => !r.rail), road = c => 'alm'.includes(c);
   let stray = 0, notch = 0; const mouths = new Map();
   for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
     const X = x + i, Z = z + j, c = g(X, Z); if (c === '.') continue;
@@ -74,6 +77,8 @@ function junction(name, seed, x, z, R, want) {
 }
 junction('crossroads', 20261129, -3147, -8762, 48, 1);
 junction('track', 20261129, -7010, -2847, 90, 0);
+// a track that ends at a ring: its verge of earth ran on over the green of the island (Terr.vg stayed where the road itself was taken off)
+junction('ring and track', 20261129, 4505, -2983, 60, 0, Math.max(gw, 155));
 { // a highway and the road that joins it: its median is open there, and nowhere else
   const J = junction('highway', 1548020161, 3030, -2654, 100, 1);
   if (J) { const H = J.rs.find(r => r.cls >= 3), q = J.rs.find(r => r.cls === 2); let open = 0, shut = 0, far = 0;
@@ -117,7 +122,7 @@ if (cur) forget(cur); cur = null;
 // with one key, and a road of a junction may be no more than its key. A law that compared objects lost the give-way line of a ring on one side of
 // the border of two cells (seed 20261129 at 2113, 1633): the land of the page and of its workers differed by 85 cells of paint.
 if (!skip('threads')) {
-  const R = W.Roads, sp = { spec: { site: ['town'], gw } }, at = []; for (let i = -6; i < 6; i++) for (let j = -6; j < 6; j++) at.push([(2113 >> 4) + i, (1633 >> 4) + j]);
+  const R = W.Roads, sp = { spec: { site: ['town'], gw: last } }, at = []; for (let i = -6; i < 6; i++) for (let j = -6; j < 6; j++) at.push([(2113 >> 4) + i, (1633 >> 4) + j]);
   const land = K => at.map(([x, z]) => K.L.gen(x, z).ch.map(a => typeof a === 'number' ? [JSON.stringify(K.L.pal[a])] : Array.from(a, v => JSON.stringify(K.L.pal[v]))));
   const A = world(W, 20261129, sp), a = land(A), packs = [...A.T._rn.cells.values()].map(c => [c.gx, c.gz, structuredClone(R.pack(A.T, c))]);
   for (const side of [0, 1]) {
