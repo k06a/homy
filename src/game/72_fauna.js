@@ -43,7 +43,7 @@ const Fauna = {
   },
   // saved — own animals in the format of saves made before Ent: [id, home x, y, z, yaw, slots]
   reset(w, saved) {
-    this.list = []; this.w = w; this.spT = 3; this.kinds = null; this.homes = new Map(); this.stash = new Map(); this.hT = 1; this._seq = 0; Etho.reset(); Aqua.reset(w); Legend.reset(w); Ufo.reset(w); Night.reset(w); Nest.reset(w); Farm.reset(w); Farm.T = Life.T; Bloom.reset(w); Quake.reset(w);
+    this.list = []; this.w = w; this.spT = 3; this.kinds = null; this.homes = new Map(); this.stash = new Map(); this.hT = 1; this._seq = 0; Etho.reset(); Aqua.reset(w); Legend.reset(w); Cavern.reset(w); Ufo.reset(w); Night.reset(w); Nest.reset(w); Farm.reset(w); Farm.T = Life.T; Bloom.reset(w); Quake.reset(w);
     this.pending = saved && saved.length ? saved.map(s => ({ sp: s[0], x: s[1], y: s[2], z: s[3], yaw: s[4], sl: s[5] ? JSON.stringify(s[5]) : '', fl: 1 })) : null;
   },
   on(k) { return lifeOn(this.w && this.w.opt, k); },
@@ -370,6 +370,7 @@ const Fauna = {
     Aqua.update(dt, p, ready && w.inf && this.on('wild'));
     Legend.update(dt, p, ready && w.inf && this.on('magic'));
     Night.update(dt, p, ready && w.inf && this.on('wild'));   // fireflies, bats, owls (72_night.js)
+    Cavern.update(dt, p, ready && w.inf && this.on('wild'));   // who lives in the endless caves (72_cavern.js)
     Nest.update(dt, p, ready && w.inf && this.on('wild'));    // nests, eggs, chicks (72_nest.js)
     Bloom.update(dt, p, ready && w.inf && this.on('wild'));    // bees between the hives and the bloom, butterflies over the fields (79_bloom.js)
     Farm.update(dt, p, ready && w.inf);    // the farming year: fields made again as they change, the combine and the tractors (79_farm.js)

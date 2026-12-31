@@ -1191,6 +1191,40 @@ a lake holds water, no cave water has air under or beside it; the heights are th
 skylights reach the surface.
 
 
+### The caves have no end
+
+**Rule.** Whoever walks into a cave never comes to its last wall. The systems of all cells are one network: a border between two cells is a
+record (the same gates, the same heights) both sides read, so a passage that leaves a cell goes on in the next one. What makes a long walk
+worth it follows a rule too: halls next to each other, also across a border or a corner, are never of one kind; stretches of bare dark rock
+and stretches full of light take turns; and somebody lives in every hall. Nothing down there is dangerous.
+
+**How.** Worlds from `DEEP_GW` on (`Terr.deepMake`, `deepShape` in `src/game/31_terrkarst_deep.js`; older worlds keep the single systems of
+`karstMake`). The method is that of "a cave is a network" (Paris et al. 2021), with six laws on top:
+- *One sheet.* A node lies on one horizon, the lowest of them given by the place alone (`deepY`), never more than one above a neighbour; so no
+  floor falls in on another passage, and gates always meet. The deep is dry under the level of the sea; the rock beside open water stays whole.
+- *Under what people built.* Under a town, a road, a pool or a tunnel the sheet keeps to its lowest horizon, and the vault of a hall stays
+  under the floors of the town's own underground (`UG.F`).
+- *The ways stay open.* The middle of every passage is a line (`c.ways`). Dripstone keeps two cells off it (`Land._deepWay`), and a body in a hall
+  stands clear of every passage that comes by (`F.wayD` in `32_land_hall.js`).
+- *Gorges.* A passage leads round a gorge with lava on its bed and crosses a dry one on a causeway from wall to wall (`deepRift`); a brook is one
+  cell deep and runs only where the floor is level, so its banks can be stepped over; no way hangs in the air over a hollow of the land.
+- *Nobody's ground.* A cave opens to the sky only where the ground is nobody's (`Terr.held`): not on a field, in a pen or on the way of its
+  flock, under a road, a trail, a lift, a mill or a giant tree, along the whole stretch that has no rock over it (`deepRoof`). What stands there
+  is settled first and never asks the deep back; what is placed after (small trees, lairs, odds) asks `cavOpen`.
+- *Kinds by a tiling.* A quarter of a cell draws the kind of its hall from one of four sets with nothing in common, laid out as a 2 × 2
+  tile (`DEEP_KIND`): two neighbours can not agree.
+
+A hall is dressed by `HALL[kind]` (`32_land_hall.js`): bodies as functions of the place, so it comes out whole whatever column is made first.
+Who lives there is a generator like the night life (`72_cavern.js`): the seed says who, the clock of the world says where, the page asks a worker for the
+halls and lines of a cell (`Facts` 'deep') and makes no land in a frame. A walker goes along `c.ways`, so it never needs to go round anything.
+
+**Applies to** every new hall (a row of `HALL`, `DEEP_KIND`, `CAVERN_HALL`, `CAVERN_UI`), every new dweller (an item of the shelf `deep`, a row of
+`CAVERN_KIND`) and whatever else is made cell by cell and must go on over the border.
+
+**Test.** `node tools/deep.test.mjs`: the same passages in a fresh game, the gates of both sides, one network over the cells of three worlds, no two
+neighbours of a kind; in the voxels of whole cells a walk from a gate to every other gate, hall, way out and pit, and no hanging water.
+`node tools/cavern.test.mjs`: every species met, nobody jumps, a walker has a floor, a swimmer water and a flyer air; what each makes of the player.
+
 ### Under the ground is where the sky is shut off
 
 **Rule.** A state of a place (under the ground, indoors, under water, in the dark) is read from what encloses it, never from a height

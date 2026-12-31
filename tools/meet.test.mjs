@@ -159,7 +159,7 @@ function seek() {
 async function cast() {
   const { MAKERS, MEETINGS } = await import('./meet.cast.mjs'), fs = await import('node:fs');
   const K = world(W, 4711, { spec: { site: ['town'] } }), T = K.T, has = f => { const [m, k] = f.split('.'); const o = m === 'Terr' ? T : W[m] || (W.G && W.G[m]); return !!o && typeof o[k] === 'function'; };
-  const ENGINE = ['32_cold', '32_land', '32_land_gen', '32_land_lod', '32_land_pool', '32_land_stream', '32_lodmesh', '32_own', '32_vox', '33_ray', '33_meet', '35_light'];   // (they carry and draw what the makers made)
+  const ENGINE = ['32_cold', '32_land', '32_land_gen', '32_land_hall', '32_land_lod', '32_land_pool', '32_land_stream', '32_lodmesh', '32_own', '32_vox', '33_ray', '33_meet', '35_light'];   // (they carry and draw what the makers made)
   const named = new Set(ENGINE); let nw = 0;
   for (const [who, m] of Object.entries(MAKERS)) {
     for (const f of m.files) named.add(f);

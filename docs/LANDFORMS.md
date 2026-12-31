@@ -10,7 +10,7 @@ cubes, the map) gets it, and a new landform of a family costs a few lines.
 |---|---|---|
 | **Height rule** | anything that is a shape of the surface: a rule over `Terr.nat` | `Terr.form` (`31_terrforms.js`), `Terr.geo` (`31_terrgeo.js`) |
 | **Sparse grid** | anything with a place and a size: one roll of the dice per cell | `Terr.forms`, `Odds.cell` |
-| **Carved volume** | anything under the surface: lists of spheres cut out by `Land.gen`, with basins of water | `Terr.caves`, `Terr.karst` (`31_terrkarst.js`) |
+| **Carved volume** | anything under the surface: lists of spheres cut out by `Land.gen`, with basins of water | `Terr.caves`, `Terr.karst` (`31_terrkarst.js`, `31_terrkarst_deep.js`) |
 | **Traced liquid** | anything that runs downhill: one tracer for water and lava | `Terr.flow` |
 | **Field isoline** | long lines: rivers, coasts | `Terr.geo` |
 
@@ -28,6 +28,7 @@ Status: ✅ in the game · 🟡 partly · ⬜ planned (the number is the batch).
 | Cave with a mouth in a slope, stalagmites, crystals | ✅ v173 | carved volume |
 | Sinkhole (shaft, terraced bowl with a lake) | ✅ v173 | height rule, sparse grid |
 | Cave system: pit, galleries on horizons, shafts, chambers | ✅ `KARST_GW` | carved volume, Paris et al. 2021 |
+| Endless network under the land: twelve kinds of halls (crystals, ice, mushrooms, a lost garden, an abyss, a lake, terraces, a fall …), their dwellers | ✅ `DEEP_GW` | carved volume, Paris et al. 2021, borders as records |
 | Underground lake, underground stream | ✅ `KARST_GW` | basins of the carved volume |
 | Spring where a cave stream comes out | 🟡 `KARST_GW` (the mouth; the brook is batch 2) | traced liquid |
 | Tower karst, limestone pavement, cenote open to the sea | ⬜ 5 | height rule |

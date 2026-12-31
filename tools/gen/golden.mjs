@@ -163,6 +163,8 @@ export const WORLDS = [
   { seed: 99, type: 'cottage', site: ['river'], biome: 'meadow', gh: 14, gl: 13, gw: 149 },
   // gw 150: a train fits under every bridge and through every tunnel, and its long coaches past every wall on a curve (35_track.js RL_FIT_GW)
   { seed: 4242, type: 'cottage', site: ['river', 'mount'], biome: 'meadow', gh: 14, gl: 13, gw: 150 },
+  // gw 154: the caves are one endless network with great halls (31_terrkarst_deep.js DEEP_GW): the hall nearest to the home is hashed too
+  { seed: 1, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 154 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
@@ -179,6 +181,8 @@ export function layers(W, spec) {
     for (const r of A) { for (const c of r.kind) f(c.charCodeAt(0)); for (const m of r.ms) { f(m.x); f(m.y); f(m.z); } }
     if (A.length) { const m = A[0].ms[0]; for (let z = -1; z <= 1; z++) for (let x = -1; x <= 1; x++) colHash(L, (m.x >> 4) + x, (m.z >> 4) + z, f); }
     out.mills = f.hex(); }
+  if (T.gw >= W.DEEP_GW) { const c = T.karst(0, 0), q = c && c.halls.slice().sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0], f = fnv();
+    if (q) for (let z = -1; z <= 1; z++) for (let x = -1; x <= 1; x++) colHash(L, (q.x >> 4) + x, (q.z >> 4) + z, f); out.hall = f.hex(); }
   if (W.Roads.ok(T)) { const N = T._rn || W.Roads.init(T), f = fnv(); for (let gz = -3; gz <= 3; gz++) for (let gx = -3; gx <= 3; gx++) for (const e of W.Roads.own(T, N, gx, gz)) { for (const c of e.key) f(c.charCodeAt(0)); f(e.cls); } out.roads = f.hex(); }
   return out;
 }

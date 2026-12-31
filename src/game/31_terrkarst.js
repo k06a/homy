@@ -21,15 +21,15 @@ Object.assign(Terr.prototype, {
   // the system whose box touches the rectangle, pushed to out (Terr.caves)
   karsts(x0, z0, x1, z1, out) {
     if (this.hole) return out;
-    const G = KARST_G;
-    for (let gz = Math.floor(z0 / G); gz <= Math.floor(z1 / G); gz++) for (let gx = Math.floor(x0 / G); gx <= Math.floor(x1 / G); gx++) {
+    const G = KARST_G, M = this.gw >= DEEP_GW ? DEEP_M : 0;   // (the passages of the deep reach over the border of their cell by a radius)
+    for (let gz = Math.floor((z0 - M) / G); gz <= Math.floor((z1 + M) / G); gz++) for (let gx = Math.floor((x0 - M) / G); gx <= Math.floor((x1 + M) / G); gx++) {
       const c = this.karst(gx, gz); if (c && c.x1 >= x0 && c.x0 <= x1 && c.z1 >= z0 && c.z0 <= z1) out.push(c);
     }
     return out;
   },
   karst(gx, gz) {
     const kc = this.kc || (this.kc = new Map()), key = (gx + 32768) * 65536 + (gz + 32768); let c = kc.get(key);
-    if (c === undefined) { const q = this.q; this.q = 0; c = this.karstMake(gx, gz); this.q = q; if (kc.size > 400) kc.clear(); kc.set(key, c); }
+    if (c === undefined) { const q = this.q; this.q = 0; c = this.gw >= DEEP_GW ? this.deepMake(gx, gz) : this.karstMake(gx, gz); this.q = q; if (kc.size > 400) kc.clear(); kc.set(key, c); }
     return c;
   },
   karstMake(gx, gz) {

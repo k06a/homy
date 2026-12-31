@@ -6,7 +6,8 @@
 // staged generator is to come back to (docs/WORLDGEN.md §1, §8); what is asked for today is printed beside them, so the debt stays in sight.
 // Also the near ring of far tiles (see below). A ratchet: the counts may not grow past tools/cone.known.json (10% over the numbers it was set from, since a world legitimately changes a
 // little with every generator rule). Each phase of the generator migration must make them smaller; `UPDATE=1 node tools/cone.test.mjs`
-// then lowers the ceilings (it never raises one). Times are printed, not gated: they differ between machines.
+// then lowers the ceilings (it never raises one). Raised once by hand, gw 154: a cell of the deep caves (832 cells) reads the old caves round it,
+// so the near ring of the canyon world looks at a strip of land past its edge (399 798 -> 445 000; the search of the old caves was made to look at up to half as many spots for it). Times are printed, not gated: they differ between machines.
 //   node tools/cone.test.mjs
 import fs from 'node:fs';
 import path from 'node:path';

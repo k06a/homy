@@ -123,7 +123,7 @@ const Walk = {
     const T = w.T; T.at(p.x, p.z);
     const warm = this._wWarm || (!w.pid && !w._deferPool) || (!LodPool.ok && !w._deferPool);
     const si = Math.floor(p.x / SLOT), sl = warm && p.z >= 0 && p.z < SLOT && T.built(si) ? w.slot(si) : null;
-    return Under.hint(p) || Plane.hint() || (warm && (Air.label(T, p.x, p.z) || Settle.label(T, p.x, p.z)
+    return Cavern.label() || Under.hint(p) || Plane.hint() || (warm && (Air.label(T, p.x, p.z) || Settle.label(T, p.x, p.z)
       || Mill.label(T, p.x, p.z) || Odds.label(T, p.x, p.z) || (T.isleName && T.isleName(p.x, p.z))))
       || (sl ? (sl.shop ? SHOPS[sl.shop].e + ' ' + SHOPS[sl.shop].n : PLACE_UI.nb)
         : p.z >= ROAD.side0 && p.z <= ROAD.side1 + 1 && T.flat > .9 ? PLACE_UI.street

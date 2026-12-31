@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  788: {
+    ru: [
+      "🕳️ Пещеры больше не кончаются: ход уводит из одной горы в другую, под леса, поля и города, и до последней стены не дойти. Входы ищи на склонах, в провалах и в старых пещерах",
+      "💎 Под землёй ждут залы двенадцати видов: гигантские кристаллы, лес грибов выше дома, затерянный сад, ледяной зал, бездна с каменным мостом, озеро с цветами света, кости неведомого зверя, старая шахта и другие. Соседние залы никогда не повторяются",
+      "🪼 Там живут звери и насекомые, которых никто не видел: улитка-фонарик, воздушная медуза, хрустальный жук, длинноног-фонарщик, светопоезд, моховой заяц, пещерный скат, звёздный тритон, мотылёк-уголёк и камнежка, которая замирает, пока на неё смотришь. Все они безобидны",
+      "✨ Мох, бусы света и искры освещают одни участки пещер, а другие остаются тёмными. Новые пещеры появляются в новых мирах, старые миры не меняются",
+    ],
+    en: [
+      "🕳️ The caves have no end: a passage leads from one mountain to the next, under woods, fields and towns, and there is no last wall to come to. Look for ways in on hillsides, in pits and in the old caves",
+      "💎 Twelve kinds of great halls wait under the ground: giant crystals, a forest of mushrooms taller than a house, a lost garden, a hall of ice, an abyss with a bridge of rock, a lake with flowers of light, the bones of an unknown beast, an old mine and more. Two halls next to each other are never alike",
+      "🪼 Animals and insects nobody has ever seen live there: the lantern snail, the air jelly, the crystal beetle, the lamp strider, the glow train, the moss hare, the cavern ray, the star olm, the ember moth and the pebbling, which stands still while you look at it. All of them are harmless",
+      "✨ Moss, beads of light and sparks light some stretches of the caves while others stay dark. The new caves are in new worlds, old worlds stay as they were",
+    ],
+  },
   785: {
     ru: [
       "↩️ На остром углу встречные машины больше не запирают друг друга: первый проезжает, второй ждёт до перекрёстка, а если пришлось разъезжаться, назад сдаёт тот, кому ближе. Поток идёт через угол колонной и почти вдвое быстрее",
