@@ -14,6 +14,7 @@ struct AirU {
   vf: array<vec4f, 2>,     // forward, p[14]
   vr: array<vec4f, 2>,
   vu: array<vec4f, 2>,
+  wet: vec4f,              // the eye is under water: its surface, its density (0 in the air)
 };
 @group(1) @binding(0) var tDep: texture_depth_2d;
 @group(1) @binding(1) var<uniform> au: AirU;
@@ -38,12 +39,13 @@ fn litA(p: vec3f) -> f32 {
   let dir = au.vf[v].xyz + q0.x * au.vr[v].xyz + q0.y * au.vu[v].xyz; let len = length(dir); let d = dir / len;
   let z = textureLoad(tDep, px, 0); var dist = 1e6;
   if (z < 1.0) { dist = au.vf[v].w / (z * 2.0 - 1.0 + au.ve[v].w) * len; if (dist < 0.0) { dist = 1e6; } }
+  if (au.wet.y > 0.0) { dist = min(dist, select(1e5, (au.wet.x - au.ve[v].y) / d.y, d.y > 1e-4)); }
   let far = ${SHAFT.far.toFixed(1)}; let D = min(dist, far); let th = (FOGB[(p.x & 3) + (p.y & 3) * 4] + 0.5) / 16.0;
   let ph = ${_shF(SHAFT.side)} + ${_shF(1 - SHAFT.side)} * hgA(dot(d, sc.sun.xyz), ${_shF(SHAFT.g)}) * ${_shF((1 - SHAFT.g) ** 2 / (1 + SHAFT.g))};
   let kk = ${SHAFT.k.toFixed(1)} * clamp(D / far, 0.02, 1.0); let K = exp(kk) - 1.0; let eye = au.ve[v].xyz;
   var T = 1.0; var lit = 0.0; var way = 0.0; var sun = 0.0; var t0 = 0.0; var S = vec3f(0.0);
   for (var i = 0; i < ${SHAFT.n}; i++) {
-    let t1 = D * (exp(kk * f32(i + 1) / ${SHAFT.n}.0) - 1.0) / K; let dt = t1 - t0; let q = eye + d * (t0 + dt * th); t0 = t1;
+    let t1 = D * (exp(kk * f32(i + 1) / ${SHAFT.n}.0) - 1.0) / K; let dt = t1 - t0; let t = t0 + dt * th; let q = eye + d * t; let wk = exp(-au.wet.y * t); t0 = t1;
     var lg = vec4f(1.0, 0.0, 0.0, 1.0);
     if (sc.lSize.w > 0.5) {
       let lp = q - sc.lOrg.xyz; let e = min(lp, sc.lSize.xyz - lp); let fade = clamp(min(e.x, min(e.y, e.z)) / 10.0, 0.0, 1.0);
@@ -51,12 +53,12 @@ fn litA(p: vec3f) -> f32 {
     }
     var l = 0.0; if (sc.amb.w > 0.5) { l = litA(q) * wxLitW(wxMapW(q.xz - sc.eye.xz)).y; }
     let ad = seenW(sc.eye.w, lg.r);
-    lit += l * dt; sun += T * l * dt; way += dt;
-    S += T * dt * ad * (vec3f(1.0, 0.72, 0.4) * lg.g * lg.g * ${_shF(SHAFT.lamp)} + vec3f(0.3, 0.95, 0.8) * lg.b * ${_shF(SHAFT.bio)});
+    lit += l * dt; sun += T * l * dt * wk; way += dt;
+    S += T * dt * ad * wk * (vec3f(1.0, 0.72, 0.4) * lg.g * lg.g * ${_shF(SHAFT.lamp)} + vec3f(0.3, 0.95, 0.8) * lg.b * ${_shF(SHAFT.bio)});
     let a = exp(-au.res.z * exp(-max(q.y - au.res.w, 0.0) / au.amb.w) * dt);
     S += T * (1.0 - a) * (au.amb.rgb * (0.25 + 0.75 * lg.r) * 0.9 + sc.sunC.rgb * l * (0.35 + 1.3 * ph)); T *= a;
   }
-  S += sc.sunC.rgb * sun * (${(SHAFT.sun / SHAFT.far).toFixed(6)} * ph * (1.0 + ${_shF(SHAFT.dark)} * (1.0 - lit / max(way, 0.01))));
+  S += sc.sunC.rgb * select(vec3f(1.0), vec3f(${SHAFT.wet.map(_shF)}), au.wet.y > 0.0) * sun * (${(SHAFT.sun / SHAFT.far).toFixed(6)} * ph * (1.0 + ${_shF(SHAFT.dark)} * (1.0 - lit / max(way, 0.01))));
   return vec4f(S * select(1.0, ${_shF(SHAFT.sky)}, dist > 1e5), T);
 }`;
 // the mean of 4×4 texels at the same depth (FS_SHAFTM): it takes the pattern of the steps away
@@ -92,7 +94,7 @@ fn kw(c: vec3f) -> f32 { return 1.0 / (1.0 + max(c.r, max(c.g, c.b))); }
 }
 @fragment fn down(in: BV) -> @location(0) vec4f { return vec4f(textureSampleLevel(tA, smp, in.uv, 0.0).rgb, 1.0); }`;
 const WgpuAir = {
-  dev: null, w: 0, h: 0, bw: 0, bh: 0, live: 0, n: 0, tA: [null, null], air: [null, null], tB: null, blm: null, lv: [], smp: null, col: null, u: new Float32Array(48), zu: new Float32Array(4),
+  dev: null, w: 0, h: 0, bw: 0, bh: 0, live: 0, n: 0, tA: [null, null], air: [null, null], tB: null, blm: null, lv: [], smp: null, col: null, u: new Float32Array(52), zu: new Float32Array(4),
   gain() { return this.n ? (Wgpu.hdr ? GLOW.bloomHdr : GLOW.bloom) / this.n : 0; },
   // the targets of this frame and what of it there is to draw
   ready(w, h) {
@@ -113,7 +115,7 @@ const WgpuAir = {
     const f = [{ format: 'rgba16float' }], mk = (code, layout, fs) => { const m = typeof code === 'string' ? dev.createShaderModule({ code }) : code; return dev.createRenderPipeline({ layout, vertex: { module: m, entryPoint: 'vs' }, fragment: { module: m, entryPoint: fs, targets: f }, primitive: { topology: 'triangle-list' } }); };
     const F = GPUShaderStage.FRAGMENT, L = this.L = dev.createBindGroupLayout({ entries: [{ binding: 0, visibility: F, texture: { sampleType: 'depth' } }, { binding: 1, visibility: F, buffer: { type: 'uniform' } }] }), mb = dev.createShaderModule({ code: WGSL_BLOOM });
     this.P = { a: mk(WGSL_AIR(), dev.createPipelineLayout({ bindGroupLayouts: [Wgpu.scBGL, L] }), 'fs'), m: mk(WGSL_AIRM, 'auto', 'fs'), f: mk(mb, 'auto', 'first'), d: mk(mb, 'auto', 'down') };
-    const U = GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST; this.ub = dev.createBuffer({ size: 192, usage: U }); this.zb = dev.createBuffer({ size: 16, usage: U });
+    const U = GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST; this.ub = dev.createBuffer({ size: this.u.byteLength, usage: U }); this.zb = dev.createBuffer({ size: 16, usage: U });
     this.smp = dev.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'nearest' }); this.bg = null; this.w = 0;
   },
   groups() {
@@ -124,7 +126,7 @@ const WgpuAir = {
     const q = this.dev.queue, P = this.P; if (!this.bg) this.groups(); const B = this.bg;
     const pass = view => enc.beginRenderPass({ colorAttachments: [{ view, clearValue: { r: 0, g: 0, b: 0, a: 1 }, loadOp: 'clear', storeOp: 'store' }] });
     if (this.live) {
-      const u = this.u, nv = Shadow.nv; u.fill(0); u[0] = this.w; u[1] = this.h; u[2] = Shaft.fog(); u[3] = WL0; u.set(Sky.amb, 4); u[7] = SHAFT.top;
+      const u = this.u, nv = Shadow.nv; u.fill(0); u[0] = this.w; u[1] = this.h; u[2] = Shaft.fog(); u[3] = WL0; u.set(Sky.amb, 4); u[7] = SHAFT.top; u.set(Shaft.uw, 48);
       for (let i = 0; i < nv; i++) { const v = Shadow.views[i]; u.set(v.rect, 8 + i * 4); u.set(v.e, 16 + i * 4); u[19 + i * 4] = v.z[0]; u.set(v.f, 24 + i * 4); u[27 + i * 4] = v.z[1]; u.set(v.r, 32 + i * 4); u.set(v.u, 40 + i * 4); }
       q.writeBuffer(this.ub, 0, u); this.zu.set(Shadow.views[0].z); q.writeBuffer(this.zb, 0, this.zu);
       let r = pass(this.air[0]); r.setPipeline(P.a); r.setBindGroup(1, B.a);

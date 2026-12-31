@@ -87,7 +87,9 @@ ok(Object.keys(W.PERF_BUDGET).filter(l => !/^\(/.test(l) && l !== 'gl.upload').e
     ok(near(res.full, 10.5), `the whole frame of the made-up card: ${res.full} ms (10.5)`);
     ok(near(row('DrawA.draw'), 3) && near(row('DrawB.draw'), 1.5), `the cost of a system is the frame less the frame without its draws (A ${row('DrawA.draw')} of 3, B ${row('DrawB.draw')} of 1.5)`);
     ok(near(row('shadows'), 2) && near(row('the pixels'), 4), `the shadows and the pixels have their cost too (${row('shadows')} of 2, ${row('the pixels')} of 4: a quarter of the pixels drawn, scaled to all)`);
-    ok(res.rows[0].part.startsWith('the pixels') && res.rows[res.rows.length - 1].part === 'DrawB.draw', 'the dearest part leads the table');
+    const AIR = ['the light in the air', 'the bloom', 'the tone of the hour'], own = res.rows.filter(x => !AIR.includes(x.part));
+    ok(own[0].part.startsWith('the pixels') && own[own.length - 1].part === 'DrawB.draw' && res.rows.every((x, i) => !i || x.ms <= res.rows[i - 1].ms), 'the dearest part leads the table');
+    ok(AIR.every(n => Math.abs(row(n)) < .15) && W.G.Shaft.on && W.G.Glare.on && W.G.Tone.on, `the light in the air, the bloom and the tone have a line each, nothing on a card where they cost nothing, and are on again after the bench (${AIR.map(row)})`);
     ok(P.skip === null && S.on === sh0 && R.pixel === pix0 && !P.hold && !P.on, 'after the bench everything is as it was (nothing left out, the shadows, the picture size, the game\'s own frames)');
     // a card that remakes what a change invalidated: after the size of the picture or the shadows changed, six frames cost 50 ms more
     // (targets allocated again, the shadow maps redrawn one a frame). The part that changed it and the part after it must not pay for that

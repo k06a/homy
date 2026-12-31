@@ -17,17 +17,20 @@ const SHAFT = {
   dark: 4,                   // a ray mostly in shade is seen by an eye used to the shade: its light counts this much more
   lamp: .007, bio: .004,       // the glow of still lamps and of glowing plants, per cell of air
   beam: .035, core: 9, bg: .5, bn: 5, max: 48,   // moving lamps: strength, how wide the bright heart is (cells), forward share, steps, the most of them
+  wet: [.3, .85, 1],           // under water: what of the light the water lets through by colour (how fast it dims is the water's own: Walk.under)
   mist: .0035, top: 16,        // the mist of a calm morning: its density over the water level, per cell, and the height it thins by
 };
 const _shF = v => (+v).toFixed(6);   // a number as GLSL takes it
 const SHAFT_RAY = `
-uniform highp sampler2D uDep; uniform vec4 uVw; uniform vec3 uVE, uVF, uVR, uVU; uniform vec2 uVZ;
+uniform highp sampler2D uDep; uniform vec4 uVw; uniform vec3 uVE, uVF, uVR, uVU; uniform vec2 uVZ, uWet;   // uWet: the eye is under water: its surface, its density; 0 in the air
 const float SB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 float hg(float c, float g){ float k = 1. + g*g - 2.*g*c; return (1. - g*g)/(k*sqrt(k)); }
 // the ray of a pixel of the half picture: its direction (unit) and how far it goes to what is seen there
 vec3 shRay(ivec2 p, out float dist){
   vec2 q = (vec2(p*2) + .5 - uVw.xy)/uVw.zw*2. - 1.; vec3 d = uVF + q.x*uVR + q.y*uVU; float len = length(d);
-  float z = texelFetch(uDep, p*2, 0).r; dist = z >= 1. ? 1e6 : uVZ.y/(z*2. - 1. + uVZ.x)*len; if (dist < 0.) dist = 1e6; return d/len; }
+  float z = texelFetch(uDep, p*2, 0).r; dist = z >= 1. ? 1e6 : uVZ.y/(z*2. - 1. + uVZ.x)*len; if (dist < 0.) dist = 1e6; d /= len;
+  if (uWet.y > 0.) dist = min(dist, d.y > 1e-4 ? (uWet.x - uVE.y)/d.y : 1e5);   // the ray ends at the surface: what is over it is seen through it, not lit in the water
+  return d; }
 `;
 const FS_SHAFT = () => `#version 300 es
 precision highp float; precision highp sampler3D; precision highp sampler2DArray; precision highp sampler2DArrayShadow;
@@ -51,13 +54,13 @@ void main(){
     vec4 lg = vec4(1., 0., 0., 1.);
     if (uLMix > .5) { vec3 lp = q - uLOrg, e = min(lp, uLSize - lp); float in_ = clamp(min(e.x, min(e.y, e.z))/10., 0., 1.);
       if (in_ > 0.) lg = mix(lg, textureLod(uLight, vec3((lp.x + uLWrap.x)/uLSize.x, (lp.z + uLWrap.y)/uLSize.z, lp.y/uLSize.y), 0.), in_); }
-    float l = uShOn > .5 ? shMap(q)*wxLit(wxMap(q.xz - uVE.xz)).y : 0., ad = seen(uDay, lg.r), m = uMist.x*exp(-max(q.y - uMist.y, 0.)/uMist.z);
-    lit += l*dt; sun += T*l*dt; way += dt;
-    S += T*dt*ad*(vec3(1.,.72,.4)*lg.g*lg.g*${_shF(SHAFT.lamp)} + vec3(.3,.95,.8)*lg.b*${_shF(SHAFT.bio)});
+    float wk = exp(-uWet.y*t), l = uShOn > .5 ? shMap(q)*wxLit(wxMap(q.xz - uVE.xz)).y : 0., ad = seen(uDay, lg.r), m = uMist.x*exp(-max(q.y - uMist.y, 0.)/uMist.z);
+    lit += l*dt; sun += T*l*dt*wk; way += dt;
+    S += T*dt*ad*wk*(vec3(1.,.72,.4)*lg.g*lg.g*${_shF(SHAFT.lamp)} + vec3(.3,.95,.8)*lg.b*${_shF(SHAFT.bio)});
     float a = exp(-m*dt); S += T*(1. - a)*(uAmb*(.25 + .75*lg.r)*.9 + uSunA*l*(.35 + 1.3*ph)); T *= a;
   }
   float sh = 1. - lit/max(way, .01);
-  S += uSunA*sun*(${(SHAFT.sun / SHAFT.far).toFixed(6)}*ph*(1. + ${_shF(SHAFT.dark)}*sh));
+  S += uSunA*(uWet.y > 0. ? vec3(${SHAFT.wet.map(_shF)}) : vec3(1.))*sun*(${(SHAFT.sun / SHAFT.far).toFixed(6)}*ph*(1. + ${_shF(SHAFT.dark)}*sh));
   o = vec4(S*(dist > 1e5 ? ${_shF(SHAFT.sky)} : 1.), T);   // (the sky is painted with the light of its air already)
 }`;
 const VS_SHAFT = () => `#version 300 es
@@ -96,7 +99,7 @@ void main(){
     for (int i = 0; i < ${SHAFT.bn}; i++) {
       float t = H*tan(mix(t0, t1, (float(i) + th)/${SHAFT.bn}.)) - b; vec3 q = uVE + d*t, l = P - q; float m = length(l); vec3 n = l/max(m, .01); float k = 1. - m/R; if (k <= 0.) continue;
       float a = D.w < -1.5 ? 1. : clamp((dot(-n, D.xyz) - D.w)/max(1. - D.w, .001)*3., 0., 1.); if (a <= 0. || shade(O0, O1, q, n, l) <= 0.) continue;
-      s += k*k*a*(.45 + .55*hg(dot(n, d), ${_shF(SHAFT.bg)})); }
+      s += k*k*a*exp(-uWet.y*t)*(.45 + .55*hg(dot(n, d), ${_shF(SHAFT.bg)})); }
     r += C.rgb*(s/${SHAFT.bn}.*(t1 - t0)/H*${(SHAFT.core * SHAFT.core).toFixed(1)});
   }
   o = vec4(r*${_shF(SHAFT.beam)}*seen(uDay, C.w), 0.);
@@ -109,7 +112,7 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy), hi = textureSize(uT, 0) - 1; floa
   for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) { ivec2 q = clamp(p + ivec2(x, y), ivec2(0), hi); float k = max(1e-4, 1. - 8.*abs(sz(q) - z)/max(z, .0004)); s += texelFetch(uT, q, 0)*k; w += k; }
   o = s/w; }`;
 const Shaft = {
-  on: true, live: 0, nb: 0, wl: 0, P: null, w: 0, h: 0, t: [null, null], f: [null, null], mist: 0, white: null,
+  on: true, live: 0, nb: 0, uw: [0, 0], ug: 0, wl: 0, P: null, w: 0, h: 0, t: [null, null], f: [null, null], mist: 0, white: null,
   // how much mist lies in the valleys: it gathers before the sunrise and the sun takes it away; none in wind and rain
   damp() { if (Sky.t == null) return 0; const t = Sky.t, s = sstep(CYC_S - 150, CYC_S - 20, t) + (t < DAY_S ? 1 - sstep(40, 190, t) : 0); return clamp(s, 0, 1) * (1 - Math.min(1, Wx.r * 2)) * (1 - .6 * Math.min(1, Wx.s + Wx.c * .5)); },
   size(rt) {
@@ -123,10 +126,10 @@ const Shaft = {
     Mem.setTex('shaft', w * h * 16);
   },
   progs() { return this.P || (this.P = { a: compile(VS_FS, FS_SHAFT()), b: compile(VS_SHAFT(), FS_SHAFTB()), m: compile(VS_FS, FS_SHAFTM) }); },
-  ray(u, v) { gl.uniform1i(u.uDep, 1); gl.uniform4fv(u.uVw, v.rect); gl.uniform3fv(u.uVE, v.e); gl.uniform3fv(u.uVF, v.f); gl.uniform3fv(u.uVR, v.r); gl.uniform3fv(u.uVU, v.u); gl.uniform2fv(u.uVZ, v.z); },
+  ray(u, v) { gl.uniform1i(u.uDep, 1); gl.uniform4fv(u.uVw, v.rect); gl.uniform3fv(u.uVE, v.e); gl.uniform3fv(u.uVF, v.f); gl.uniform3fv(u.uVR, v.r); gl.uniform3fv(u.uVU, v.u); gl.uniform2fv(u.uVZ, v.z); gl.uniform2fv(u.uWet, this.uw); },
   // is there air to light: a walk with its views, not the old lighting, not under the ground or a map from above
-  can() { return this.on && Shadow.nv > 0 && Glow.ok && !Sky.classic && !Render.ug && !Render.ortho; },
-  fog() { return Render.uw ? 0 : SHAFT.mist * this.damp(); },
+  can() { return this.on && Shadow.nv > 0 && Glow.ok && !Sky.classic && !this.ug && !Render.ortho; },
+  fog() { return this.uw[1] ? 0 : SHAFT.mist * this.damp(); },
   // the light in the air of every view of this frame (Shadow.views), before the post pass. False: nothing to lay over the picture
   run(rt) {
     this.live = 0; const n = Shadow.nv; if (!this.can()) return 0;
@@ -145,8 +148,9 @@ const Shaft = {
     for (let i = 0; i < n; i++) { const v = Shadow.views[i]; box(v.rect); gl.uniform2fv(P.m.u.uVZ, v.z); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     gl.disable(gl.SCISSOR_TEST); return this.live = 1;
   },
-  // what the frame knows only while the walk draws: how many lamps move, the share of the weather (Walk.draw, after Beam.frame)
-  take() { this.nb = Beam.k; this.wl = Wx.live; },
+  // what the frame knows only while the walk draws: how many lamps move, the share of the weather, the eye under water or under the ground
+  // (Walk.draw, after Beam.frame; all of it is put back before the post pass)
+  take() { this.nb = Beam.k; this.wl = Wx.live; const w = Render.uw; this.uw[0] = w ? w[0] : 0; this.uw[1] = w ? w[1] : 0; this.ug = Render.ug ? 1 : 0; },
   box() {
     if (this.va) return this.va; const va = this.va = gl.createVertexArray(); gl.bindVertexArray(va); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0,0,0, 1,0,0, 1,1,0, 0,1,0, 0,0,1, 1,0,1, 1,1,1, 0,1,1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);

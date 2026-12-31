@@ -8,6 +8,7 @@
 //        · the steps of the march cover the whole ray, each longer than the last;
 //        · the tone: rows of zeros change nothing; black, grey and white keep their order and stay in range at every hour, in every weather and land;
 //          over white the strength stays; the numbers run on without a jump through the day;
+//        · under water a ray ends at the surface and what it gathers dims with the way;
 //        · both renderers are written from the same numbers (SHAFT) and lay air, bloom and tone in the same order.
 //  page  a street at night, the eye in the beam of a car: the air of the beam is seen and nothing gets darker for it; at noon the air is lit too; round the
 //        lamps the bloom lifts the dark; the tone changes the picture; GL reports no error; the cost of each is printed.
@@ -57,6 +58,12 @@ if (PART.includes('unit')) {
     ok(order, 'greys keep their order at every hour, in every weather and land'); ok(range, 'and stay in range'); ok(shift < .16, 'the brightness of a grey moves by ' + shift.toFixed(3) + ' at most'); ok(hot, 'what shines keeps its strength'); ok(jump < .02, 'the numbers of the hour run on without a jump: ' + jump.toFixed(4));
     Tone.on = false; Tone.vals(); ok(Tone.S[3] < 0, 'without the tone the shader is told so');
   }
+  { // under water, from the text of the shader: the ray ends at the surface, and what it gathers dims with the way
+    const m = /if \(uWet\.y > 0\.\) (dist = .+?;)/.exec(sh); ok(!!m, 'the end of a ray under water is found in the shader'); const end = new Function('d', 'uVE', 'uWet', 'dist', 'min', m[1].replace(/uWet\.x/, 'uWet[0]').replace(/uVE\.y/, 'uVE[1]').replace(/d\.y/g, 'd[1]') + ' return dist;');
+    let off = 0; for (let k = 0; k < 500; k++) { const d = dir(), e = [0, 10 + 20 * rnd(), 0], g = 1e6 * rnd() * rnd(), t = end(d, e, [40, .011], g, Math.min); if (e[1] + d[1] * Math.min(t, SHAFT.far) > 40 + 1e-6 || t > g || t > 1e5 || (d[1] < 0 && t !== Math.min(g, 1e5))) off++; }
+    ok(!off, 'under water no ray is lit over the surface, and none that stays below is cut: ' + off);
+    ok(sh.split('exp(-uWet.y*t)').length === 3 && /sun \+= T\*l\*dt\*wk/.test(sh) && /sun \+= T \* l \* dt \* wk/.test(wg) && wg.includes('(au.wet.x - au.ve[v].y) / d.y'), 'the water dims the sun, still lamps and beams, with either renderer');
+  }
   const seq = (s, a) => a.map(x => s.indexOf(x)).every((v, i, l) => v > 0 && (!i || v > l[i - 1]));
   ok(seq(post.slice(post.indexOf('const FS_POST')), ['uShfOn > .5', 'uGlow.x > 0.', 'c = grade(c)', 'tone(c)*uLevels']), 'WebGL: the air, the bloom, the tone, then the curve of the screen');
   ok(seq(wp.slice(wp.indexOf('const WGSL_POST')).replace(/fn grade/, ''), ['pu.air.x > 0.5', 'pu.opt.z > 0.0', 'c = grade(c)', 'toneSdr(c) * lv']), 'WebGPU: the same order');
@@ -71,6 +78,7 @@ if (PART.includes('page')) {
     for (let i = 0; i < 12; i++) R.frame(1000, 0); const o = {}, no = pic([0, 0, 0]); o.live0 = G.Shaft.live; const li = pic([1, 0, 0]); o.live = G.Shaft.live; o.nb = G.Shaft.nb; o.light = cmp(li, no); o.bloom = cmp(pic([0, 1, 0]), no); o.tone = cmp(pic([0, 0, 1]), no); o.again = cmp(pic([0, 0, 0]), no);
     const eye = W.cam.eye, D = [Math.sin(HC.yaw), Math.cos(HC.yaw)], ex = eye[0] - HC.x, ez = eye[2] - HC.z, l = Math.hypot(ex, ez); o.ahead = +((ex * D[0] + ez * D[1]) / l).toFixed(2);
     const P = R.post, T = {}; R.post = function (rt) { const sync = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo2); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }; for (const [k, v] of [['none', [0, 0, 0]], ['light', [1, 0, 0]], ['bloom', [0, 1, 0]], ['tone', [0, 0, 1]], ['all', [1, 1, 1]]]) { A.forEach((a, i) => { a.on = !!v[i]; }); const t = []; for (let i = 0; i < 3; i++) { sync(); const s = performance.now(); P.call(R, rt); sync(); t.push(performance.now() - s); } T[k] = +t.sort((a, b) => a - b)[1].toFixed(1); } }; R.frame(1000, 0); R.post = P;
+    { const t0 = G.Shaft.take; G.Shaft.take = function () { t0.call(this); this.uw[0] = eye[1] + 8; this.uw[1] = .011; }; const lift = a => { let s = 0; for (let i = 0; i < a.length; i += 4) s += a[i] + a[i + 1] + a[i + 2] - no[i] - no[i + 1] - no[i + 2]; return +(s / a.length * 4 / 3).toFixed(2); }; o.wet = lift(pic([1, 0, 0])); G.Shaft.take = t0; o.dry = lift(li); }
     A.forEach(a => { a.on = true; }); o.ms = T; o.err = gl.getError(); return JSON.stringify(o); })()`.replace(/\n/g, ' ');
   const steps = [...S.start, 'car("car", -60, -13.5, Math.PI / 2, 901)', 'night(23)', 'go(30, -.4)', 'go(30, 0)', 'cam(-Math.PI / 2, -.12, .45)', 'wait:12000', RUN, 'night(12)', 'wait:3000', RUN];
   const out = execFileSync('node', [path.join(ROOT, 'tools/shot.mjs'), ...steps], { encoding: 'utf8', maxBuffer: 1 << 26 }), L = out.split('\n').filter(l => l.startsWith('=> {')).map(l => JSON.parse(l.slice(3)));
@@ -81,6 +89,7 @@ if (PART.includes('page')) {
     ok(N.nb > 0 && N.ahead > .9, 'the eye is ahead of the car, in its beam: ' + N.ahead + ', lamps ' + N.nb);
     ok(N.light.up > 5 && N.light.dn < 1, 'the air of the beam is seen from inside it: ' + N.light.up + ' % of the picture lighter, ' + N.light.dn + ' % darker');
     ok(N.bloom.up > .2 && N.bloom.dn < .5, 'the lamps have a halo: ' + N.bloom.up + ' % of the picture'); ok(N.tone.ch > 5 && D.tone.ch > 5, 'the hour has a tone: ' + N.tone.ch + ' % at night, ' + D.tone.ch + ' % at noon');
+    ok(D.wet > 0 && D.wet < D.dry * .5, 'under water the same sun lights much less: ' + D.wet + ' of 255 on average, in the air ' + D.dry);
     ok(D.light.up > 1, 'the sun lights the air at noon: ' + D.light.up + ' %');
   }
 }
