@@ -6,7 +6,7 @@
 //  - a car that is in the settlement already, or that has taken another way meanwhile, keeps what it has.
 import { load, fakeLand } from './city.mjs';
 import { GW } from './genv.mjs';
-const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '38_air', '38_port', '38_seaway', '39_edge', '73_hnav', '73_kin', '73_navi', '79_farm', '79_pen'], { BigMap: {}, Minimap: {}, StShare: {}, KEEP: 34, now: () => performance.now(), Volc: { reach: () => 1 }, Ent: { reg() {} }, Town: { loaded: () => false } },
+const X = load(['31_terrcrag', '31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '38_air', '38_port', '38_seaway', '39_edge', '73_hnav', '73_kin', '73_navi', '79_farm', '79_pen'], { BigMap: {}, Minimap: {}, StShare: {}, KEEP: 34, now: () => performance.now(), Volc: { reach: () => 1 }, Ent: { reg() {} }, Town: { loaded: () => false } },
   'X.Terr = Terr; X.Roads = Roads; X.Navi = Navi;');
 const { Settle, Navi } = X; let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) { bad++; if (bad < 20) console.log('FAIL', m); } };
 const T = new X.Terr(20261139, 120, 124, { site: ['town'], gw: +GW }); T.at(0, 0); const w = fakeLand(X, null); w.T = T; w.opt = { gw: +GW }; w.inf = 1;

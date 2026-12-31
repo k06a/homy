@@ -24,7 +24,7 @@
 const ECO_GW = 153;
 // Worlds where a way takes its snow by the plain biome. The snow of a way is a cell high and wheels go over it: in patches every one of them was
 // a step across the lane (230 on the tracks of one world, 33 on its decks). What is driven on turns white once, along one line
-const WAY_SNOW_GW = 154;
+const WAY_SNOW_GW = 156;
 // BK: the block the borders are asked for by · R: how far a border is felt (no less than half the reaches of A together) · A: how far aside the biome is looked up, by scales [cells of a patch, reach]
 // scree: the mountain measure where the stones begin under the rock (which begins at .22) · low: earthworks under this height keep their plain
 // skirt · step: the least height of a bench · stone: a cut deeper than this shows the rock · bush: how far off a carriageway its verge takes bushes

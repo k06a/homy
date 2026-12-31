@@ -6,7 +6,7 @@ import fs from 'node:fs';
 process.env.GW = process.env.GW || /const GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(new URL('../src/game/75_seed.js', import.meta.url), 'utf8'))[1];
 const { load, fakeLand } = await import('./city.mjs');
 const Life = { T: 12, h: 12 }, gw = +process.env.GW, R = +(process.env.R || 1);
-const X = load(['31_terrforms', '31_terrgeo', '32_vox', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '38_air', '38_port', '38_seaway', '39_edge', '47_vplan', '71_ground', '71_nav', '73_navi',
+const X = load(['31_terrcrag', '31_terrforms', '31_terrgeo', '32_vox', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '38_air', '38_port', '38_seaway', '39_edge', '47_vplan', '71_ground', '71_nav', '73_navi',
   '77_folk', '77_folk_cars', '77_folk_fam', '77_folk_ways', '79_fest', '79_icevan'], { BigMap: {}, Minimap: {}, StShare: {}, LodPool: { ok: false, use: () => false }, now: () => performance.now(), Volc: { reach: () => 1 }, Ent: { reg() {} },
   Life, LIFE_DOGS: ['Rex'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [] }, toast() {}, Sfx: { play() {} }, Mind: { like: () => 1 }, Town: { cars: [], ready: () => true }, _turn: (a, b) => b, lifeOn: () => true },
   'X.Folk = Folk; X.Terr = Terr; X.Fest = Fest;');

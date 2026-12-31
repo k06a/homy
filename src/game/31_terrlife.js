@@ -46,8 +46,9 @@ Object.assign(Terr.prototype, {
   giant1(gx, gz) {
     const G = 56, s = this.s, r = hash2(gx, gz, s + 101), x = Math.floor((gx + .15 + hash2(gx, gz, s + 102) * .7) * G), z = Math.floor((gz + .15 + hash2(gx, gz, s + 103) * .7) * G);
     const h = this.at(x, z), b = this.b, f0 = this.f, m0 = this.m, own = Meet.on(this);   // (the point's own wood and moisture: the checks below ask other points)
-    if (this.flat > 0 || h < WL + 3 || this.m > .45 || this.pool || this.sand || this.rk || this.lf > 1 || this.deck(x, z, 16) || !this.clear(x, z, 18)) return null;   // (its roots reach 16 cells)
+    if (this.flat > 0 || h < WL + 3 || this.m > .45 || this.pool || this.sand || this.rk || this.lf > 1 || this.over(x, z, 16) || !this.clear(x, z, 18)) return null;   // (its roots reach 16 cells)
     if (this.ed > 0 && dRect(x, z, 0, 0, this.lx, this.lz) < 44) return null;   // the crown of a giant would hang over the house
+    if (this.cragBy(x, z, CRAG.WOOD)) return null;   // nor over a crag: it is seen from far
     if (b === 8 ? r > .3 : (b === 1 || b === 2 || b === 6 || b === 7 || r > (own ? f0 : this.f) * .92)) return null;
     if (this.cavOpen(x, z, h, 8)) return null;   // (the trunk is up to 7.5 cells; asked last: it asks other points)
     // in a wood the giants are its few veterans that stand over the roof: three cells in ten, none in a gap; the stand is the wood
@@ -178,7 +179,7 @@ Object.assign(Terr.prototype, {
       if (x > -300 && z > ROAD.side0 - 300 && x < this.lx + 300 && z < this.lz + 300) continue;             // never by the home: a find is far away
       if (z > ROAD.side0 - 60 && z < SLOT + 60) continue;                                                  // nor by the street
       if (this.nearTown(x, z, 250)) continue;                                                                // nor in or by a town or a village
-      const h = this.at(x, z); if (this.flat > 0 || this.pool || this.lf > 1 || h < WL + 3 || this.deck(x, z, 16)) continue;
+      const h = this.at(x, z); if (this.flat > 0 || this.pool || this.lf > 1 || h < WL + 3 || this.over(x, z, 16)) continue;
       if (ring) { this.at(x, z); return this.rareAt(j, q, key, gx, gz, x, z, ring.y, H); }   // (the odds chose its land)
       if (!q.ok(this)) continue;
       if (odds && Odds.over(this, x - q.r, z - q.r, x + q.r, z + q.r, []).length) continue;               // no well or ruin inside a den
@@ -212,7 +213,7 @@ Object.assign(Terr.prototype, {
     for (const t of this.giants(x - 14, z - 14, x + 14, z + 14, [])) if (Math.hypot(t.x - x, t.z - z) < t.r + 13) return null;   // not under a giant tree
     if (this.penNear(x, z, 18)) return null;   // nor in a pen or on its pasture (79_pen.js)
     if (this.millNear && this.millNear(x, z, 12)) return null;   // nor in the yard of a windmill (35_mill.js)
-    let h = this.at(x, z); if (this.flat > 0 || this.pool || this.lf > 1 || this.deck(x, z, 14)) return null;
+    let h = this.at(x, z); if (this.flat > 0 || this.pool || this.lf > 1 || this.over(x, z, 14)) return null;
     let wx = 0, wz = 0, shore = false;
     if (h < WL + 3) {   // near the water: look for the shoreline (dry land next to water)
       let found = false;
@@ -259,7 +260,7 @@ Object.assign(Terr.prototype, {
     if (H(0) > .6) return null;
     const x = Math.floor((gx + .15 + H(1) * .7) * G), z = Math.floor((gz + .15 + H(2) * .7) * G);
     if (x > -12 && z > ROAD.side0 - 8 && x < this.lx + 12 && z < this.lz + 12) return null;
-    if (this.deck(x, z, 8)) return null;
+    if (this.over(x, z, 8)) return null;
     if (this.penNear(x, z, 10)) return null;   // pens and pastures stay clear (79_pen.js)
     if (this.millNear && this.millNear(x, z, 8)) return null;   // the yard of a windmill too (35_mill.js)
     const F = this.fer; if (F && Math.abs(z - F.z) < 26 && (x - F.xi) * F.e > -10 && (x - F.xm) * F.e < 10) return null;
@@ -300,7 +301,7 @@ Object.assign(Terr.prototype, {
     if (this.onField(x, z, Math.max(5, R)) || this.penNear(x, z, 20)) return -1;
     const q0 = this.q, w0 = WL; this.q = 0; const h = this.at(x, z), b = this.b;
     let bad = this.flat > 0 || h < WL + 2 || this.m > .5 || this.pool || this.rk || this.sand || this.lf > 1 || this.ed > 0 || dRect(x, z, 0, 0, this.lx, this.lz) < 70;
-    bad = bad || this.deck(x, z, 3) || !this.clear(x, z, 4) || this.cavOpen(x, z, h, 2);
+    bad = bad || this.over(x, z, 3) || !this.clear(x, z, 4) || this.cavOpen(x, z, h, 2);
     if (!bad && b !== 1 && b !== 7) for (const g of this.giants(x, z, x, z, [])) if (Math.hypot(g.x - x, g.z - z) < g.r + 5 + (st ? WOOD.D : 0)) { bad = true; break; }
     this.q = q0; WL = w0; return bad ? -1 : Math.floor(h);
   },
@@ -312,14 +313,15 @@ Object.assign(Terr.prototype, {
     const r = U(111), x = Math.floor((gx + .1 + U(112) * .8) * G), z = Math.floor((gz + .1 + U(113) * .8) * G);
     const fld = this.onField(x, z, 5);
     const pn = this.penNear(x, z, 20);   // no tree in a pen, on the pasture of a fold or on the way between them, nor a crown over the fence (79_pen.js)
-    const h = this.at(x, z), b = Eco.of(this, x, z), f = this.f, m = this.m, ed = this.ed, sand = this.sand, wl = WL, beach = sand && (b === 0 || b === 2 || b === 3 || b === 6);
-    if (!(fld || pn || (town ? !(this.flat > 0) || this.lk : this.flat > 0) || h < wl + 2 || m > .5 || this.pool || this.rk || this.lf > 1 || this.deck(x, z, 3) || !this.clear(x, z, 4) || this.cavOpen(x, z, h, 2))) {
+    const h = this.at(x, z), b = Eco.of(this, x, z), f = this.f, m = this.m, ed = this.ed, sand = this.sand, wl = WL, bare = this.bare, beach = sand && (b === 0 || b === 2 || b === 3 || b === 6);
+    if (!(fld || pn || (town ? !(this.flat > 0) || this.lk : this.flat > 0) || h < wl + 2 || m > .5 || this.pool || this.rk || this.lf > 1 || this.over(x, z, 3) || !this.clear(x, z, 4) || this.cavOpen(x, z, h, 2))) {
       const g2 = this.gw >= FLORA_GW, BS = (g2 ? SP_BIOME2 : SP_BIOME)[b], wood = !BS || b === 6 ? 0 : b ? 1 : sstep(.3, .5, f); let th = wood * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
       let dens = sand ? (beach ? .16 : 0) : Math.max(!BS ? TREE_DENS[b] : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134)) : .08 + f * .7, ed * .6, th);
       // a wood is a stand: every cell of it holds a tree but the thinned ones, a gap none, open land one here and there (Wood)
       const wc = BS && !sand && (b === 0 || WOOD_LO[b]) ? Wood.stand(this, x, z, b, f, m) : -1, ww = wc < 0 ? 0 : Wood.w;
       if (wc >= 0) { th = ww * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131)); dens = Math.max(ww > 0 ? wc : WOOD.lone, ed * .6); }
       if (town) dens = Math.min(dens, MEET.dens);
+      dens *= 1 - bare;   // (the wood stops short of a crag, 31_terrcrag.js)
       if (r <= dens && (wc < 0 || Wood.keep(this, gx, gz))) {
         const k = Math.floor(U(115) * 5), palm = beach || (b === 2 && h < wl + 5) ? 1 : 0, y = Math.floor(h), seed = (gx * 83492791) ^ (gz * 19349663) ^ s;
         let sp = null, H = 12 + Math.floor(U(114) * 26), R = 17, st = 0, air = Infinity;
@@ -369,7 +371,7 @@ Object.assign(Terr.prototype, {
       const q0 = this.q, w0 = WL; this.q = 0;
       const pn = this.penNear(x, z, 6) || this.millNear && this.millNear(x, z, 3);   // the inside of a pen and the pasture of a fold stay clear (79_pen.js)
       const h = this.at(x, z), b0 = this.b, b = Eco.of(this, x, z), f = this.f, m = this.m, g2 = this.gw >= FLORA_GW, BS = (g2 ? SP_BIOME2 : SP_BIOME)[b], bank = town ? 0 : Eco.bank(this);
-      if (BS && !(pn || (town ? !(this.flat > .999) || this.lk : this.flat > 0 && !bank) || h < WL + 2 || m > .5 && !bank || this.pool || this.rk || this.sand || this.lf > 1 || this.deck(x, z, 5) || this.crop(x, z, b0, m, f) || !this.clear(x, z, bank ? ECO.bush : 3) || this.onField(x, z, 4) || this.cavOpen(x, z, h, 1))) {
+      if (BS && !(pn || (town ? !(this.flat > .999) || this.lk : this.flat > 0 && !bank) || h < WL + 2 || m > .5 && !bank || this.pool || this.rk || this.sand || this.lf > 1 || this.over(x, z, 5) || this.crop(x, z, b0, m, f) || !this.clear(x, z, bank ? ECO.bush : 3) || this.onField(x, z, 4) || this.cavOpen(x, z, h, 1))) {
         const wood = b === 6 ? 0 : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134))  > .2 ? 1 : .4 : sstep(.3, .5, f); let th = (b === 6 ? 0 : b ? 1 : wood) * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
         // (Wood) zone: 0 open land — a bush or a tussock here and there, 1 a gap or the edge of a wood — fallen trunks,
         // young trees, ferns and bushes, thick; 2 under the closed roof — ferns and a stump now and then: the floor stays clear to walk

@@ -17,7 +17,7 @@ import { load, fakeLand } from './city.mjs';
 import { GW } from './genv.mjs';
 const S = fs.readFileSync(new URL('../src/game/74_town_spawn.js', import.meta.url), 'utf8'), E = fs.readFileSync(new URL('../src/game/74_town_tee.js', import.meta.url), 'utf8'), F = fs.readFileSync(new URL('../src/game/77_folk_work.js', import.meta.url), 'utf8');
 const cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error('not found: ' + a); return s.slice(i, j); };
-const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '38_air', '38_port', '38_seaway', '73_navi', '73_kin'],
+const X = load(['31_terrcrag', '31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '38_air', '38_port', '38_seaway', '73_navi', '73_kin'],
   { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 }, Lock: { reg() {} }, Walk: { w: null } },
   `const RD_STUB = 160, RD_BEND = 45, RM_OUT = 1e5, RM_ON = 34, TOWN_VL = 34, RM_SWING = 4;
   const Town = { w: null, cars: [], rdFull: () => false, ${cut(S, '  rdBy(', '\n')}

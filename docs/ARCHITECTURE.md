@@ -1454,6 +1454,39 @@ needs one.
 each kind in its nature; the land with the rule against the land without it (only raised, only within a form); in voxels no cell of
 the land hangs in the air, a hoodoo has a cap wider than its neck, the window of an arch is open for a person right through the wall
 with rock over it; every kind occurs.
+### A surprise of the land is a contrast, and it has a place of its own
+
+**Rule.** What is unexpected is not a size but a contrast: a peak in a range is one of many, and the same peak on a plain is seen for a
+kilometre and leads a walker to it. So a landform made to surprise (a crag: a lone mountain, a group of tilted slabs) follows three laws.
+1. *Calm around it.* It stands only where the land about it is a plain without it: no range, no table land, no sea, no river, no other
+   landform within its reach (`Terr.calm`, `Terr.cragMake`).
+2. *Rare among its own.* Two of a kind never stand in neighbouring cells of the sparse grid, for two would be the start of a range: of
+   the cells that could hold one, the highest roll among its neighbours has it (`Terr.crag`, Luby's rule, so no order of asking).
+3. *Seen.* The wood stops short of it and comes back over `CRAG.WOOD` cells (`T.bare`); no giant tree stands over it; the far tiles show
+   the body and the room under it as the voxels do. It has a name on the find card and in the book of finds (`CRAG_UI`).
+
+A kind stands in the nature that makes it (`CRAG_BY`): domes, horns, buttes and karst towers, none in a swamp.
+
+**A slab is a plate of rock, not a wedge.** The hard bed of tilted strata outlives the soft one under it: its back is a slope a person
+can walk up, its front hangs over the ground. The height holds the back, so every scale agrees on it; the room under the front is left
+out by whoever draws the land (`Land._genSlabs`, `lodData`). The room is cut only while the plate stands whole as the rule made it
+(`Terr.slabOpen`): where a road, a town or a spring changed any column of it, the slab stays solid, for a plate that lost its foot
+would hang in the air. The question is put to the rule, column by column, and never to a list of what might have changed it.
+
+**What hangs over the land is asked in one place.** `Terr.over(x, z, r)`: the deck of the bridge by the lot or a slab within r. Trees,
+undergrowth, lairs, props, odds and mills ask it, so nothing grows through a slab, is dug into it or is built on its crest. (A
+burrow on a crest cut the slab open; the voxel test found it.) A settlement is founded beside a crag (`Terr.cragBy` in `Settle.look`), because levelled
+ground would cut it down. The one that has room to move gives way: a town or a village finds another spot in its cell, a city fills
+its cell, so no crag rolls its place there (by the ranks of the lattice, `Settle.kmax`, which ask no land).
+
+**Applies to** every further landform whose point is to be come upon (a natural bridge, a sea stack, a balanced rock on a plain), and
+to every further maker that puts something on the open land.
+
+**Test.** `tools/crag.test.mjs`. `PART=law`: the same crags and heights in a fresh game asked in another order; the rise of a crag
+against the relief of a ring around it, measured on the land without the rule; no two of a kind side by side; none by the home, on
+the street, in a swamp, under a settlement or in the cell of a city; none in a world older than `CRAG_GW`; every kind occurs. `PART=voxels`: a flood
+through the rock from the ground reaches every cell of a slab, its back has no hole, a person can stand under its front, the
+far tile keeps that room; the wood at the foot is under half as thick as beside it; no giant over a crag, no lair in a slab.
 ### A crossing is decided inside what holds its roads
 
 **Rule.** A crossing of two roads is decided at heights both roads can have there. What holds a road at a point (a crossing decided
@@ -1648,6 +1681,37 @@ The test drives the train: `tools/railfit.test.mjs` takes the silhouette of the 
 asks the made land for one block inside it. A new kind of vehicle on rails joins its list, and with it the numbers are checked again.
 - *What a house hangs over the street keeps clear of the track too* (`SIGN_RAIL_GW`, gw 152): a lot stands off a railway along its street, but the
   board of its shop reaches 9 cells out of the wall, into the way of the coaches. Where the bed with the swing of a coach is in reach there is no board.
+
+### Roads are marked where they meet
+
+**Rule** (`RD_MARK_GW`, gw 154). A road paints its own lines along itself; where two meet, one law says whose lines stand, and it asks no
+junction what kind it is (`Mark`, `src/game/35_marks.js`: a crossing, a T, a ring, a ramp, a track, a level crossing, a bridge deck). It
+looks at the roads that lie over a cell on one level and at which of them is the greater one: the lane round an island, then the ring of a
+city, then the class, then the key, the order that also decides whose height a junction has.
+
+1. The greater road keeps its carriageway and its lines, the lesser one's stop at it. Dirt never eats asphalt.
+2. Its edge line is dashed across the mouth of the other road, and is a double row, the give-way line, on the half that comes in. A road
+   that is driven one way (a ramp) gives way over its whole width or not at all. Where lanes merge the line is dashed and nobody gives way at it.
+3. Before a give-way line the centre and lane lines are solid and a triangle stands on every lane; before rails there is a stop line.
+4. A median is open to the road that crosses it; an island has a line round it.
+5. A road that ends at a settlement closes in to the width of a street, and the round end behind it has no lines.
+
+In a town the junctions are found on the mask of the plan (`Joints`): the cells two streets share, and junctions with no room for a car
+between them are one. The way through belongs to the two arms of one street, else to those that go straight on, else to the greater class; the other arms give
+way at a line, behind the zebra if there is one. Two arms alone are a bend.
+
+**Why.** The nearest road painted its cell alone. Two centre lines ran into each other in the middle of a crossing, a track cut a notch into the
+road it came to, an edge line broke off at a ramp, a highway ended at a street in a half disc of paint, and nothing said who gives way.
+
+A road is its key: the law compares keys, never objects, and asks the land for the roads of a junction, because a thread holds some cells of
+the net as another one packed them (`Roads.pack`), where one road is two objects and a neighbour may be no more than its key.
+
+**Applies to** every way that is painted. A new kind of junction needs no line of code here, a new kind of road needs its rank.
+
+**Sources.** MUTCD 3B.06 and 3B.08 (edge lines at junctions, dotted extensions), 3B.16 (yield lines); GOST R 52289 (1.1, 1.12, 1.13, 1.20).
+
+**Tests.** `tools/marks.test.mjs` measures it on the blocks of made worlds and on plans drawn by hand, never by asking the law itself.
+What the drivers do is their own order (`Town.giveWay`): they do not read the paint.
 
 ### A road turns no tighter than a bus
 
@@ -5171,7 +5235,7 @@ module holds the law for all of them, `Eco` (`src/game/31_ecotone.js`, gate `ECO
 - **The ground of an earthwork is that of its place** (`Eco.work`): a verge of gravel beside a paved way, rock in a deep cut, stones where a bank stands
   in water, turf where the slope holds it. Bushes, ferns and tussocks grow on its skirts (`Eco.bank`), no nearer to a carriageway than `ECO.bush`,
   and no trunk.
-- **What is driven on turns once** (`WAY_SNOW_GW` = gw 154). The snow of a road, a track or a deck is a cell high, so a patch of it is a step under the
+- **What is driven on turns once** (`WAY_SNOW_GW` = gw 156). The snow of a road, a track or a deck is a cell high, so a patch of it is a step under the
   wheels: in the first worlds of this law 230 steps along the tracks and 33 along the decks of one world. A way asks `Eco.snowy`, which reads the plain
   biome: the snow begins along one line across it, and only the land beside it goes over in patches. The same for any cover that has a height: if
   something moves over it, it has one edge.

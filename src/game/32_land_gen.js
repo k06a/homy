@@ -545,7 +545,7 @@ const LandGen = Object.assign(Land.prototype, {
       for (let cy = 0, topCy = this.ly >> 4; cy < topCy; cy++) chArr[cy] = B.rock;
       return this.foldGen(col);
     }
-    let hmin = 1e9, hmax = -1e9, pmax = 0, wmax = 0, vol = null, lq0 = 9, lq1 = 0, nrb = 0, ntn = 0;
+    let hmin = 1e9, hmax = -1e9, pmax = 0, wmax = 0, vol = null, lq0 = 9, lq1 = 0, nrb = 0, ntn = 0, slb = null;
     T.colBegin(X0 - 1, Z0 - 1, X0 + 16, Z0 + 16);
     try {
       for (let k = 0; k < 18; k++) for (let i = 0; i < 18; i++) {
@@ -553,12 +553,13 @@ const LandGen = Object.assign(Land.prototype, {
         _hs[q] = h; _hf[q] = hv; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f;
         _fl[q] = T.flat > .999 ? 1 : 0; _ew[q] = T.ew; _vg[q] = T.vg; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk;
         _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea; _lf[q] = T.lf; _fq[q] = T.lq;
-        _rd[q] = T.rd; _rl[q] = T.rdl; _rt[q] = T.rdt; _rm[q] = T.rd && T.rdr ? Roads.px(T.rdr, T.rdt) : 0;
+        _rd[q] = T.rd; _rl[q] = T.rdl; _rt[q] = T.rdt; _rm[q] = T.rd && T.rdr ? Roads.px(T.rdr, T.rdt) : 0; _rq[q] = T.rd && T.rd !== 7 ? T.rdr : null;
         _rb[q] = T.rdb; _dk[q] = T.dk; _rg[q] = T.rdg;
         _rrl[q] = T.rrl; _rr[q] = T.rd === 7 ? T.rdr : T.rrl < 50 ? T.rrr : null;
         _rtn[q] = T.rtn; if (T.rtn) { _rtl[q] = T.rtl; _rtt[q] = T.rtt; _rtr[q] = T.rtr; }
         if (T.rdb || T.dk) nrb++;
         _tn[q] = T.tn; if (T.tn) { _tnl[q] = T.tnl; _tnt[q] = T.tnt; _tnc[q] = T.tnc; _tnr[q] = T.tnr; ntn++; }
+        if (T.so) (slb || (slb = [])).push(q, T.so, Math.floor(T.sb), T.st, T.m, T.sj);
         if (T.lq > .01) { vol = T.vq; if (T.lq < lq0) lq0 = T.lq; if (T.lq > lq1) lq1 = T.lq; }
         if (i > 0 && i < 17 && k > 0 && k < 17) {
           if (h < hmin) hmin = h; if (h > hmax) hmax = h;
@@ -571,7 +572,7 @@ const LandGen = Object.assign(Land.prototype, {
     let top = Math.max(hmax + 1, wmax, pmax);
     const reach = vol ? Volc.reach(vol) : 1;
     if (vol) { col.vq = vol; col.lq0 = lq0; col.lq1 = lq1; }
-    const surf = new Uint16Array(256), under = new Uint16Array(256), lk = T.link;
+    const surf = new Uint16Array(256), under = new Uint16Array(256), lk = T.link, mk = Mark.on(T);
     const lkx = lk && X0 + 15 >= lk.x - lk.w && X0 < lk.x + lk.w && Z0 <= ROAD.z0 && Z0 + 15 >= lk.z1;
     const trl = Wood.near(T, X0, Z0, X0 + 15, Z0 + 15, 3, []), tw = trl && trl.length ? WOOD.tw : 0;
     const eco = Eco.on(T);
@@ -590,7 +591,7 @@ const LandGen = Object.assign(Land.prototype, {
         const P = Rail.pal(this); rk = Rail.surf(_rr[q], _rl[q], _rt[q], x, z);
         s = rk === 1 ? P.slp : rk === 2 ? P.plat : rk === 3 ? P.edge : rk === 4 ? P.bal2 : P.bal;
         u = B.stone; rd = 0;
-      } else if (_rd[q] && _rg[q] && (rk = Roads.surf(_rd[q], _rl[q], _rt[q], x, z, _rm[q])) < 4) {
+      } else if (_rd[q] && _rg[q] && (rk = mk && _rq[q] ? Mark.at(T, x, z, _rq[q], _rt[q] / RD_STEP, _rl[q], _hf[q]) : Roads.surf(_rd[q], _rl[q], _rt[q], x, z, _rm[q])) < 4) {
         s = rk === 0 ? B.asph : rk === 1 ? B.line : rk === 2 ? B.curb : B.dirt;
         u = rk === 3 ? B.dirt : B.stone;
         if (_rd[q] !== 5) _rc[k * 16 + i] = 1;
@@ -653,6 +654,7 @@ const LandGen = Object.assign(Land.prototype, {
         if (snow[o]) { const sy = _ss[o] ? h + 1 : h; if (sy >= y0 && sy < y0 + 16) a[(sy - y0) << 8 | o] = _ss[o] || B.snow; }
       }
     }
+    if (slb) this._genSlabs(col, chArr, X0, Z0, slb);
     this._genCaves(col, chArr, X0, Z0, ntn);
     let mode = 0; // 0: raw, 1: made, 2: wild
     const put = (x, y, z, id, soft) => {
@@ -668,6 +670,19 @@ const LandGen = Object.assign(Land.prototype, {
     mode = 2;
     this._genWild(col, X0, Z0, surf, pmax, put, m => { mode = m; });
     return this.foldGen(col);
+  },
+  // Slabs of tilted rock (31_terrcrag.js): slb = [index of the point in the 18 × 18 field, the slab, the ground under it, its thickness upright, m, which slab, …].
+  // The beds of a slab lie along its back, so its layers are counted down from the surface; the room under its front is cut out exactly
+  // (no roughness of a cave wall: every cell of the plate keeps the plate beside it down to the foot) and has the ground of the place for a floor.
+  _genSlabs(col, chArr, X0, Z0, slb) {
+    const T = this.T, B = this.B, red = this.rfx().red;
+    for (let j = 0; j < slb.length; j += 6) {
+      const q = slb[j], f = slb[j + 1], g = slb[j + 2], i = q % 18 - 1, k = (q / 18 | 0) - 1; if (i < 0 || i > 15 || k < 0 || k > 15 || _rd[q] || _rb[q]) continue;
+      const o = k << 4 | i, h = _hs[q], S = _lf[q] === 1 ? red : B.strata, cs = 1 / Math.sqrt(1 + f.tn * f.tn), x = X0 + i, z = Z0 + k, w = f.sd % 12 + vnoise(x / 31, z / 31, f.sd) * 3;
+      const y1 = T.slabOpen(f, slb[j + 5]) ? Math.floor(_hf[q] - slb[j + 3]) : 0;   // the lowest cell of the plate
+      for (let y = Math.max(1, g - 6); y < h; y++) { const brk = chArr[y >> 4], a = typeof brk === 'number' ? this._arr(col, y >> 4) : brk; a[(y & 15) << 8 | o] = y >= g && y < y1 ? 0 : S[((h - y) * cs / 2.4 + w | 0) % 12]; }
+      if (y1 > g) { WL = _wl[q]; this._nc = 1; const s = this.surf(x, z, g, 0, _bi[q], slb[j + 4], 0, 0, _sd[q], 0, 0, 0), u = this._u; for (let y = g - 5; y < g; y++) this._arr(col, y >> 4)[(y & 15) << 8 | o] = y === g - 1 ? s : u; }
+    }
   },
   _genCaves(col, chArr, X0, Z0, ntn) {
     const T = this.T, B = this.B, ring = [], cvs = T.caves(X0 - 2, Z0 - 2, X0 + 17, Z0 + 17, []);

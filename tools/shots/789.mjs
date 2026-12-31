@@ -1,7 +1,14 @@
-// Build 789: a way turns white once, along one line (31_ecotone.js, WAY_SNOW_GW): a road where the snow begins, the world of seed 777 at noon.
+// Build 789: roads are marked where they meet, seed 20261129, from above at noon: the roundabout at (4505, -2983) with the give-way lines of its
+// highways, the crossroads at (-3147, -8762), a junction of the city at (4142, -2243), and the highway that closes in to a street at the gate of a town at (579, -9193).
 import { game, TOWN, view } from './lib.mjs';
-const at = (x, z, d, up, az) => `G => { G.Walk.dayT = 330; G.Wx.setMode(1); const T = G.Walk.w.T, cx = ${x} + Math.sin(${az}) * ${d}, cz = ${z} + Math.cos(${az}) * ${d}, h0 = T.at(${x}, ${z}), y = Math.max(T.at(cx, cz), h0) + ${up}; return [cx, cz, y, ${az} + Math.PI, -Math.atan2(y - h0, ${d})]; }`;
+const LOOK = (x, z, up) => `G => { G.Walk.dayT = 300; G.Wx.setMode(1); G.Fp.on = false; const T = G.Walk.w.T; return [${x}, ${z} - ${up} * .3, T.at(${x}, ${z}) + ${up}, 0, -1.28]; }`;
+const shot = (name, note, title, x, z, up) => ({ name, note, title, steps: [...view(LOOK(x, z, up), 1), ...view(LOOK(x, z, up), 1, 40000, true)] });
 export default {
-  start: game({ ...TOWN, site: 'meadow' }, 777),
-  shots: [{ name: 'road-snow', note: 1, title: '❄️ The snow on a road begins along one line, beside it in patches', steps: view(at(1620, -32, 50, 24, 1.57), 0, 30000, true) }],
+  start: game(TOWN, 20261129),
+  shots: [
+    shot('ring', 1, '🛣️ A roundabout: who comes in gives way', 4505, -2983, 150),
+    shot('crossroads', 1, '🛣️ The lesser road ends in a give-way line', -3147, -8770, 110),
+    shot('town', 2, '🏘️ Streets that join another one end in a line', 4142, -2235, 130),
+    shot('gate', 3, '🚜 A highway narrows to a street where it enters a town', 605, -9230, 130),
+  ],
 };
