@@ -888,12 +888,12 @@ const Walk = {
     if (ed) P[1] = p.y + (this.me ? this.me.ht : 8) * (port ? -.3 : .56);
     P[0] = e[0] + (P[0] - e[0]) * k; P[1] = e[1] + (P[1] - e[1]) * k; P[2] = e[2] + (P[2] - e[2]) * k;
     const skip = Sit.on ? Sit.on.oi || 0 : 0;
-    const top = v && on && sit > .5 ? null : w.raycast(P[0], P[1], P[2], 0, 1, 0, up + .6, skip);
+    const top = v && on && sit > .5 ? null : w.eyeRay(P[0], P[1], P[2], 0, 1, 0, up + .6, skip);
     P[1] += (top ? Math.max(0, Math.min(up, top.t - .6)) : up) * k;
     let rx = -f[2], rz = f[0]; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
     const ux = -rz * f[1], uy = rz * f[0] - rx * f[2], uz = rx * f[1];
     if (ed && !port) {
-      const sh = w.raycast(P[0], P[1], P[2], rx, 0, rz, 4.4, 0), d = (sh ? Math.max(0, sh.t - 1.2) : 3.2) * k;
+      const sh = w.eyeRay(P[0], P[1], P[2], rx, 0, rz, 4.4, 0), d = (sh ? Math.max(0, sh.t - 1.2) : 3.2) * k;
       P[0] += rx * d; P[2] += rz * d;
     }
     const th = Math.tan(cam.fov / 2) * cam.near * 1.6 + .25, tw = th * Math.max(1, innerWidth / innerHeight);
@@ -904,7 +904,7 @@ const Walk = {
         const a = i === 1 ? -tw : i === 2 ? tw : 0, b = i === 3 ? -th : i === 4 ? th : 0;
         let x = -f[0] * far + rx * a + ux * b, y = -f[1] * far + uy * b, z = -f[2] * far + rz * a + uz * b;
         const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l;
-        const h = w.raycast(P[0], P[1], P[2], x, y, z, l, skip);
+        const h = w.eyeRay(P[0], P[1], P[2], x, y, z, l, skip);
         if (h) { hitAny = true; lim = Math.min(lim, Math.max(0, h.t * far / l - .45)); }
       }
     }

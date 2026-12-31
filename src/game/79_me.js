@@ -76,7 +76,7 @@ const Me = {
     if (Walk.me && !Walk.ride && !Sit.on) {
       // the camera looks from the side with the most room (a wall behind the camera would push it into the face), then face to face
       const w = Walk.w, y = p.y + 4.5; let best = -1, yaw = p.yaw;
-      for (let i = 0; i < 8; i++) { const a = p.yaw + i * Math.PI / 4, h = w.raycast(p.x, y, p.z, -Math.sin(a), .05, -Math.cos(a), 15, 0), d = (h ? h.t : 15) - (i ? .5 + Math.min(i, 8 - i) * .1 : 0); if (d > best) { best = d; yaw = a; } }
+      for (let i = 0; i < 8; i++) { const a = p.yaw + i * Math.PI / 4, h = w.eyeRay(p.x, y, p.z, -Math.sin(a), .05, -Math.cos(a), 15, 0), d = (h ? h.t : 15) - (i ? .5 + Math.min(i, 8 - i) * .1 : 0); if (d > best) { best = d; yaw = a; } }
       p.yaw = yaw; p.pitch = -.06; Walk.me.yaw = yaw + Math.PI;
     }
     this.render(); Sfx.play('ui');
