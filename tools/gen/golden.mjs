@@ -169,8 +169,8 @@ export const WORLDS = [
   { seed: 20261129, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 154 },
   // gw 155: crags (31_terrcrag.js CRAG_GW): a dome and two ranks of slabs within 2000 cells of the home
   { seed: 4310, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 155 },
-  // gw 156: the caves are one endless network with great halls (31_terrkarst_deep.js DEEP_GW): the hall nearest to the home is hashed too
-  { seed: 1, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 156 },
+  // gw 157: the caves are one endless network with great halls (31_terrkarst_deep.js DEEP_GW): the hall nearest to the home is hashed too
+  { seed: 1, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 157 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

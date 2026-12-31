@@ -18,7 +18,7 @@
 // Land._genHall (32_land_hall.js), who lives in it is told by 72_cavern.js.
 // The result is a cave like all others ({ n: spheres, b: basins, w: their depths, l: the levels of their water, f: treads }), carved by Land.gen; `deep: 1` says that its passages lie under
 // the level of the sea and are dry. It is a pure function of the seed and the cell and changes no height.
-const DEEP_GW = 156, DEEP_W = 18, DEEP_S = KARST_G / DEEP_W, DEEP_DY = 26, DEEP_K = 12, DEEP_Y = 17, DEEP_M = 26, DEEP_Q = KARST_G / 2, DEEP_HOME = 300;
+const DEEP_GW = 157, DEEP_W = 18, DEEP_S = KARST_G / DEEP_W, DEEP_DY = 26, DEEP_K = 12, DEEP_Y = 17, DEEP_M = 26, DEEP_Q = KARST_G / 2, DEEP_HOME = 300;
 // the kinds of halls, a set for each quarter of a square; the first of a set needs a place of its own (see fit in deepMake), the others stand anywhere
 const DEEP_KIND = [['garden', 'crystal', 'bones'], ['abyss', 'shroom', 'ice'], ['tiers', 'lake', 'paint'], ['mine', 'falls', 'stars']];
 Object.assign(Terr.prototype, {

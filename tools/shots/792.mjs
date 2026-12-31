@@ -1,4 +1,4 @@
-// v791: the caves have no end (gw 156, src/game/31_terrkarst_deep.js), their great halls (32_land_hall.js) and who lives there (72_cavern.js).
+// v792: the caves have no end (gw 157, src/game/31_terrkarst_deep.js), their great halls (32_land_hall.js) and who lives there (72_cavern.js).
 // The camera is put from the caves themselves: the nearest hall of a kind (HL), a dweller of a species in it, a passage, a way out.
 import { game, LOAD } from './lib.mjs';
 const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, area: 3, lot: 4, site: ['town'], biome: 'meadow', town: 1, relief: [] };
