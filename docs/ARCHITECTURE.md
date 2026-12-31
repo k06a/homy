@@ -148,6 +148,9 @@ names lies inside its declaration, this document is cut into sections a word fin
   test is wrong (it aimed at geometry the generator legitimately moved), fix the test and say so in the commit.
 - **Generator safety net:** `node tools/gen.test.mjs` (determinism, workers vs main thread, houses, towns, land, roads, statistics over
   many seeds, golden hashes per layer); `tools/gen/known.mjs` lists known problems with a ceiling.
+  The golden hashes of the far tiles hold every byte a mesher writes, the wind byte and the matter too: a change of a mesher or of what
+  is soft runs `golden` as well, though no land changes. New hashes are written only after the bytes of all golden worlds were compared
+  with the build before and differ nowhere but in the byte that was meant (build 790: the wind byte alone, 197 tiles).
 - **Ratchets for old debts.** A test that came in red holds its known faults in a ceiling file that may only go down
   (`tools/gen/known.mjs`; `tools/drive.known.json` for bridges and interchanges: one ceiling on runs with faults plus the kinds of
   fault seen): a new kind of fault or more faults fails, fewer asks for `UPDATE=1`, which lowers the ceilings and never raises one.
