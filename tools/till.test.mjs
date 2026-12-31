@@ -61,6 +61,7 @@ if (PARTS.includes('field')) {
       const x = Math.floor(s0.x + gx), z0 = Math.floor(s0.z + gz); if (z0 - 10 < 8 && z0 + 120 > -46) continue;   // not across the home street
       const onF = (px, pz) => { const Z = Math.floor(pz / 112), X = Math.floor((px + G.Field.sh(L.T, Z)) / 64); const k = G.Farm.field(X, Z); return !!k && k !== 4 && k !== 6; };   // (4, 6: meadows of hay)
       if (onF(x, z0) || onF(x, z0 + 110)) continue;   // a meadow, not a field of crops (since GENV gw 70 a field is clear of rocks and trees: flat enough to be picked)
+      if (L.T.unders(x - 5, z0 - 14, x + 5, z0 + 60, []).length) continue;   // no bush in the way: a tractor breaks it, and a broken bush stays broken when the column is made again (the banks have bushes since gw 153)
       let n = 0; for (let k = 0; k < 40; k += 3) for (let d = -8; d <= 8; d += 4) n += Math.min(3, tall(x + d, z0 + k)); if (n > bn && flat(x, z0, 110, 9)) { bn = n; S = [x, z0]; }
     }
     if (!S) return { err: 'no flat meadow' };
@@ -68,6 +69,9 @@ if (PARTS.includes('field')) {
     const XA = S[0] - 14, XB = S[0] + 14, ZA = S[1] - 12, ZB = S[1] + 110, orig = new Map(), inBox = r => r.x >= XA && r.x < XB && r.z >= ZA && r.z < ZB;
     for (let z = ZA; z < ZB; z++) for (let x = XA; x < XB; x++) { const y = ground(x, z); if (y) orig.set(x + ',' + z, [y, col(x, z, y)]); }
     const diffs = () => { let d = 0; for (const [k, [y, s]] of orig) { const [x, z] = k.split(',').map(Number); if (col(x, z, y) !== s) d++; } return d; };
+    // the generator alone: the columns made a second time before anything has driven there are the same, cell for cell
+    const again = ks => { for (const k of ks) { const o = L.cols.get(k); if (!o || o.mod) continue; L.cols.delete(k); L.lastCol = null; if (o.fT != null) G.Farm.T = o.fT; const n = L.col(o.cx, o.cz); n.mesh = o.mesh; n.ready = o.ready; } };
+    again([...L.cols].filter(([, o]) => o.cx * 16 < XB && o.cx * 16 + 16 > XA && o.cz * 16 < ZB && o.cz * 16 + 16 > ZA).map(e => e[0])); out.same = diffs() === 0;
     // the plough: up for the first stretch, then down
     const c = drive('tractor_plow', S[0] + .5, S[1] - 8); const z0 = c.z;
     W.joy = [0, -.7]; step(70); out.upRecs = [...Gr.cells.values()].filter(r => r.tk && inBox(r)).length;
@@ -83,7 +87,7 @@ if (PARTS.includes('field')) {
     // a reload: the Ent rows into a fresh store over the land as the generator makes it
     const rows = G.Ent.kinds.grass.save(), cks = new Set([...Gr.cells.values()].map(r => r.ck)), n0 = P.length;
     Gr.cells = new Map(); Gr.byCol = new Map();
-    for (const k of cks) { const o = L.cols.get(k); if (!o || o.mod) continue; L.cols.delete(k); L.lastCol = null; if (o.fT != null) G.Farm.T = o.fT; const n = L.col(o.cx, o.cz); n.mesh = o.mesh; n.ready = o.ready; }
+    again(cks);
     out.regen = diffs() === 0;   // a column the generator makes again (before the rows come back): untouched
     G.Ent.kinds.grass.load(rows); flush();
     const P2 = [...Gr.cells.values()].filter(r => r.ap && r.tk === K.plow && inBox(r)); out.reload = P2.length === n0 && P2.every(r => r.v ? !L.get(r.x, r.gy, r.z) : L.get(r.x, r.gy, r.z) === I.ridge);
@@ -108,7 +112,7 @@ if (PARTS.includes('field')) {
     if (res.upRecs) fail.push('the plough worked while up: ' + res.upRecs);
     if (!(res.drove > 30)) fail.push('the tractor did not drive: ' + res.drove);
     if (!(res.plow > 60 && res.grooves > 20)) fail.push('too few furrows: ' + res.plow + '/' + res.grooves);
-    for (const k of ['ridge', 'groove', 'net', 'regen', 'reload', 'still', 'level', 'stub', 'mowGrow']) if (!res[k]) fail.push('field ' + k);
+    for (const k of ['same', 'ridge', 'groove', 'net', 'regen', 'reload', 'still', 'level', 'stub', 'mowGrow']) if (!res[k]) fail.push('field ' + k);
     if (res.plowLeft || res.plowDiff) fail.push('the field is not back as generated: ' + res.plowLeft + ' records, ' + res.plowDiff + ' columns');
     if (!(res.mow > 25 && res.tallMown > 10)) fail.push('too little mown: ' + res.mow + '/' + res.tallMown);
     if (res.mowLeft || res.mowDiff) fail.push('the meadow did not grow back: ' + res.mowLeft + ' records, ' + res.mowDiff + ' columns');
