@@ -5272,7 +5272,8 @@ module holds the law for all of them, `Eco` (`src/game/31_ecotone.js`, gate `ECO
   It never leaves the space between the land and the level and joins both exactly, so nothing that relies on either changes.
 - **The ground of an earthwork is that of its place** (`Eco.work`): a verge of gravel beside a paved way, rock in a deep cut, stones where a bank stands
   in water, turf where the slope holds it. Bushes, ferns and tussocks grow on its skirts (`Eco.bank`), no nearer to a carriageway than `ECO.bush`,
-  and no trunk.
+  and no trunk. What is taken off a place takes its trimmings with it: on the island of a roundabout there is no road, so no verge of one either
+  (`VERGE_ISL_GW`, gw 155; a track that ended at a ring drew its two strips of earth over the green; `marks.test`, the place "ring and track").
 - **What is driven on turns once** (`WAY_SNOW_GW` = gw 156). The snow of a road, a track or a deck is a cell high, so a patch of it is a step under the
   wheels: in the first worlds of this law 230 steps along the tracks and 33 along the decks of one world. A way asks `Eco.snowy`, which reads the plain
   biome: the snow begins along one line across it, and only the land beside it goes over in patches. The same for any cover that has a height: if
