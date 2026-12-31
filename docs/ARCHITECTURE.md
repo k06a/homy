@@ -3001,6 +3001,15 @@ rate, after any pause and after a reload, because nothing in it is summed over t
   the heading of the moment: such a pattern swings about the origin of the world as the heading wanders, and far from the origin it flashes.
   A stem tilts as a rigid piece about its foot by the wave at its foot; crowns, lawns and the far fields read the same function at their own
   place, so a wave that crosses a field goes on over the grass beside it and into the trees.
+- **What grows bends by its height over what holds it, and one plant moves as one.** A stem (plant cells down to a root) tilts about its foot.
+  Everything else that is soft, a leaf, a twig of a bush, a berry, a frond or a flower that hangs, a strand, moves by `leafSway` (19_gust.js): a
+  function of the place and of the height over the first hard cell below it, counted through leaves and air alike (`softLv`, the wind byte 2..7),
+  growing with the square of that height up to `LEAF_LV` cells, where a crown is free. So the foot stays on its ground and cells that touch go
+  the same way. What has no root never gets the law of a stem: a flower on a bush was taken for the head of a stem twelve cells tall and flew
+  ten cells over the lawn in a gust, and a leaf with air under it was a crown even a hand over the ground. A flower drawn as blades on a leaf
+  is told the height of that leaf and goes with it. JS and Rust meshers, cells and blades, WebGL2 and WebGPU share the law
+  (`tools/sway.test.mjs`: every bush, fern and tussock of the flora in the real shader). Built on: Sousa, *Vegetation Procedural
+  Animation and Shading in Crysis* (GPU Gems 3, ch. 16).
 - **The shader is not a second wind.** The text the shader takes (`WIND_GLSL`) is made from the numbers of `GUST` and `WAVE`, and the test holds
   `Wind.slots` to `Wind.gust` and `Wind.waves` to `Wind.wave`.
 

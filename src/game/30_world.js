@@ -10,6 +10,8 @@ const PLANT_BLK = new Set(['#3f8f3a', '#57a03e', '#8a6a3a', '#a8a04a', '#86a84e'
 // (79_grass.js, Grass.knock); 2 — a glowing plant, which may belong to one but never starts one
 // beads and blossoms that glow on hanging strands (lianas, beard lichen: Land.gfx): passable like a low plant, but they hang, so they sway with
 // the leaves they hang from (soft 2), not as a stem about a root
+// The thin wood a bush stands on (33_species.js twig; nests and dams are of it too) bends with the bush: one plant, one motion (tools/sway.test.mjs)
+const TWIG_BLK = MAT.wood + '#7a5a34';
 const HANG_HEX = ['#9dffb8', '#d49bff', '#7fd8ff', '#ffb86a', '#ff9ad8'], HANG_BLK = new Set(HANG_HEX.map(c => MAT.biolum + c));
 const SHROOM_BLK = new Set(['#f6f1e6', '#d83a3a', '#a8683a', '#9a5ab8', '#e9dcc0'].map(c => MAT.plain + c));
 class World {
@@ -41,7 +43,7 @@ class World {
     if (!id) {
       id = this.pal.length; this.pal.push([mat, hex]); this.palKey.set(k, id);
       const c = hex2rgb(hex); this.pr[id] = c[0]; this.pg[id] = c[1]; this.pb[id] = c[2]; this.pm[id] = mat;
-      this.transp[id] = mat === MAT.glass ? 1 : mat === MAT.water ? 2 : 0; this.plant[id] = mat === MAT.petal || mat === MAT.biolum || PLANT_BLK.has(k) ? 1 : 0; this.soft[id] = HANG_BLK.has(k) ? 2 : this.plant[id] ? 16 : mat === MAT.leaves ? 2 : 0; this.shroom[id] = SHROOM_BLK.has(k) ? 1 : mat === MAT.biolum ? 2 : 0;   // soft: 2 leaves, 16 a low plant (the wind byte of its vertices: 2..5 and 16..19, see quadsToVerts)
+      this.transp[id] = mat === MAT.glass ? 1 : mat === MAT.water ? 2 : 0; this.plant[id] = mat === MAT.petal || mat === MAT.biolum || PLANT_BLK.has(k) ? 1 : 0; this.soft[id] = HANG_BLK.has(k) || k === TWIG_BLK ? 2 : this.plant[id] ? 16 : mat === MAT.leaves ? 2 : 0; this.shroom[id] = SHROOM_BLK.has(k) ? 1 : mat === MAT.biolum ? 2 : 0;   // soft: 2 leaves, 16 a low plant (the wind byte of its vertices: 2..5 and 16..19, see quadsToVerts)
       // '#rrggbb~n': the program of a light (19_neon.js). It goes where the kinds of water and the run of lava go: the land's table of the
       // byte every mesher (JS, the Rust core, the mesh workers) hands to the shader with a face
       const tl = hex.indexOf('~'); if (tl > 0 && this.wave) this.wave[id] = +hex.slice(tl + 1) & 255;

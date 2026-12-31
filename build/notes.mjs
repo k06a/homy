@@ -6,9 +6,11 @@ export const NOTES = {
   789: {
     ru: [
       "🌾 Гладкая трава разной высоты растёт и в режиме ⚡ WebGPU: тот же луг, те же хлеба и цветы, тот же ветер, что в обычном режиме",
+      "🌬️ Кусты, папоротники и кочки гнутся на ветру целиком, от корня к верхушке: ни листья, ни цветы больше не разъезжаются кубиками по земле",
     ],
     en: [
       "🌾 Smooth grass of many heights grows in the ⚡ WebGPU mode too: the same meadow, corn, flowers and wind as in the usual mode",
+      "🌬️ Bushes, ferns and tussocks bend in the wind as one, from the foot to the top: neither leaves nor flowers slide over the ground in cubes any more",
     ],
   },
   788: {

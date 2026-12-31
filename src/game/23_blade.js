@@ -46,9 +46,9 @@ const _bkv = f => Object.values(BLADE_K).map(k => 'vec4(' + f(k).map(v => (+v).t
 
 const VS_BLADE = `#version 300 es
 precision highp float; precision highp int;
-layout(location=0) in uvec2 aRec;   // x 5 · z 5 · y 9 · kind 4 · height 8 (Blade.scan) | the colour of the foot 565 · of the head 565
+layout(location=0) in uvec2 aRec;   // x 5 · z 5 · y 9 · kind 4 · height 9: a number, or 256 and the level 3 of the leaf it stands on and the height 5 (Blade.scan) | the colour of the foot 565 · of the head 565
 uniform mat4 uVP; uniform vec3 uEye; uniform vec4 uWind, uPlanet, uPart[8];
-${WIND_GLSL}uniform vec4 uOrg;   // xz: the corner of the group; z: pieces of a blade; w: blades drawn for a record
+${WIND_GLSL}${SWAY_GLSL}uniform vec4 uOrg;   // xz: the corner of the group; z: pieces of a blade; w: blades drawn for a record
 uniform vec4 uBl;    // x: the angle of a pixel (or its size, a map), y: how far the turf goes, z: 1 seen from above without perspective, w: density
 uniform vec3 uSunB;  // where a sunflower looks
 out vec3 vPos, vWorld, vCol; flat out vec3 vColF; out vec2 vUV; out float vAO;
@@ -67,7 +67,8 @@ vec3 arc(vec3 U, vec3 D, float L, float a, float b, float st, float t){
 void main(){
   uint p0 = aRec.x; int seg = int(uOrg.z + .5), sv = 2*seg + 3, bi = gl_VertexID/sv, j = clamp(gl_VertexID - bi*sv - 1, 0, 2*seg);
   int k = int((p0 >> 19) & 15u); vec4 A = K1[k], B = K2[k], P = K3[k];
-  vec2 cell = vec2(float(p0 & 31u), float((p0 >> 5) & 31u)) + uOrg.xy; float y0 = float((p0 >> 10) & 511u), H = float(p0 >> 23)/${BLADE.q.toFixed(1)};
+  vec2 cell = vec2(float(p0 & 31u), float((p0 >> 5) & 31u)) + uOrg.xy; float y0 = float((p0 >> 10) & 511u), H = float(p0 >> 23)/${BLADE.q.toFixed(1)}, lf = 0.;
+  if (p0 >> 31 > 0u) { lf = float((p0 >> 28) & 7u); H = float((p0 >> 23) & 31u)/4.; }   // on a leaf
   ivec2 ic = ivec2(cell); vec3 R = vec3(cell.x + .5, y0, cell.y + .5);
   // how many blades the cell has at this distance, and how much wider each is for those that are not there
   float d = uBl.z > .5 ? 1e3 : distance(R, uEye), dn = uBl.z > .5 ? 0. : clamp(pow(${BLADE.full.toFixed(1)}/max(d, 1.), ${BLADE.pow.toFixed(2)}), 0., 1.);
@@ -96,6 +97,7 @@ void main(){
       if (l < W.w && abs(y0 - W.y) < 1.5) { float kk = 1. - l/W.w, s = kk*(2. - kk); dir += e/max(l, .3)*s; ws += s; ms = max(ms, s); } }
     if (ws > 0.) { float al = length(dir/ws); if (al > .001) T += dir/(ws*al)*(1.35*ms); }
   }
+  if (lf > 0. && uWind.z > 0.) F += leafSway(F, lf);
   vec2 L2 = own + T; float th = min(length(L2), 1.45); vec3 U = vec3(0., 1., 0.), D = th > 1e-4 ? vec3(L2.x, 0., L2.y)/length(L2) : vec3(1., 0., 0.);
   int r = j >> 1; float t = float(r)/float(seg), hs = B.y, a0 = .25*th, a1 = .75*th, st = A.w, len = H; float w = A.y;
   if (hs < 1. && r > 0) t = seg == 1 ? 1. : r == 1 ? (seg == 2 ? hs + (1. - hs)*.4 : hs) : r < seg ? hs + (1. - hs)*.45 : 1.;
@@ -220,7 +222,9 @@ const Blade = {
         st[i] = L.transp[id] === 2 ? -2 : -1; if (s < 0) continue; const x = i & 15, z = i >> 4, W = bx + x | bz + z << 5 | y + 1 << 10; let bare = !s;
         if (s > 0 && L.transp[id] !== 2) {
           const k = T.top[top[i]], h = Math.min(s, BLADE.up) - (s > 1 ? .1 : .25), ht = top[i] !== bot[i] || BLADE_K[Object.keys(BLADE_K)[k]].pet ? top[i] : bot[i];
-          p.push((W | k << 19 | Math.min(255, Math.round(h * BLADE.q)) << 23) >>> 0, (this.c565(L, s === 1 && L.pm[top[i]] !== MAT.leaves ? L.B.stem : bot[i], s === 1 ? .86 : .8) << 16 | this.c565(L, ht, k === BLADE_ID.tall || k === BLADE_ID.reed ? 1.18 : 1)) >>> 0);
+          // a flower of a bush stands on a leaf, which bends: it is told how high that leaf is over what holds it (softLv) and goes with it (leafSway)
+          let hb = Math.min(255, Math.round(h * BLADE.q)); if (L.soft[id]) { let u = 1; for (let b; u < LEAF_LV && y - u >= 0 && (!(b = L.get(x0 + x, y - u, z0 + z)) || L.soft[b]); u++); hb = 256 | u << 5 | Math.min(31, Math.round(h * 4)); }
+          p.push((W | k << 19 | hb << 23) >>> 0, (this.c565(L, s === 1 && L.pm[top[i]] !== MAT.leaves ? L.B.stem : bot[i], s === 1 ? .86 : .8) << 16 | this.c565(L, ht, k === BLADE_ID.tall || k === BLADE_ID.reed ? 1.18 : 1)) >>> 0);
           bare = s < 3 || BLADE_K_PET[k];
         }
         let g = T.ground[id], tr = 1; const g0 = Grass.L === L ? Grass.tint.get(-id) : 0; if (g0) { g = T.ground[g0]; tr = BLADE.trod; }   // (just trodden: Grass.trod)

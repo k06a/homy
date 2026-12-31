@@ -29,7 +29,8 @@ fn arc(U: vec3f, D: vec3f, L: f32, a: f32, b: f32, st: f32, t: f32) -> vec3f {
   let org = qDraws[qCur.idx].lodQ;
   let p0 = rec.x; let seg = i32(org.z + 0.5); let sv = 2 * seg + 3; let bi = i32(vi) / sv; let j = clamp(i32(vi) - bi * sv - 1, 0, 2 * seg);
   let k = i32((p0 >> 19u) & 15u); let A = BK1[k]; let B = BK2[k]; let P = BK3[k]; let fb = f32(bi);
-  let cell = vec2f(f32(p0 & 31u), f32((p0 >> 5u) & 31u)) + org.xy; let y0 = f32((p0 >> 10u) & 511u); var H = f32(p0 >> 23u) / ${BLADE.q.toFixed(1)};
+  let cell = vec2f(f32(p0 & 31u), f32((p0 >> 5u) & 31u)) + org.xy; let y0 = f32((p0 >> 10u) & 511u); var H = f32(p0 >> 23u) / ${BLADE.q.toFixed(1)}; var lf = 0.0;
+  if ((p0 >> 31u) > 0u) { lf = f32((p0 >> 28u) & 7u); H = f32((p0 >> 23u) & 31u) / 4.0; }   // on a leaf
   let ic = vec2i(cell); let R = vec3f(cell.x + 0.5, y0, cell.y + 0.5);
   var out: BOut;
   out.pos = vec4f(2.0, 2.0, 2.0, 1.0); out.wpos = R; out.uv = vec2f(0.0); out.ao = 1.0; out.foot = vec3f(0.0); out.head = vec3f(0.0); out.kind = vec2f(0.0);
@@ -65,6 +66,7 @@ fn arc(U: vec3f, D: vec3f, L: f32, a: f32, b: f32, st: f32, t: f32) -> vec3f {
     }
     if (ws > 0.0) { let al = length(dir / ws); if (al > 0.001) { T += dir / (ws * al) * (1.35 * ms); } }
   }
+  if (lf > 0.0 && sc.wind.z > 0.0) { F += leafSway(F, lf); }
   let L2 = own + T; let th = min(length(L2), 1.45); var U = vec3f(0.0, 1.0, 0.0); var D = vec3f(1.0, 0.0, 0.0);
   if (th > 1e-4) { D = vec3f(L2.x, 0.0, L2.y) / length(L2); }
   let r = j >> 1u; var t = f32(r) / f32(seg); let hs = B.y; var a0 = 0.25 * th; var a1 = 0.75 * th; var st = A.w; var w = A.y;

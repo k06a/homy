@@ -41,7 +41,7 @@ layout(location=7) in vec4 aIm2;
 layout(location=8) in vec4 aIm3;
 uniform mat4 uVP, uModel, uBone[7];   // uBone: the matrices of the other parts of a group drawn in one call (bone k = side byte / 8, 62_items.js partGroups)
 uniform vec4 uWind;
-${WIND_GLSL}uniform vec4 uPart[8];   // grass parts around these walkers: x, y (feet), z, radius (79_grass.js)
+${WIND_GLSL}${SWAY_GLSL}uniform vec4 uPart[8];   // grass parts around these walkers: x, y (feet), z, radius (79_grass.js)
 uniform vec4 uPlanet;
 uniform vec3 uSlotCol[16];
 uniform float uSlotMat[16];
@@ -78,7 +78,7 @@ void main(){
     lp = (lp + (ax == 0 ? d : ax == 1 ? d.zxy : d.yzx)) * 4.; uvw = 0.; rot = aMisc.z; slot = 255;
     if (aCorner > 4.5) {
       ao = AOL[(e >> (cn == 0 ? 0 : cn == 1 ? 2 : cn == 2 ? 6 : 4)) & 3];
-      if ((e & 512) != 0) rot = min(rot + (ax == 0 ? d.y : ax == 2 ? d.z : 0.), rot > 15.5 ? 28. : 5.);
+      if ((e & 512) != 0) rot = min(rot + (ax == 0 ? d.y : ax == 2 ? d.z : 0.), rot > 15.5 ? 28. : ${(2 + LEAF_LV).toFixed(1)});
     }
   }
   if (slot < 16) { vCol = uSlotCol[slot] * aCol.rgb * 2.0; vMat = uSlotMat[slot]; }
@@ -125,15 +125,11 @@ void main(){
       w.xyz = R + vec3(r.xz + b*(p*cs + r.y*sn - p), 0.).xzy + vec3(0., -p*sn + r.y*cs, 0.);
     }
   }
-  // wind: leaves (wind byte 2..5) lean with the wind, and plants whose cell is not known (far tiles: 16..28); light and pattern use the original position
-  float sw = rot > 15.5 && rot < 28.5 ? min(rot - 14., 5.) : rot;
+  // the wind on everything soft that is no stem (leafSway, 19_gust.js): leaves, and what hangs on them (wind byte 2..7: how high the vertex is over
+  // what holds it, softLv in 10_vox.js), and plants whose cell is not known (16..28). Light and pattern use the original position
+  float sw = rot > 15.5 && rot < 28.5 ? min(rot - 14., ${(2 + LEAF_LV).toFixed(1)}) : rot;
   if (!stem && sw > 2.5 && sw < 7.5 && uWind.z > 0.) {
-    float wf = (sw - 2.)/3., g = 1.8*waveAt(w.xz) - .8;   // the wave that runs over the land sways the crown it comes to
-    float hk = clamp((w.y - 40.)/70., .45, 2.)*wf, lean = uWind.z*(.5 + .5*g)*.42*hk;                          // tall crowns sway more
-    // a gust front bends the crown along its way, far more than the slow wind sways it, and shakes the leaves
-    float gf = gustAt(w.xz); vec2 lv = uWind.xy*lean + uGustF.xy*(gf*(2.2 + .4*g)*hk*(.35/max(wf, .3) + .65)); float ll = dot(lv, lv);
-    w.xz += lv + vec2(sin(w.y*1.7 + w.z*.9 + uWind.w*5.3), sin(w.x*1.3 - w.y*.8 + uWind.w*4.7))*(.02*(uWind.z + 2.*gf)*wf);
-    w.y -= ll*.35/(1. + .12*ll);   // the bent crown comes down as a bent rod does, and no further
+    w.xyz += leafSway(w.xyz, sw - 2.);
   }
   // "little planet": beyond uPlanet.w cells from the camera the world bends down like the surface of a small globe
   // (only the picture: light, pattern and fog use the real position)

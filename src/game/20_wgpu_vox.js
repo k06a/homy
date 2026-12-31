@@ -40,7 +40,7 @@ struct SceneU {
 @group(0) @binding(4) var shTex: texture_depth_2d_array;
 @group(0) @binding(5) var wxTex: texture_2d_array<f32>;
 
-${WIND_WGSL}
+${WIND_WGSL}${SWAY_WGSL}
 // what a blade says to shadeVox beside its colour (23_blade_wgsl.js): rgb = the colour of its own glow, w = how strong; its material is MAT_BLADE
 var<private> bladeGlow: vec4f = vec4f(0.0);
 const MAT_BLADE = 31;
@@ -462,19 +462,14 @@ const AOL = array<f32, 4>(0.588235, 0.745098, 0.882353, 1.0);
     ao = AOL[(e >> shf) & 3u];
     if ((e & 512u) != 0u) {
       let dy = select(select(0.0, d.z, ax == 2u), d.y, ax == 0u);
-      rot = min(rot + dy, select(5.0, 28.0, rot > 15.5));
+      rot = min(rot + dy, select(${(2 + LEAF_LV).toFixed(1)}, 28.0, rot > 15.5));
     }
   }
   var w = (dr.model * vec4f(lp, 1.0)).xyz;
   let wReal = w;
-  let sw = select(rot, min(rot - 14.0, 5.0), rot > 15.5 && rot < 28.5);
+  let sw = select(rot, min(rot - 14.0, ${(2 + LEAF_LV).toFixed(1)}), rot > 15.5 && rot < 28.5);
   if (sw > 2.5 && sw < 7.5 && sc.wind.z > 0.0) {
-    let wf = (sw - 2.0) / 3.0;
-    let wd = dot(w.xz, sc.wind.xy); let ws = dot(w.xz, vec2f(-sc.wind.y, sc.wind.x));
-    let wv = 0.62 * sin(wd * 0.045 - sc.windP.x + 1.3 * sin(ws * 0.031)) + 0.38 * sin(wd * 0.13 - sc.windP.y + ws * 0.05 + w.y * 0.06);
-    let hk = clamp((w.y - 40.0) / 70.0, 0.45, 2.0) * wf;
-    let lean = sc.wind.z * (0.5 + 0.5 * wv) * 0.42 * hk;
-    w.x += sc.wind.x * lean; w.z += sc.wind.y * lean;
+    w += leafSway(w, sw - 2.0);
   }
   if (sc.planet.z > 0.0) {
     let pd = max(0.0, length(w.xz - sc.planet.xy) - sc.planet.w);

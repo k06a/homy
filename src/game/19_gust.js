@@ -79,3 +79,25 @@ fn waveAt(p: vec2f) -> f32 {
 }
 fn waveSheen(w: f32, U: f32, gf: f32) -> f32 { return 1.0 + min(U, 1.2) * (${WAVE.hi.toFixed(2)} * w - ${WAVE.lo.toFixed(2)}) + ${WAVE.front.toFixed(2)} * min(gf, 1.2); }
 `;
+// HOW EVERYTHING SOFT THAT IS NO STEM BENDS: leaves, what hangs on them, a flower on a leaf. h: how high the point w is over what holds it, in
+// cells, up to LEAF_LV (softLv, 10_vox.js). A plant bends as a beam held at its foot (Sousa, Vegetation Procedural Animation and Shading in
+// Crysis, GPU Gems 3 ch. 16: the main bending grows with the square of the height), so the foot stays on its ground and nothing slides over the
+// floor. The way is a function of the place and the height alone, so whatever touches moves together. Both renderers, cells and blades call this.
+const SWAY_GLSL = `
+vec3 leafSway(vec3 w, float h) {
+  float hf = h/${LEAF_LV.toFixed(1)}, wf = hf*hf, g = 1.8*waveAt(w.xz) - .8, gf = gustAt(w.xz);   // the wave that runs over the land, the front that bends far more
+  float hk = clamp((w.y - 40.)/70., .45, 2.)*wf, lean = uWind.z*(.5 + .5*g)*.42*hk;   // tall crowns sway more
+  vec2 lv = uWind.xy*lean + uGustF.xy*(gf*(2.2 + .4*g)*hk); float ll = dot(lv, lv);
+  vec2 fl = vec2(sin(w.y*1.7 + w.z*.9 + uWind.w*5.3), sin(w.x*1.3 - w.y*.8 + uWind.w*4.7))*(.02*(uWind.z + 2.*gf)*wf);
+  return vec3(lv.x + fl.x, -ll*.35/(1. + .12*ll), lv.y + fl.y);   // what is bent comes down as a bent rod does, and no further
+}
+`;
+const SWAY_WGSL = `
+fn leafSway(w: vec3f, h: f32) -> vec3f {
+  let hf = h / ${LEAF_LV.toFixed(1)}; let wf = hf * hf; let g = 1.8 * waveAt(w.xz) - 0.8; let gf = gustAt(w.xz);
+  let hk = clamp((w.y - 40.0) / 70.0, 0.45, 2.0) * wf; let lean = sc.wind.z * (0.5 + 0.5 * g) * 0.42 * hk;
+  let lv = sc.wind.xy * lean + sc.gustF.xy * (gf * (2.2 + 0.4 * g) * hk); let ll = dot(lv, lv);
+  let fl = vec2f(sin(w.y * 1.7 + w.z * 0.9 + sc.wind.w * 5.3), sin(w.x * 1.3 - w.y * 0.8 + sc.wind.w * 4.7)) * (0.02 * (sc.wind.z + 2.0 * gf) * wf);
+  return vec3f(lv.x + fl.x, -ll * 0.35 / (1.0 + 0.12 * ll), lv.y + fl.y);
+}
+`;
