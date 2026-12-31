@@ -101,8 +101,8 @@ const Minimap = {
         id = T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : B.water;
         y = wl - 1;
         if (T.sea && sc >= 64 && id === B.water) sd = Math.min(3, Math.floor((wl - h) / 12)) + 1;
-      } else if (h < wl) id = w.surf(x, z, wl + 1, 0, T.b, T.m, T.f, T.rk, 0, 1, 0, false);
-      else id = w.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, false);
+      } else if (h < wl) id = w.surf(x, z, wl + 1, 0, T.b, T.m, T.f, T.rk, 0, sc, 0, false);
+      else id = w.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, sc, T.lf, false, T.sea);
     }
     const c = sd ? MM_SEA[sd - 1] : w.pb[id] << 16 | w.pg[id] << 8 | w.pr[id];
     return [c, y];
@@ -150,8 +150,8 @@ const Minimap = {
     else if (h < wl && !(sc >= 1024 && !T.sea && !T.pool)) {
       id = T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : B.water; y = wl - 1;
       if (T.sea && sc >= 64 && id === B.water) sd = Math.min(3, Math.floor((wl - h) / 12)) + 1;
-    } else if (h < wl) id = w.surf(x, z, wl + 1, 0, T.b, T.m, T.f, T.rk, 0, 1, 0, false);
-    else id = w.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1));
+    } else if (h < wl) id = w.surf(x, z, wl + 1, 0, T.b, T.m, T.f, T.rk, 0, sc, 0, false);
+    else id = w.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, sc, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1), T.sea);
     c = sd ? MM_SEA[sd - 1] : w.pb[id] << 16 | w.pg[id] << 8 | w.pr[id];
     let hb = w.meta.box;
     if (!(hb && x >= hb.x0 - 2 && x < hb.x1 + 2 && z >= hb.z0 - 2 && z < hb.z1 + 2)) {

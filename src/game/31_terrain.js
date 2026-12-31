@@ -943,12 +943,12 @@ class Terr {
     // the flags of the point are cleared after every lookup above: finding a port, an airport, a waterfall or an outlet for the first time
     // asks the world at other points, and what those leave in the flags is theirs (cleared before the lookups, the first ask of a point
     // off every way came back with the road class of the last point a search for a sea port had sampled; tools/gen/determinism.mjs)
-    this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rdo = 0; this.rrl = 99; this.rtn = 0; this.tn = 0; this.tnc = 0;
+    this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rdo = 0; this.vg = 0; this.ew = 0; this.rrl = 99; this.rtn = 0; this.tn = 0; this.tnc = 0;
     let h = this.nat(x, z), wl = this.wl; const hn = h, so = this.so, sb = this.sb, su = this.su, st = this.st, sj = this.sj, cr = this.cr, bare = this.bare;   // (the lookups below may ask other points)
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.run = 0; this.rk = this.crk;   // run: the water of this point runs (Terr.bed): its level steps down along the stream
     if (fl > 0) { h = fl > .999 ? LG : h + (LG - h) * fl;   // level means level: the street (Land: flat > .999) lies at LG, not a cell lower where deep water is under the ramp
       if (fl > .97 && !(this.beach && z > 2)) this.sand = 0; if (fl > .5) { this.lf = 0; this.lq = 0; this.cl = 0; } }
-    else if ((!cb || cb.stM) && this.q <= 400 && !this._nr && Settle.pad(this, x, z, h)) { h = this.h; if (this.flat) { this.lf = 0; this.lq = 0; this.cl = 0; if (this.gw >= SET_DAM_GW && this.flat >= .99 && h < wl) wl = wl > WLB && h >= WLB ? WLB : 0; } }   // a levelled town or village (under the water of its place: drained, Vill.dam)
+    else if ((!cb || cb.stM) && this.q <= 400 && !this._nr && Settle.pad(this, x, z, h)) { h = this.h; this.ew = h - hn; if (this.flat) { this.lf = 0; this.lq = 0; this.cl = 0; if (this.gw >= SET_DAM_GW && this.flat >= .99 && h < wl) wl = wl > WLB && h >= WLB ? WLB : 0; } }   // a levelled town or village (under the water of its place: drained, Vill.dam)
     else {
       const w = wf;
       if (w && w.cut) { const m = this.m, f = this.f, b = this.b, sd = this.sand, se = this.sea; h = this.knickAt(w, x, z, h); this.m = m; this.f = f; this.b = b; this.sea = se; this.sand = this.rk ? 0 : sd; }
@@ -983,6 +983,7 @@ class Terr {
     const hp = h, fp = this.flat;   // the land as the pads left it, before the ways
     if (rn) h = Roads.apply(this, x, z, rn, h);
     if (ap) h = Air.pad(this, ap, x, z, h);
+    this.ew += h - hp;   // (ew: how much of the height here is the earthwork of a place or a way, Eco.work)
     if (pt) h = Port.pad(this, pt, x, z, h);
     // An earthwork makes no water and lets none out, and no way lies under water.
     if (Math.floor(h) < wl && !this.pool) {

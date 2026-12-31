@@ -267,7 +267,7 @@ Object.assign(Terr.prototype, {
     { const q = this.berth(); if (q && x >= q.box[0] - 3 && x <= q.box[2] + 3 && z >= q.box[1] - 3 && z <= q.box[3] + 3) return null; }   // the berth of the boathouse stays clear   // the fairway of the ferry stays clear
     if (this.onField(x, z, 8)) return null;
     const h = this.at(x, z); if (this.flat > 0 || this.pool || this.lf > 1) return null;
-    const b = this.b, m = this.m, f = this.f, r = H(3), y = Math.floor(h);
+    const b = h < WL ? this.b : Eco.of(this, x, z), m = this.m, f = this.f, r = H(3), y = Math.floor(h);
     const pick = list => list[Math.floor(r * list.length) % list.length];
     let kind;
     if (h < WL) { if (h < WL - 7 || b === 7 || b === 1) return null; kind = 'searock'; }
@@ -313,7 +313,7 @@ Object.assign(Terr.prototype, {
     const r = U(111), x = Math.floor((gx + .1 + U(112) * .8) * G), z = Math.floor((gz + .1 + U(113) * .8) * G);
     const fld = this.onField(x, z, 5);
     const pn = this.penNear(x, z, 20);   // no tree in a pen, on the pasture of a fold or on the way between them, nor a crown over the fence (79_pen.js)
-    const h = this.at(x, z), b = this.b, f = this.f, m = this.m, ed = this.ed, sand = this.sand, wl = WL, bare = this.bare, beach = sand && (b === 0 || b === 2 || b === 3 || b === 6);
+    const h = this.at(x, z), b = Eco.of(this, x, z), f = this.f, m = this.m, ed = this.ed, sand = this.sand, wl = WL, bare = this.bare, beach = sand && (b === 0 || b === 2 || b === 3 || b === 6);
     if (!(fld || pn || (town ? !(this.flat > 0) || this.lk : this.flat > 0) || h < wl + 2 || m > .5 || this.pool || this.rk || this.lf > 1 || this.over(x, z, 3) || !this.clear(x, z, 4) || this.cavOpen(x, z, h, 2))) {
       const g2 = this.gw >= FLORA_GW, BS = (g2 ? SP_BIOME2 : SP_BIOME)[b], wood = !BS || b === 6 ? 0 : b ? 1 : sstep(.3, .5, f); let th = wood * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
       let dens = sand ? (beach ? .16 : 0) : Math.max(!BS ? TREE_DENS[b] : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134)) : .08 + f * .7, ed * .6, th);
@@ -339,7 +339,8 @@ Object.assign(Terr.prototype, {
           if (b !== 1 && b !== 7) for (const g of this.giants(x, z, x, z, [])) { const d = Math.hypot(g.x - x, g.z - z); if (d < g.r + 5) cap = 0; else if (st) { if (d < g.r + 5 + WOOD.D) cap = 0; } else if (d < g.H * .36) cap = Math.min(cap, g.H * .3); }   // (a tree of a stand keeps a walker's way off a giant and grows on beside it)
           H = Math.round(Math.min(cap, st ? S.H[1] * (.88 + .46 * a) : S.H[0] + (S.H[1] - S.H[0]) * Math.pow(a, 1.25)));
           if (st && H < S.H[1] * .8) { st = 0; H = Math.min(H, S.H[1]); }
-          if (H >= 6) { air = Air.ceil(this, x, z, 0); if (air < LSY) { H = Math.min(H, Math.floor(air - y)); if (H >= 6) H = Math.min(H, Math.floor(Air.ceil(this, x, z, Math.ceil(Sp.reach(sp, H, st ? Sp.he(sp, H, seed) : 0))) - y)); } }   // (kept low by the lot or a giant: the tree of the open land)
+          if (H >= 6) { air = Air.ceil(this, x, z, 0); const tip = Eco.on(this) ? 7 : 0;   // (the topmost leaves stand up to so many cells over the height of a tree)
+            if (air < LSY) { H = Math.min(H, Math.floor(air - y) - tip); if (H >= 6) H = Math.min(H, Math.floor(Air.ceil(this, x, z, Math.ceil(Sp.reach(sp, H, st ? Sp.he(sp, H, seed) : 0))) - y) - tip); } }   // (kept low by the lot or a giant: the tree of the open land)
           if (H < 6) sp = null; else R = Math.ceil(Sp.reach(sp, H, st ? Sp.he(sp, H, seed) : 0));
         }
         if (sp || !BS || palm || sand || (b === 3 && k < 1)) t = { x, z, y, H: sp ? H : 12 + Math.floor(U(114) * 26), k: !sp && b === 3 ? 0 : k, seed, b, palm, sp, th, R };
@@ -369,16 +370,18 @@ Object.assign(Terr.prototype, {
     if (r < .66 && !(x > -8 && z > ROAD.side0 - 8 && x < this.lx + 8 && z < this.lz + 8)) {
       const q0 = this.q, w0 = WL; this.q = 0;
       const pn = this.penNear(x, z, 6) || this.millNear && this.millNear(x, z, 3);   // the inside of a pen and the pasture of a fold stay clear (79_pen.js)
-      const h = this.at(x, z), b = this.b, f = this.f, m = this.m, g2 = this.gw >= FLORA_GW, BS = (g2 ? SP_BIOME2 : SP_BIOME)[b];
-      if (BS && !(pn || (town ? !(this.flat > .999) || this.lk : this.flat > 0) || h < WL + 2 || m > .5 || this.pool || this.rk || this.sand || this.lf > 1 || this.over(x, z, 5) || this.crop(x, z, b, m, f) || !this.clear(x, z, 3) || this.onField(x, z, 4) || this.cavOpen(x, z, h, 1))) {
+      const h = this.at(x, z), b0 = this.b, b = Eco.of(this, x, z), f = this.f, m = this.m, g2 = this.gw >= FLORA_GW, BS = (g2 ? SP_BIOME2 : SP_BIOME)[b], bank = town ? 0 : Eco.bank(this);
+      if (BS && !(pn || (town ? !(this.flat > .999) || this.lk : this.flat > 0 && !bank) || h < WL + 2 || m > .5 && !bank || this.pool || this.rk || this.sand || this.lf > 1 || this.over(x, z, 5) || this.crop(x, z, b0, m, f) || !this.clear(x, z, bank ? ECO.bush : 3) || this.onField(x, z, 4) || this.cavOpen(x, z, h, 1))) {
         const wood = b === 6 ? 0 : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134))  > .2 ? 1 : .4 : sstep(.3, .5, f); let th = (b === 6 ? 0 : b ? 1 : wood) * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
         // (Wood) zone: 0 open land — a bush or a tussock here and there, 1 a gap or the edge of a wood — fallen trunks,
         // young trees, ferns and bushes, thick; 2 under the closed roof — ferns and a stump now and then: the floor stays clear to walk
         let zone = -1;
         if (b === 0 || WOOD_LO[b]) { const c = Wood.stand(this, x, z, b, f, m), w = Wood.w; zone = w <= 0 ? 0 : c > .5 ? 2 : 1; th = w * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131)); }
-        if (r < (zone < 0 ? wood > .3 ? .2 * wood + th * .46 : .045 : zone === 2 ? .1 + th * .08 : zone ? .42 : .045)) {
+        if (bank) zone = 0;   // the bank of a way or a place: bushes, ferns and tussocks, no trunk (Eco.bank)
+        if (r < (bank ? bank : zone < 0 ? wood > .3 ? .2 * wood + th * .46 : .045 : zone === 2 ? .1 + th * .08 : zone ? .42 : .045)) {
           const v = U(3), y = Math.floor(h), seed = (gx * 2654435761) ^ (gz * 40503) ^ s, o = { x, z, y, b, th, seed, v: U(4), a: U(5) * TAU, R: 6, kind: 'bush' }; if (g2) o.g2 = 1;
-          if (zone < 0 ? wood <= .3 : !zone) { if (v > .7 && b !== 1) { o.kind = 'tuss'; o.R = 4; } }
+          if (bank) { if (v > .75 && b !== 1) { o.kind = 'tuss'; o.R = 4; } else if (v > .5) { o.kind = 'fern'; o.R = 8; } }
+          else if (zone < 0 ? wood <= .3 : !zone) { if (v > .7 && b !== 1) { o.kind = 'tuss'; o.R = 4; } }
           else if (zone === 2) { if (v < .05) { o.kind = 'stump'; o.R = 4; } else { o.kind = 'fern'; o.R = 8; } }
           else if (v < .07 + th * .07) {
             o.kind = 'log'; o.len = 5 + U(6) * 8 + th * 5; o.rad = 1 + U(7) * (1 + th); o.R = Math.ceil(o.len + o.rad * 3 + 3);

@@ -588,7 +588,7 @@ const LandLod = Object.assign(Land.prototype, {
           } else if (onIbSpan) {
             const trkB = trkHome, rs0 = T.road(Math.floor(x), Math.floor(z));
             yTop = LG; thk = trkB ? 2 : 3;
-            topId = T.b === 1 ? B.snow : trkB ? B.plank : rs0 === 2 || rs0 === 3 ? B.walk : rs0 === 5 ? B.dirt : B.asph;
+            topId = Eco.snowy(T, x, z, T.b, step) ? B.snow : trkB ? B.plank : rs0 === 2 || rs0 === 3 ? B.walk : rs0 === 5 ? B.dirt : B.asph;
             sideId = trkB ? B.rail : B.stone;
             const zL = trkB ? ROAD.c - 15 : ROAD.side0, zR = trkB ? ROAD.c + 15 : ROAD.side1;
             const onPileZ = Math.abs(z - (zL + 2.5)) < step * .6 || Math.abs(z - (zR - 2.5)) < step * .6 || Math.abs(z - ROAD.c) < step * .6;
@@ -604,7 +604,7 @@ const LandLod = Object.assign(Land.prototype, {
             const wood = cls === 1 || cls === 5 || ty === BRT.COVER || ty === BRT.ROPE || ty === BRT.PONT;
             yTop = Math.round(e ? e.y : T.rdb);
             thk = wood ? 2 : 3;
-            topId = T.b === 1 && ty !== BRT.COVER ? B.snow : wood ? P.wood : (r && r.rail) ? Rail.pal(this).bal : P.asph;
+            topId = ty !== BRT.COVER && Eco.snowy(T, x, z, T.b, step) ? B.snow : wood ? P.wood : (r && r.rail) ? Rail.pal(this).bal : P.asph;
             sideId = wood ? P.wood2 : ty === BRT.ARCH ? (P.stone[st] || P.stone.euro) : P.conc;
             const a = e && sp ? (e.i + e.t) * RD_STEP - (sp.i0 - .5) * RD_STEP : 0, Ls = sp ? sp.L : 0;
             const w = cls === 5 ? (RD_CLS[5].fb || SP_FOOT) : r && r.ln ? r.w : RD_CLS[cls].w;
@@ -645,10 +645,11 @@ const LandLod = Object.assign(Land.prototype, {
         else if (!onElev && rdv) s = rdv === 1 ? B.dirt : rdv === 7 ? Rail.pal(this).bal : B.asph;
         else {
           this._nc = T.flat > 0 || T.pool;
-          s = this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, slb ? 0 : T.rk, T.sand, 1, slb ? 0 : T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1));
+          s = this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, slb ? 0 : T.rk, T.sand, step, slb ? 0 : T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1), T.sea);
+          if (T.ew && Eco.on(T) && !T.pool) s = Eco.work(this, x, z, h, Math.abs(T.ew) > 10 && T.flat < .97 ? 3 : 0, T.ew, 0, T.b, s, step);   // (the slope of a skirt; what is level stays the ground it is)
           if (slb) { const y1 = Math.floor((Math.floor(rawH) - 1) / quant) * quant + 1, id = T.lf === 1 ? this.rfx().red[1] : B.rock, y0 = Math.max(hq + 1, Math.floor((rawH - T.st) / quant) * quant); if (y1 > y0) (brg || (brg = new Array(N * N)))[k * N + i] = [y1, y1 - y0, id, id, 0, 0, 0, 0, 0]; }
         }
-        if ((rs || (!onElev && T.lk) || (!onElev && rdv && rdv !== 7)) && T.b === 1 && !T.pool) s = B.snow;
+        if ((rs || (!onElev && T.lk) || (!onElev && rdv && rdv !== 7)) && !T.pool && Eco.snowy(T, x, z, T.b, step)) s = B.snow;
         if (step >= 32 && !this._nc && !rs && !T.lk && !rdv && (s === B.grass || s === B.agrass || s === B.pgrass || this._ff && this._ff.k.has(s))) s = this.surfMaj(x, z, h, step, s);
         if (FF && !this._nc && !rs && !T.lk && (!rdv || onElev) && h >= WL + 2 && !T.pool) { tg[k * N + i] = this.lodGrass(x, z, s, step, FF); ts[k * N + i] = s; }
         const cl = T.cl && T.pool === T.cl ? T.cl : 0; red[k * N + i] = T.lf === 1 && !slb ? 1 : 0;

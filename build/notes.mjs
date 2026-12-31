@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  787: {
+  788: {
     ru: [
       "🗿 Посреди ровной земли теперь вырастают одинокие горы: гладкие каменные купола, острые пики, столовые скалы и группы каменных башен. Они редкие, видны издалека и стоят там, где гор не ждёшь",
       "🪨 Из земли торчат огромные наклонные плиты: по спине можно взойти на гребень, а под нависающим краем спрятаться. Лес у подножия расступается, а новые города встают рядом, а не поверх",
@@ -11,6 +11,20 @@ export const NOTES = {
     en: [
       "🗿 Lone mountains now rise from level land: smooth rock domes, sharp peaks, buttes and groups of stone towers. They are rare, seen from far away and stand where no mountain is expected",
       "🪨 Huge tilted slabs stick out of the ground: walk up the back to the crest, or shelter under the overhanging edge. The wood parts at their foot, and new towns stand beside them, not on top",
+    ],
+  },
+  787: {
+    ru: [
+      "🌾 Снег, луг, осень и болото больше не сходятся по линейке: пятна одной земли заходят в другую, и деревья с подлеском смешиваются вместе с ними",
+      "🪨 Под скалами лежат камни и языки осыпи, а берега озёр и рек стали разными: где песок, где галька, где ил, где трава до самой воды",
+      "⛰️ Высокие склоны у дорог, рельсов и городов больше не гладкие стены: они неровные, с уступами, на которых держатся трава и снег",
+      "🛣️ У дорог появилась гравийная обочина, на откосах растут кусты и папоротники, а насыпь у воды укреплена камнями. Новые миры получают всё это сразу, старые остаются как были",
+    ],
+    en: [
+      "🌾 Snow, meadow, autumn and swamp no longer meet along a ruler: patches of one land reach into the other, and the trees and the undergrowth mix with them",
+      "🪨 Stones and tongues of scree lie under the rocks, and the shores of lakes and rivers differ: sand here, gravel there, mud, or grass down to the water",
+      "⛰️ The high slopes beside roads, railways and towns are no longer smooth walls: they are uneven, with ledges that hold grass and snow",
+      "🛣️ Roads have a verge of gravel, bushes and ferns grow on their banks, and a bank that stands in water is laid with stones. New worlds have all of it, old ones stay as they were",
     ],
   },
   786: {
