@@ -1,6 +1,6 @@
 // What gives way to a body does not hold the eye (Land.eyeRay, Land.yields, Land.stem), in headless Chrome:
 //   node tools/eyeway.test.mjs      (HTML=<page>: another build)
-//  1. a walk down a slope of ripe wheat with the camera behind the back: it stays as far off as it is set. A ray that took the stalks
+//  1. a walk through the reeds and flowers of a pond into a field with the camera behind the back: it stays as far off as it is set. A ray that took the stalks
 //     for walls pulled it to the neck of the player and let it go again several times in ten seconds;
 //  2. a wall still holds it: the same camera, a wall of stone three cells behind the back;
 //  3. a walk through glowing flowers of a wood (a pale stem of mushroom flesh, a glow on it): the feet stay on the ground. The stems were
@@ -32,13 +32,13 @@ await page.evaluate(() => {
   window.ground0 = (x, z) => { let y = Math.floor(w.T.at(x, z)) + 8, id; for (; y > 0 && (!(id = w.get(x, y, z)) || low(id)); y--); return y + 1; };
   window.walk = (n, f) => { for (let i = 0; i < n; i++) { W.joy[0] = 0; W.joy[1] = -1; W.update(1 / 60); f(eye()); } W.joy[1] = 0; };
 });
-const wheat = await page.evaluate(async () => {
+const reeds = await page.evaluate(async () => {
   const p = G.Walk.p, w = G.Walk.w, D = []; await go(30, -386, .7, .4); const x0 = p.x, z0 = p.z; let stalks = 0;
   walk(600, d => { D.push(d); if (w.plant[w.get(Math.floor(p.x), Math.floor(p.y) + 2, Math.floor(p.z))]) stalks++; });
   let jumps = 0; for (let i = 1; i < D.length; i++) if (D[i] < D[i - 1] - 1) jumps++; return { went: Math.hypot(p.x - x0, p.z - z0), min: Math.min(...D), max: Math.max(...D), jumps, stalks };
 });
-console.log('  wheat', JSON.stringify(wheat));
-ok(wheat.went > 100 && wheat.stalks > 60, 'the way goes through the wheat'); ok(!wheat.jumps && wheat.min > wheat.max - .5, `the camera keeps its distance in the wheat (${wheat.min.toFixed(1)} to ${wheat.max.toFixed(1)}, ${wheat.jumps} jumps)`);
+console.log('  reeds', JSON.stringify(reeds));
+ok(reeds.went > 100 && reeds.stalks > 60, 'the way goes through tall plants'); ok(!reeds.jumps && reeds.min > reeds.max - .5, `the camera keeps its distance among them (${reeds.min.toFixed(1)} to ${reeds.max.toFixed(1)}, ${reeds.jumps} jumps)`);
 const wall = await page.evaluate(() => {
   const p = G.Walk.p, w = G.Walk.w, g = Math.floor(p.y), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), was = [];
   for (let s = -8; s <= 8; s++) for (const b of [4, 5]) for (let y = g; y < g + 22; y++) { const c = [Math.floor(p.x - fx * b + fz * s), y, Math.floor(p.z - fz * b - fx * s)]; was.push([...c, w.get(...c)]); w.set(...c, w.B.stone); }

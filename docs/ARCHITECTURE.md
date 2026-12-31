@@ -1071,15 +1071,15 @@ sign on the big map).
   what gives way to a wheel does not hold a camera either (`Land.eyeRay`). Walls, trunks, crowns, rocks and the ground hold all three.
 - **Every ray that places a camera is `eyeRay`**: the camera behind the back and the way over the head (`Walk.third`), the same view in the
   picker of saves, the film of a ride (`Cine.free`), the followed person (79_who.js), the mirror of one's own look (79_me.js). `raycast` is
-  for a finger that points at a block: it meets a stalk. A new camera asks `eyeRay`, never a list of materials of its own. (A field of rye
-  was a wall to the camera: in ten seconds of walking down a slope it flew up to the neck of the player eighteen times and back.)
+  for a finger that points at a block: it meets a stalk. A new camera asks `eyeRay`, never a list of materials of its own. (Reeds and
+  flowers were walls to the camera: in ten seconds of walking along a pond it flew up to the neck of the player eighteen times and back.)
 - **What is drawn as a thin plant is a thin plant for the feet.** A glowing flower stands on a pale stem of mushroom flesh; the stem is part
   of the flower (`Land.stem`: up to five cells of it on the ground, a glow over them and no cap over the glow), for the feet, for the trail
   (it lies down whole, and grows back with its head on, never a stem alone) and for the blades. As blocks the stems were steps, and the eye
   hopped over each flower of a wood.
 - Built on: the collision geometry of a camera is its own, without the small things (Haigh-Hutchinson, *Real-Time Cameras*, chapter 8);
   the camera channel of Unreal Engine that foliage ignores.
-- Test: `tools/eyeway.test.mjs` (a walk through ripe wheat: the distance of the camera does not change; a wall behind the back holds it; a
+- Test: `tools/eyeway.test.mjs` (a walk through the reeds of a pond into a field: the distance of the camera does not change; a wall behind the back holds it; a
   walk through the flowers of a wood: the feet stay on the ground, the flowers lie down, grow back whole and end as they were) and
   `tools/blade.test.mjs` PART=6 (the land and the blades name the same stems in four kinds of land, and a mushroom still stands).
 
