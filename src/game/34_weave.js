@@ -83,6 +83,7 @@ const WV_PAT = {
 // gw 145: the street round the square breaks off at water only (bil of the heights): the test it had, more than 40 cells off the level of
 // the town, took the hill a mountain city is cut into for water, and a road that came in on that side met no other street and was dropped
 const WV_RING_GW = 145;
+const WV_LINK_GW = 155;   // every road that comes in hangs on the one network of the town
 const Weave = {
   force: null,   // tests: { core, ext, wall } fixes the traditions
   on(T, s) { return !!(s && s.kind > 0); },
@@ -377,7 +378,19 @@ const Weave = {
     { const par = st.map((_, i) => i), f = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; };
       for (const q of st) for (let k = 0; k < q.p.length; k += 2) { const x = q.p[k], z = q.p[k + 1];   // every street within reach, not the nearest alone (two pieces of the street round the square end in one point of the way they meet: each found the other, never the way)
         for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const a = OG.get(ok(x + dx * 32, z + dz * 32)); if (a) for (let n = 0; n < a.length; n += 4) if (a[n + 2] !== q.i && (a[n] - x) ** 2 + (a[n + 1] - z) ** 2 < 196) { const u = f(q.i), v = f(a[n + 2]); if (u !== v) par[u] = v; } } }
-      const root = f(AR.length ? AR[0].i : 0), keep = st.filter(q => f(q.i) === root); if (keep.length < st.length) { st.length = 0; keep.forEach((q, i) => { q.i = i; st.push(q); }); OG.clear(); for (const q of st) reg(q); } }
+      const root = f(AR.length ? AR[0].i : 0);
+      // a road that comes in belongs to the network: where the ways out of the core do not hang together (the street round the square of a
+      // star breaks off at a river beside it), the way of that road is led on from its inner end to the network, over the water if it must
+      if (T.gw >= WV_LINK_GW) {
+        const shun = (x, z) => sq.t === 'disc' ? dC(x, z) < sq.r + 14 : this.inSq(sq, x, z, 14);
+        for (const e of E) {
+          let q = null, bd = 14 * 14, k0 = 0; for (const a of AR) for (let k = 0; k < a.p.length; k += 2) { const d = (a.p[k] - e.x) ** 2 + (a.p[k + 1] - e.z) ** 2; if (d < bd) { bd = d; q = a; k0 = k; } }
+          if (!q || f(q.i) === f(root)) continue; const p = q.p, n = p.length - 2, i = dC(p[0], p[1]) < dC(p[n], p[n + 1]) ? 0 : n; let hit = 0;
+          const w = way(p[i], p[i + 1], X, Z, { shun, stop: (x, z) => { const j = near(x, z, 14, -1); if (!j || f(j[2]) !== f(root)) return null; hit = 1; return j; } });
+          if (hit) { const l = add(w, 1, { art: 1 }); par.push(l.i); par[l.i] = f(root); par[f(q.i)] = f(root); }
+        }
+      }
+      const keep = st.filter(q => f(q.i) === f(root)); if (keep.length < st.length) { st.length = 0; keep.forEach((q, i) => { q.i = i; st.push(q); }); OG.clear(); for (const q of st) reg(q); } }
     // estates (37_estate.js) take a rectangle beside a street each; the side lanes that crossed it now end at its fence
     const est = typeof Estate !== 'undefined' ? Estate.parcels({ s, R, X, Z, kind, fit, TOL, dC, st, sq, SW, reindex: () => { st.forEach((q, i) => { q.i = i; }); OG.clear(); for (const q of st) reg(q); } }) : [];
     // the footpaths of the network that end here come in like the roads: the cheapest way over the land from
