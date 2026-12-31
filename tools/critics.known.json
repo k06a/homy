@@ -2,12 +2,13 @@
  "panel": {
   "7": {
    "unreached": 0,
-   "faults": 0,
-   "air": 554,
+   "faults": 3,
+   "air": 583,
    "kinds": [
     "air.land",
     "air.thing",
-    "air.tree"
+    "air.tree",
+    "road.grade"
    ]
   },
   "20261129": {
@@ -23,7 +24,7 @@
   "987654321": {
    "unreached": 0,
    "faults": 2,
-   "air": 553,
+   "air": 133,
    "kinds": [
     "air.land",
     "air.thing",
@@ -51,5 +52,5 @@
   "town.throw",
   "way.hole"
  ],
- "gw": 152
+ "gw": 153
 }
