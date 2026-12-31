@@ -1257,6 +1257,7 @@ and stretches full of light take turns; and somebody lives in every hall. Nothin
 - *Nobody's ground.* A cave opens to the sky only where the ground is nobody's (`Terr.held`): not on a field, in a pen or on the way of its
   flock, under a road, a trail, a lift, a mill or a giant tree, along the whole stretch that has no rock over it (`deepRoof`). What stands there
   is settled first and never asks the deep back; what is placed after (small trees, lairs, odds) asks `cavOpen`.
+  A slab of tilted rock hangs over a room: the caves count from the ground under it (`deepAt`), not from its back, and no way out opens there.
 - *Kinds by a tiling.* A quarter of a cell draws the kind of its hall from one of four sets with nothing in common, laid out as a 2 × 2
   tile (`DEEP_KIND`): two neighbours can not agree.
 

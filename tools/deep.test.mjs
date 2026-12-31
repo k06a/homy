@@ -8,6 +8,7 @@
 //  5. the deep is dry under the level of the sea, its water lies in basins: no water has air under or beside it (a fall runs down a wall);
 //  6. inside the world, away from the home;
 //  7. a way out opens on nobody's ground: not on a field, in a pen or on the way of its flock, under a road, a trail or a giant tree.
+//     Under a slab of tilted rock (31_terrcrag.js) there is a room: the passages keep below its floor and none cuts the plate
 //   SEEDS=n — how many cells are walked (default 2)   ONLY=seed,gx,gz — this cell alone   VIEW=dir — the plan of a walked cell (PPM)   WHY=1 — where a walk ends
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -15,6 +16,9 @@ import { game, land, many } from './gen/lib.mjs';
 const W = await game(), W2 = await game(), G = 832, STEP = 2, H = 9, N = 3, ONLY = process.env.ONLY && process.env.ONLY.split(',').map(Number);
 const spec = seed => ({ seed, site: ['town'], biome: 'meadow', town: 1, outs: [] }), fails = [], fail = m => { if (fails.length < 30) fails.push(m); };
 const kinds = new Set(), pick = []; let cells = 0, halls = 0, gates = 0, single = 0, open = 0, outs = 0;
+if (!ONLY) { let under = 0; const T = land(W, spec(4310)).L.T;
+  for (const c of [T.karst(0, 1), T.karst(-3, -1)]) for (let i = 0; i < c.n.length; i += 4) { const [x, y, z, r] = c.n.slice(i, i + 4); T.at(x, z); if (!T.so) continue; under++; if (y + r * 1.14 > T.sb - 2) fail(`a passage at ${x | 0},${z | 0} cuts into the room under a slab (its top ${y + r * 1.14 | 0}, the ground ${T.sb | 0})`); }
+  if (under < 10) fail(`only ${under} spheres of the caves lie under the slabs of seed 4310: choose another place`); }
 for (let seed = 1; seed <= (ONLY ? 0 : 3); seed++) {
   const T = land(W, spec(seed)).L.T, U = land(W2, spec(seed)).L.T, C = new Map(), by = new Map(), Q = new Map();
   for (let gz = -N; gz < N; gz++) for (let gx = -N; gx < N; gx++) { const c = T.karst(gx, gz); if (c) C.set(gx + ',' + gz, c); }
