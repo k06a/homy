@@ -1,6 +1,8 @@
 // Native WebGPU renderer: 4-cascade shadows, volumetric sun beams, matte procedural voxels, @compute culler, XRGPUBinding & WebGL2 fallback: node tools/test.mjs wgpu
+// @parts PART=walk,grass
 import './chrome.mjs';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
@@ -19,6 +21,7 @@ const browser = await puppeteer.launch({
     '--enable-unsafe-swiftshader', '--no-sandbox', '--disable-background-timer-throttling',
   ],
 });
+const PARTS = (process.env.PART || 'walk,grass').split(',');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 try {
@@ -58,6 +61,7 @@ try {
   });
   await sleep(3000);
 
+  if (PARTS.includes('walk')) {
   const walkRes = await page.evaluate(async () => {
     const dev = G.Wgpu.dev;
     G.Wx.mode = 1; G.Wx.dirty = true;
@@ -187,6 +191,51 @@ try {
   assert.deepEqual(walkRes.guardErrs, [], '0 Guard errors');
   assert.deepEqual(errs, [], '0 page errors');
   console.log(`ok 2 Walk WebGPU (${walkRes.tris} tris, GPU ${walkRes.gpuMs} ms) + shadows (${walkRes.shDarkPx} px) + sunbeams (${walkRes.rayLitPx} px) + 0 glare + XRGPUBinding + WebGL2 fallback ok`);
+  }
+
+  if (PARTS.includes('grass')) {
+  // Grass: the same blades with either renderer (docs/ARCHITECTURE.md, "Both renderers grow the same blades"). One frame of a meadow drawn by
+  // each, looked at from above so there is no sky in it: as many triangles of grass, the same colour in every patch of 20 × 20 pixels
+  // and the same grain (how far a pixel is from the next one). Without its blades the frame has another grain, so the measure does see the grass
+  const gr = await page.evaluate(async out => {
+    const dev = G.Wgpu.dev, W = G.Walk, p = W.p, B = G.dbg.Blade, can = G.Wgpu.canFrame, T = 20; G.Shadow.on = false; G.Shadow.off(); G.Wx.take(1);
+    const put = () => { p.fly = true; p.x = 60; p.z = 90; p.y = W.w.T.at(60, 90) + 14; W.eyeY = p.y + 7; p.yaw = 1.45; p.pitch = -.7; p.vx = p.vy = p.vz = 0; W.night = false; W.dayT = 140; G.Sky.t = 140; G.Sky.tick(.016, 140); };   // (a dry noon: the drops of the rain are drawn by the first renderer alone)
+    const fr = G.Render.frame; G.Render.frame = () => {};   // (a software card draws a frame in a second or two: none while the land is made)
+    // the land and its light are made whole first, however long this machine takes: what came in between the two frames was in one of them only
+    const w = W.w, t0 = performance.now(), late = () => performance.now() - t0 > 240e3, nap = ms => new Promise(r => setTimeout(r, ms));
+    for (let i = 0; (i < 40 || !w._idle) && !late(); i++) { put(); w.update(p.x, p.y, p.z, 40, 0, 0); await nap(30); }
+    while ((!w.lightTick(40) || w.lv.job || w.ltBox || w.ltDirty || w.ltIn) && !late()) await nap(10);
+    const made = !late();
+    const px = async wg => {   // the picture of a frame: rows of RGBA, from the top
+      G.Wgpu.canFrame = wg ? can : () => false; for (let i = 0; i < 3; i++) { put(); fr.call(G.Render, T, 0); }
+      const w = G.Render.rt.w, h = G.Render.rt.h, C = document.createElement('canvas'), c = C.getContext('2d'); C.width = w; C.height = h;
+      if (!wg) { c.drawImage(document.getElementById('c'), 0, 0, w, h); return { w, h, d: c.getImageData(0, 0, w, h).data, tris: B.tris, on: G.Wgpu.active }; }
+      const bpr = (w * 4 + 255) & ~255, tex = dev.createTexture({ size: [w, h], format: G.Wgpu.fmt, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }), buf = dev.createBuffer({ size: bpr * h, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+      const e = dev.createCommandEncoder(), q = e.beginRenderPass({ colorAttachments: [{ view: tex.createView(), loadOp: 'clear', storeOp: 'store' }] }); q.setPipeline(G.Wgpu.initPipes(dev, 'rgba16float').pPost); q.setBindGroup(0, G.Wgpu.postBG); q.draw(3); q.end();
+      e.copyTextureToBuffer({ texture: tex }, { buffer: buf, bytesPerRow: bpr }, [w, h]); dev.queue.submit([e.finish()]); await buf.mapAsync(GPUMapMode.READ);
+      const u = new Uint8Array(buf.getMappedRange()), d = new Uint8Array(w * h * 4), k = G.Wgpu.fmt[0] === 'b' ? 2 : 0;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = y * bpr + x * 4, i = (y * w + x) * 4; d[i] = u[o + k]; d[i + 1] = u[o + 1]; d[i + 2] = u[o + 2 - k]; }
+      buf.destroy(); tex.destroy(); return { w, h, d, tris: B.tris, on: G.Wgpu.active };
+    };
+    // the mean difference of the patches of two pictures, 0 to 255
+    const diff = (a, b) => { let s = 0, n = 0; for (let y = 0; y + 20 <= a.h; y += 20) for (let x = 0; x + 20 <= a.w; x += 20) for (let k = 0; k < 3; k++) { let q = 0; for (let j = 0; j < 20; j++) for (let i = 0; i < 20; i++) { const o = ((y + j) * a.w + x + i) * 4 + k; q += a.d[o] - b.d[o]; } s += Math.abs(q) / 400; n++; } return s / n; };
+    const grain = a => { let s = 0, n = 0; for (let y = 0; y < a.h; y++) for (let x = 1; x < a.w; x++) { const o = (y * a.w + x) * 4; s += Math.abs(a.d[o + 1] - a.d[o - 3]); n++; } return s / n; };
+    dev.pushErrorScope('validation'); const wg = await px(true), val = await dev.popErrorScope(), g = await px(false), draw = B.draw; B.draw = () => {}; const bare = await px(true); B.draw = draw; G.Wgpu.canFrame = can; G.Render.frame = fr;
+    const rnd = v => +v.toFixed(2), png = a => { const C = document.createElement('canvas'), c = C.getContext('2d'), I = c.createImageData(C.width = a.w, C.height = a.h); I.data.set(a.d); for (let i = 3; i < I.data.length; i += 4) I.data[i] = 255; c.putImageData(I, 0, 0); return C.toDataURL().split(',')[1]; };
+    return { made, png: out ? [wg, g, bare].map(png) : null, val: val && val.message, on: [wg.on, g.on], tris: [wg.tris, g.tris], same: rnd(diff(wg, g)), grain: [wg, g, bare].map(a => rnd(grain(a))), errs: [...G.Guard.errs.values()] };
+  }, !!process.env.OUT);
+  if (gr.png) ['wgpu', 'webgl', 'bare'].forEach((n, i) => fs.writeFileSync(path.join(process.env.OUT, n + '.png'), Buffer.from(gr.png[i], 'base64')));   // (OUT=<folder>: the pictures)
+  delete gr.png; console.log('grass ' + JSON.stringify(gr));
+  assert.ok(gr.made, 'the land and its light are there before the pictures');
+  assert.equal(gr.val, null, '0 WebGPU validation errors with grass in the picture');
+  assert.deepEqual(gr.on, [true, false], 'one picture by each renderer');
+  assert.ok(gr.tris[0] > 5e4 && gr.tris[0] === gr.tris[1], 'as much grass with either renderer: ' + gr.tris);
+  assert.ok(gr.same < 1.5, 'a meadow has the same colours with either renderer: ' + gr.same);
+  const [gw, gg, g0] = gr.grain; assert.ok(Math.abs(gw - gg) < .15 * gg, 'and the same grain: ' + gr.grain);
+  assert.ok(Math.abs(gw - g0) > 3 * Math.abs(gw - gg), 'the measure tells a meadow without its blades: ' + gr.grain);
+  assert.deepEqual(gr.errs, [], '0 Guard errors');
+  console.log('ok 3 the same grass with either renderer');
+  }
   console.log('\n✅ wgpu.test ok');
 } finally {
   await browser.close();

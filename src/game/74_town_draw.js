@@ -256,6 +256,7 @@ Object.assign(Town, {
     if (c.edgeT > 1.5) { c.edgeT = 0; c.eg = 1; c.mode = 'back'; c.stuck = 0; c.rev = 0; c.lost = 0; return true; }
     if (P.loop && R.s >= P.loop + 2) { R.s -= P.loop; R.i = 0; c.ps = R.s; }
     const hs = this.rdHs(c);   // the road ends in the home street: on along it, as from any road into the next
+    if (c.rdn && !hs && !R.told && R.s > P.n - RD_TOLD && this.seen(c, p)) R.told = this.rdTold(c);
     if (c.rdn && !hs && !R.visit && R.rm == null && !R.tried && !R.teed && R.s > P.n - TEE.told && this.seen(c, p)) { R.teed = 1; if (R.next = this.tee(c)) R.tried = 1; }   // (the road ends at another one: on along that)
     if (c.rdn && !hs && !R.visit && R.rm == null && !R.tried && R.s > P.n - 100 - c.v * c.v / 16 && this.seen(c, p)) { R.tried = 1; if (!(R.next = this.roadIn(c) || this.leave(c) || this.roam(c, 0))) { R.dead = 1; R.stops.push({ s: P.n - 32, t: 1e9, pause: 1, end: 1 }); } }
     if (this.handOver(c, R.s)) return true;
@@ -287,7 +288,7 @@ Object.assign(Town, {
       const su = R.s + u.off, h = Math.max(1, u.len * .32), hr = Math.max(1, u.len * .4), rv = P.rv, back = rv && su >= rv[0] && su < rv[1];
       const lo = !rv || su < rv[0] ? 0 : back ? rv[0] : rv[1], hi = !rv || su >= rv[1] ? P.n - 1 : back ? rv[1] : rv[0];
       let sa = su - (back ? h : hr), sb = su + (back ? hr : h); if (sb > hi) { sa -= sb - hi; sb = hi; } if (sa < lo) { sb += lo - sa; sa = lo; }
-      const [ax, az] = at(sa), [bx, bz] = at(sb), ga = this.hAt(ax, az, P, u.y), gb = this.hAt(bx, bz, P, u.y);
+      const [ax, az] = at(sa), [bx, bz] = at(sb), ga = this.hAt(ax, az, P, u.y, clamp(sa, 0, P.n - 1)), gb = this.hAt(bx, bz, P, u.y, clamp(sb, 0, P.n - 1));
       if (kin && u !== c) { if (u.off >= 0) { u.yaw = Math.atan2(bx - ax, bz - az); u.x = ax + Math.sin(u.yaw) * hr; u.z = az + Math.cos(u.yaw) * hr; } }
       else if (kin && !back && (c.ywB || !Kin.geo(c).rs) && (c.v < 0 || c.kt && c.kt.bk && c.v < .1)) {   // backing up along its way, whoever told it to (74_town_meet.js, the meeting on a track above): the rear axle leads. (Pushed back by the front one the car folded up and turned about)
         const g = Kin.geo(u), sg = R.s + g.af - g.wb, [gx, gz] = at(sg), [hx, hz] = at(sg + 1); Kin.track(u, gx, gz, Math.atan2(hx - gx, hz - gz), true, dt); u.kt.bk = 1;

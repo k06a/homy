@@ -1,17 +1,17 @@
-// Build 790: crags (31_terrcrag.js), each seen from beside, over the low plants: slabs of tilted rock with the room under their front, a
-// horn, a dome with the railway through it, karst towers in a bay, a butte on its rubble. One far jump per picture.
-import { game, view } from './lib.mjs';
-const P = { type: 'cottage', floors: 2, site: ['town'], biome: 'meadow', town: 1 };
-// stands by the crag whose middle is at (x, z): beside a slab, looking along its strike; off a mountain by a third of its reach
-const at = (x, z) => view(`G => { const T = G.Walk.w.T, C = []; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) C.push(...T.forms(Math.floor(${x} / 1200) + a, Math.floor(${z} / 1200) + b)); const f = C.find(f => f.x === ${x} && f.z === ${z}); G.Walk.dayT = 120; G.Wx.setMode(1); let cx = f.x, cz = f.z, D = f.R * 1.35 + 60, an = 2.2, H = 45; if (f.t === 6) { const S = f.S, u = S[0] + S[3] / f.tn * .55; cx += u * f.ax; cz += u * f.az; an = Math.atan2(f.az, f.ax) + 1.15; D = S[3] * 1.5 + 40; H = 22; } const x = cx + Math.cos(an) * D, z = cz + Math.sin(an) * D, y = T.at(x, z) + H; return [x, z, y, Math.atan2(cx - x, cz - z), Math.atan2((T.at(f.x, f.z) + T.at(x, z)) * .5 - y, D) * .8]; }`, 0, 5000, true);
+// Build 790: the blades of grass with the second renderer (23_blade_wgsl.js, tools/wgpu.test.mjs): the places of build 786, drawn by WebGPU;
+// and a bush that bends from its foot up (tools/sway.test.mjs): flowering bushes, the clock held at the crest of a gust front
+import { game, view, LOAD } from './lib.mjs';
+const P = { type: 'cottage', site: [], biome: 'meadow', trees: 2, town: 1, lot: 5, area: 3 };
+const at = (x, z, up, yaw, pitch) => `G => { G.Wx.take(1); G.Quality.lock = 5; return [${x}, ${z}, G.Walk.w.T.at(${x}, ${z}) + ${up}, ${yaw}, ${pitch}]; }`;
+const GPU = ['G.Wgpu.set(true); 1', 'until:G.Wgpu.active'];
+// the strongest wind of the next hours at a place: the clock of the wind stands still there
+const FRONT = (x, z) => `(()=>{ const W = G.Wind, t0 = G.Wx.clock(); let b = 0, T = t0; for (let t = t0; t < t0 + 20000; t++) { const g = W.gust(${x}, ${z}, t); if (g > b) { b = g; T = t; } } G.Wx.clock = () => T; return b })()`;
 export default { scenes: [
-  { id: 'meadow', start: game(P, 39595), shots: [
-    { name: 'slabs', note: 2, title: '🪨 A row of tilted slabs in a meadow: up the back to the crest, or into the room under the front', steps: at(4172, 432) },
-    { name: 'horn', note: 1, title: '🗿 A lone peak on level land', steps: at(3218, -1908) }] },
-  { id: 'dry', start: game(P, 4242), shots: [
-    { name: 'redslab', note: 2, title: '🪨 A red slab in the savanna shows its beds', steps: at(1547, -5635) },
-    { name: 'dome', note: 1, title: '🗿 A rock dome in the desert, and the railway goes through it', steps: at(5447, -5251) },
-    { name: 'towers', note: 1, title: '🗿 Stone towers with green tops in a bay', steps: at(5186, -2036) }] },
-  { id: 'butte', start: game(P, 20261129), shots: [
-    { name: 'butte', note: 1, title: '🗿 A butte on the skirt of its own rubble', steps: at(-5533, 803) }] },
+  { id: 'webgpu', gpu: 1, start: [...game(P, 323441721), ...GPU], shots: [
+    { name: 'webgpu-meadow', note: 1, title: '🌼 A meadow by the road, drawn by WebGPU', steps: [...view(at(-271, -117, 9, .7, -.3)), LOAD] },
+    { name: 'webgpu-wheat', note: 1, title: '🌾 Ripe wheat and its stubble, drawn by WebGPU', steps: [...view(at(140, -256, 9, .7, -.3)), LOAD] },
+  ] },
+  { id: 'gust', start: game(P, 323441721), shots: [
+    { name: 'bush-in-a-gust', note: 2, title: '🌬️ Flowering bushes in a strong gust', steps: [...view(at(-344, -104, 7, 0, -.35)), FRONT(-344, -88), LOAD, 'wait:4000'] },
+  ] },
 ] };

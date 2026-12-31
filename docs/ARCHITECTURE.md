@@ -1059,8 +1059,8 @@ sign on the big map).
   vertex's height over its root (wind byte 16 + level, up to `PLANT_LV` = 12; the padded chunk copy reaches `PADB` = 12 cells below
   the chunk so a stem across a chunk's floor knows its root) and the corner of its cell, so every vertex of a stem gets the same
   rotation: cells stay cubes, stay stacked, keep the stem's length, and the foot pivots on its edge towards the walker without
-  lifting off. (This is the picture of the plants that still are cubes: those that hang from something, the lot in the start screen,
-  WebGPU. A rooted plant is a blade, next section, and leans as one arc.) Never displace plant vertices one by one (that shears the voxels). Test: `tools/trample.test.mjs` PART=bend (the
+  lifting off. (This is the picture of the plants that still are cubes: those that hang from something and the lot in the start screen.
+  A rooted plant is a blade, next section, and leans as one arc.) Never displace plant vertices one by one (that shears the voxels). Test: `tools/trample.test.mjs` PART=bend (the
   real shader through transform feedback: distances kept, the foot's edge fixed, near-chunk records bend like vertices) and
   PART=pad (a reed across the chunk floor; Rust and JS meshers give the same bytes).
 
@@ -1101,6 +1101,11 @@ sign on the big map).
 - **One light, one wind.** A blade is shaded by the main fragment shader with the material fixed (`#define BLADE`), so lamps, weather,
   shadows and the glow at night are those of the blocks round it; it leans by `waveAt`, `gustAt` and `uPart` as everything else does. The
   sods under the blades take the light of the blades, sides too: a step of one block in a meadow is no bright line.
+- **Both renderers grow the same blades.** What a mesh leaves out is decided once, when a column is meshed, and either renderer may draw the
+  next frame (WebGPU leaves a frame of the big map, of VR on two halves or of a saved picture to WebGL2, and falls away when a device has no
+  adapter). So whether a plant is a cube or a blade never depends on the renderer (`Blade.live`), and everything a mesh may hold has a door in both:
+  `VS_BLADE` and `WGSL_BLADE` (23_blade_wgsl.js) take the same records, the same table of kinds, the same lens (`Blade.lens`) and the same wind
+  (`WIND_GLSL`, `WIND_WGSL`). A change of one is made in the other; `tools/wgpu.test.mjs` compares the two pictures of a meadow.
 - **Fewer and wider with the distance, never gone in a frame.** The number of blades of a cell falls continuously with the distance and
   the quality (`BLADE.full`, `pow`, `dens`), what is left out is made up for by the width of what stays, and no blade is thinner than a pixel.
   No vertex is stored: 8 bytes a plant or a cell of turf, about 200 of them a column.
@@ -3064,6 +3069,15 @@ rate, after any pause and after a reload, because nothing in it is summed over t
   the heading of the moment: such a pattern swings about the origin of the world as the heading wanders, and far from the origin it flashes.
   A stem tilts as a rigid piece about its foot by the wave at its foot; crowns, lawns and the far fields read the same function at their own
   place, so a wave that crosses a field goes on over the grass beside it and into the trees.
+- **What grows bends by its height over what holds it, and one plant moves as one.** A stem (plant cells down to a root) tilts about its foot.
+  Everything else that is soft, a leaf, a twig of a bush, a berry, a frond or a flower that hangs, a strand, moves by `leafSway` (19_gust.js): a
+  function of the place and of the height over the first hard cell below it, counted through leaves and air alike (`softLv`, the wind byte 2..7),
+  growing with the square of that height up to `LEAF_LV` cells, where a crown is free. So the foot stays on its ground and cells that touch go
+  the same way. What has no root never gets the law of a stem: a flower on a bush was taken for the head of a stem twelve cells tall and flew
+  ten cells over the lawn in a gust, and a leaf with air under it was a crown even a hand over the ground. A flower drawn as blades on a leaf
+  is told the height of that leaf and goes with it. JS and Rust meshers, cells and blades, WebGL2 and WebGPU share the law
+  (`tools/sway.test.mjs`: every bush, fern and tussock of the flora in the real shader). Built on: Sousa, *Vegetation Procedural
+  Animation and Shading in Crysis* (GPU Gems 3, ch. 16).
 - **The shader is not a second wind.** The text the shader takes (`WIND_GLSL`) is made from the numbers of `GUST` and `WAVE`, and the test holds
   `Wind.slots` to `Wind.gust` and `Wind.waves` to `Wind.wave`.
 
@@ -4149,6 +4163,32 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   garbage in 15 s. The law is one for every kind of vehicle, of any number of units.
   Test: `tools/avhit.test.mjs` (48 thousand pairs of bodies of five kinds on straight and bent lines answer as the check with no
   cull does; the line of one look is walked once; vehicles beside the line cost no exact check; nothing is made).
+
+### Work in a frame does not grow with what the world has kept
+
+Rules found by the reports of one phone (10 frames a second in a world played for weeks, 39 to 51 in a fresh one).
+
+- **Upkeep follows changes, not contents.** A system that looks after everything the player ever changed keeps what is still to be done and
+  lets the rest lie: its cost at rest is nothing, however old the world is. Measure a system in an old world too, not only in the one of the
+  scenarios. (`Relax`, "Procedural Relaxation and Save Delta Pruning"; `tools/relax.test.mjs`.)
+- **A slice is measured by what it costs.** Work spread over frames checks its clock between slices, so a slice must be small by its
+  work, never by a count of things that cost differently: 256 poses of a manoeuvre search were 1 ms in the open and 10 to 60 ms among walls,
+  in a frame that had given the driver 3 (`PILOT_MS`). A slice of `Plan.gen` is `PLAN_SLICE` bodies set against the room (`tools/plancost.test.mjs`).
+- **Every system in a frame has a clock of its own.** A system missing from `G` is charged to its caller, and the report points at the wrong
+  place (`tools/perf.test.mjs`). A system that is dear as a whole has clocks inside it (`PERF_TOWN`: the parts of the traffic).
+- **All who think share one purse a frame.** A budget given to each of many is no budget: four drivers who turned round at once took four times
+  the milliseconds of one. `Town.update` fills one purse (`PILOT_MS`), whoever works something out spends from it (`Pilot.spend`), and who finds
+  it empty comes again in the next frame, so the first is through soonest (`tools/inframe.test.mjs`).
+- **What is seen by nobody is not made.** Before a chunk is copied for the mesher the land asks whether anything of it can be seen
+  (`Land.buried`: every cell and every neighbour of a cell outside stops the light). Four of ten chunks of new land lie in the rock; each was a
+  copy of 9396 cells, a trip to a worker and an empty answer (`tools/buried.test.mjs`). One pass over the copy, in the order of the memory, and
+  questions only to the cells they concern (`Blade.strip`, `tools/blade.test.mjs` part 7).
+- **Ask for what is needed, no more, and before it is needed.** The net of the streets asked where the roads come in and was given their heights
+  with it, half a second a town: `Edge.ends` says where, `Edge.gates` with the heights. A driver has the town at the end of his road made ready
+  over the last `RD_TOLD` cells (`Town.rdTold`), in the purse. The level of a way is kept with the path every fourth point, not worked out for
+  each wheel (`Town.hAt`).
+- **Who only looks makes nothing.** A map that drew land nobody has made yet made the roads of it, in the frame, for a second and more, to know
+  the colour of one field. A look sets `Terr.blind`, and what is not told yet has no field until it is (`Field.told`).
 
 ### One queue builds the world
 
@@ -6746,6 +6786,12 @@ transient surface marks while obeying both simulation determinism and the zero-m
   are requested asynchronously via `LodPool.baseGen` / `JobQ` (at most one pending column at a time); once `c._base` is ready,
   `Relax.stepCol` restores worn grass and drifted snow tracks and calls `Land.back(c, cy)` to clear `c.mod` and prune the column
   from save and network deltas.
+
+- **A column at rest costs nothing.** What the player dug stays for ever, so work that is done "for every changed cell, every step" never
+  ends and grows with the age of the world: a world with 90 000 cells taken away read the generator 90 000 times ten times a second,
+  a tenth of a second of a phone each time. A column in which nothing is left to heal is at rest (`Relax.rests`) until something in it changes
+  (`col.sv`, `col.mod`; every door that writes blocks counts its change). Of the two questions about a cell the cheap one comes
+  first (would this heal at all: two reads), and the dear one (whose ground is this: `Relax.ceil`, the generator) is asked once a place.
 
 Test: `tools/relax.test.mjs`.
 

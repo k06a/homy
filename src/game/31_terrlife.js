@@ -403,7 +403,7 @@ Object.assign(Terr.prototype, {
   // bricks with a balk between them. 0 — no field, 1 wheat, 2 green rye, 3 sunflowers, 4 lavender, 5 a ploughed field, 6 a hay meadow
   // (since FIELD_GW the fields are blocks of one crop, round the settlements too: 19_field.js)
   crop(x, z, b, m, f) {
-    if (this.gw >= FIELD_GW) return b !== 0 && b !== 4 && b !== 5 ? 0 : Field.kindAt(this, x, z);
+    if (this.gw >= FIELD_GW) return b !== 0 && b !== 4 && b !== 5 || this.blind && !Field.told(this.blind, x, z) ? 0 : Field.kindAt(this, x, z);   // (blind: the land of one who looks and may make nothing, Minimap.sampleCoarse)
     if ((b !== 0 && b !== 4 && b !== 5) || f > .2 || m > .08) return 0;
     const s = this.s; if (vnoise(x / 420, z / 420, s + 140) < .56) return 0;
     const gz = Math.floor(z / 112), xo = x + (gz & 1) * 32, gx = Math.floor(xo / 64); if (xo - gx * 64 < 2 || z - gz * 112 < 2) return 0;

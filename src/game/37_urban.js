@@ -352,7 +352,12 @@ const Urban = {
     return { pts, w: Math.max(3, w) };
   },
   net(P) { if (!P.net) { const g = P.netg || (P.netg = this.netG(P)); while (!g.next().done); P.netg = null; } return P.net; },
-  soon(P) { if (P.net) return P.net; const g = P.netg || (P.netg = this.netG(P)), t0 = now(); do { if (g.next().done) { P.netg = null; return P.net; } } while (now() - t0 < URB_SOON); return null; },
+  // (the lines of the network that end in the settlement come with its piece of the world, 'cprep' of Facts: laid here they were 400 ms of one frame)
+  fed(P) {
+    const s = P.s, L = P.L, T = L && L.T, N = T && T._rn; if (!s || s.gx == null || !T || !L.inf || !L.pid || !(typeof Land !== 'undefined' && Land.fr) || typeof Facts === 'undefined' || !Roads.ok(T)) return true;
+    const k = Roads.key(s.gx, s.gz); return !!(N && N.ftInto && N.ftInto.has(k) && N.inc.has(k)) || Facts.get('cprep', s.gx, s.gz, L) !== undefined;
+  },
+  soon(P) { if (P.net) return P.net; if (!P.netg && !this.fed(P)) return null; const g = P.netg || (P.netg = this.netG(P)), t0 = now(); do { if (g.next().done) { P.netg = null; return P.net; } } while (now() - t0 < URB_SOON); return null; },
   wait(P) { return !P.net && !!this.rd(P).length && !this.soon(P); },
   *netG(P) {
     let N, E, main;

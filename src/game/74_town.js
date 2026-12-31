@@ -645,7 +645,7 @@ const Town = {
     Ferry.update(dt, p);
     Shut.L.length = 0;
     Train.update(dt, p); Coaster.update(dt, p); Lift.update(dt, p); Hoist.update(dt, p); Mill.update(dt, p); Plane.update(dt, p); Ships.update(dt, p); Bascule.update(dt, p);
-    w.veh = 1; this.giveWay(dt);
+    w.veh = 1; this.giveWay(dt); Pilot.purse = PILOT_MS;
     try {
       for (let i = this.cars.length - 1; i >= 0; i--) {
         const c = this.cars[i]; this.whole(c);
@@ -671,7 +671,7 @@ const Town = {
           else if (!this.rdIn(c)) this.cars.splice(i, 1);
         }
       }
-    } finally { w.veh = 0; }
+    } finally { w.veh = 0; Pilot.purse = Infinity; }
     Hitch.tick(dt); Slip.tick(dt, p);
     for (const c of this.cars) { Occ.keep(c, c.oq, dt); c.oq = Occ.pose(c); }
     if (ride) {
