@@ -135,7 +135,8 @@ class World {
     if (this.lv) { this.lv.free(); this.lv = null; }
   }
   // grid ray (DDA). Returns {x,y,z,nx,ny,nz,t,id,inst} or null. Skips water.
-  raycast(ox, oy, oz, dx, dy, dz, maxT, skipInst) {
+  eyeRay(ox, oy, oz, dx, dy, dz, maxT, skipInst) { return this.raycast(ox, oy, oz, dx, dy, dz, maxT, skipInst, 1); }   // (Land.eyeRay)
+  raycast(ox, oy, oz, dx, dy, dz, maxT, skipInst, eye) {
     let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);
     const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
     const tdx = dx ? Math.abs(1 / dx) : Infinity, tdy = dy ? Math.abs(1 / dy) : Infinity, tdz = dz ? Math.abs(1 / dz) : Infinity;
@@ -144,7 +145,7 @@ class World {
     for (let i = 0; i < 2000 && t <= maxT; i++) {
       if (this.inb(x, y, z)) {
         const k = (y * this.sz + z) * this.sx + x, id = this.blk[k];
-        if (id && this.transp[id] !== 2) return { x, y, z, nx, ny, nz, t, id, inst: 0 };
+        if (id && this.transp[id] !== 2 && !(eye && this.plant[id])) return { x, y, z, nx, ny, nz, t, id, inst: 0 };
         if (this.occ && this.occ[k] && this.occ[k] !== skipInst) return { x, y, z, nx, ny, nz, t, id: 0, inst: this.occ[k] };
       }
       if (tx < ty && tx < tz) { x += sx; t = tx; tx += tdx; nx = -sx; ny = 0; nz = 0; }

@@ -1,10 +1,12 @@
-// Grass as blades (src/game/23_blade.js):  node tools/blade.test.mjs   (plain node, no build; PART=1..5)
+// Grass as blades (src/game/23_blade.js):  node tools/blade.test.mjs   (plain node, no build; PART=1..6)
 //  1. one picture of a plant: the mesher leaves out exactly the cells the blades draw. In a real land every plant cell with a root is out of the
 //     padded copy (Blade.strip) and stands in a record (Blade.scan) that is as tall as the stack; what hangs in the air stays a cube, whole;
 //  2. a glowing flower on a pale stem is a plant, a mushroom with a glow under its cap is not;
 //  3. the height of the turf comes from the ground and the place alone: moss < a lawn < a meadow < sedge < standing rye, and no jump between
 //     two cells of one ground;
 //  4. a blade keeps its length however far it leans (arc of the shader, run here as it is written), and its foot stays;
+//  6. what the blades draw as a flower is no obstacle: the land (Land.stem) and the blades (Blade.scan) name the same pale stems, and a body
+//     passes them (Land.solid), while the stem of a mushroom stands;
 //  5. far off there are fewer blades and each is wider: the number falls continuously, and never to nothing.
 import fs from 'node:fs';
 import { game } from './gen/load.mjs';
@@ -50,6 +52,16 @@ if (on(2)) {
   Blade.strip(L, P); ok(!at(3, 1) && !at(3, 2) && !at(3, 3), 'the pale stem of a glowing flower stays a cube');
   ok(at(8, 1) === B.dot && at(8, 2) === B.dot && at(8, 3) === bio && at(7, 3) === bio && at(8, 4) === B.cap, 'a mushroom lost its stem or the glow under its cap');
   ok(at(13, 1) === B.dot && at(13, 2) === B.cap, 'a small mushroom was taken for a flower'); ok(at(15, 6) === bio, 'a plant in the air is gone');
+}
+if (on(6)) for (const [seed, biome] of [[323441721, 'meadow'], [11, 'mushroom'], [5, 'autumn'], [7, 'swamp']]) {
+  const { L } = land(W, { seed, site: [], biome, trees: 1 }), dot = L.B.dot; let n = 0, bad = 0, held = 0, other = 0, open = 0;
+  for (let cz = -40; cz < 40; cz += 5) for (let cx = -40; cx < 40; cx += 5) {
+    const r = Blade.scan(L, L.col(cx, cz)), at = new Set(), x0 = cx * 16, z0 = cz * 16; for (let i = 0; i < r.p.length; i += 2) { const q = rec(r.p, i); for (let y = q.y; L.get(x0 + q.x, y, z0 + q.z) === dot; y++) at.add(q.x + q.z * 16 + y * 256); }
+    for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) { const g = Math.floor(L.T.at(x0 + x, z0 + z)); for (let y = Math.max(1, g - 6); y < g + 40; y++) if (L.get(x0 + x, y, z0 + z) === dot) {
+      const s = L.stem(x0 + x, y, z0 + z), solid = L.solid(x0 + x, y, z0 + z); if (s !== at.has(x + z * 16 + y * 256)) bad++; if (s) { n++; if (solid) held++; } else { other++; if (!solid) open++; } } }
+  }
+  console.log(`  ${biome}: ${n} cells of pale stems, ${other} other cells of that flesh`); ok(!bad, `${biome}: the land and the blades disagree about ${bad} stems`); ok(!held && !open, `${biome}: ${held} stems of flowers stop a body, ${open} cells of mushrooms do not`);
+  if (biome !== 'swamp') ok(n > 20, `${biome}: too few flowers to tell`);
 }
 if (on(3)) {
   const { L } = land(W, { seed: 7, site: [], biome: 'meadow', trees: 0 }), mean = g => { let s = 0, n = 0, j = 0, p = null; for (let z = 400; z < 520; z++) for (let x = 400; x < 520; x++) { const [k, h] = Blade.turf(L, g, x, z); s += h; n++; if (p && x > 400 && p[0] === k) j = Math.max(j, Math.abs(p[1] - h)); p = [k, h]; } return [s / n, j]; };

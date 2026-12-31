@@ -1064,6 +1064,25 @@ sign on the big map).
   real shader through transform feedback: distances kept, the foot's edge fixed, near-chunk records bend like vertices) and
   PART=pad (a reed across the chunk floor; Rust and JS meshers give the same bytes).
 
+### What gives way to a body does not hold the eye
+
+- **Three things meet the land: a body, a wheel and the eye of a camera, and one rule says what gives way to them.** A rooted low plant lets
+  a body through (`Land.solid`). A plant of any kind and a small mushroom give way to a wheel (`Land.yields`; `Crash` asks the same), and
+  what gives way to a wheel does not hold a camera either (`Land.eyeRay`). Walls, trunks, crowns, rocks and the ground hold all three.
+- **Every ray that places a camera is `eyeRay`**: the camera behind the back and the way over the head (`Walk.third`), the same view in the
+  picker of saves, the film of a ride (`Cine.free`), the followed person (79_who.js), the mirror of one's own look (79_me.js). `raycast` is
+  for a finger that points at a block: it meets a stalk. A new camera asks `eyeRay`, never a list of materials of its own. (A field of rye
+  was a wall to the camera: in ten seconds of walking down a slope it flew up to the neck of the player eighteen times and back.)
+- **What is drawn as a thin plant is a thin plant for the feet.** A glowing flower stands on a pale stem of mushroom flesh; the stem is part
+  of the flower (`Land.stem`: up to five cells of it on the ground, a glow over them and no cap over the glow), for the feet, for the trail
+  (it lies down whole, and grows back with its head on, never a stem alone) and for the blades. As blocks the stems were steps, and the eye
+  hopped over each flower of a wood.
+- Built on: the collision geometry of a camera is its own, without the small things (Haigh-Hutchinson, *Real-Time Cameras*, chapter 8);
+  the camera channel of Unreal Engine that foliage ignores.
+- Test: `tools/eyeway.test.mjs` (a walk through ripe wheat: the distance of the camera does not change; a wall behind the back holds it; a
+  walk through the flowers of a wood: the feet stay on the ground, the flowers lie down, grow back whole and end as they were) and
+  `tools/blade.test.mjs` PART=6 (the land and the blades name the same stems in four kinds of land, and a mushroom still stands).
+
 ### Grass is drawn as blades, by the height its ground gives it
 
 - **The world is blocks; what grows out of the ground and is thinner than a block is drawn as itself.** Grass, moss, corn, reeds and
@@ -1072,7 +1091,7 @@ sign on the big map).
   shader of its own.
 - **The blades are a picture, the cells are the truth.** The land keeps every plant as a stack of plant cells, so the generator, the trails
   of feet and wheels, the plough, the mower, the crops and the saves know nothing of the blades. One rule says which cells they stand for: a
-  stack of plant cells with a root (`Blade.holds`), and a glowing flower with its pale stem. `Blade.strip` takes just those cells out of the
+  stack of plant cells with a root (`Land.holds`), and a glowing flower with its pale stem (`Land.stem`). `Blade.strip` takes just those cells out of the
   mesher's copy and `Blade.scan` writes just those down as records, so nothing is drawn twice and nothing is lost; a plant that hangs in the
   air stays a cube.
 - **Height is a function of the place and the ground.** A stack is as tall as its cells (rye, reeds). The turf between them has the height its

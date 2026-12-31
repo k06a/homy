@@ -170,7 +170,7 @@ const Picker = {
     const cp = Math.cos(c.pitch), dx = cp * Math.sin(c.yaw), dy = Math.sin(c.pitch), dz = cp * Math.cos(c.yaw);
     const fx = -dx, fy = -dy, fz = -dz;
     const eyeY = p.y + EYE, up = 2.6;
-    const top = L.raycast(p.x, eyeY, p.z, 0, 1, 0, up + .6, 0);
+    const top = L.eyeRay(p.x, eyeY, p.z, 0, 1, 0, up + .6, 0);
     const P0 = p.x, P1 = eyeY + (top ? Math.max(0, Math.min(up, top.t - .6)) : up), P2 = p.z;
 
     const want = 17 * c.zoom;
@@ -182,7 +182,7 @@ const Picker = {
       const a = i === 1 ? -tw : i === 2 ? tw : 0, b = i === 3 ? -th : i === 4 ? th : 0;
       let qx = dx * want + rx * a + ux * b, qy = dy * want + uy * b, qz = dz * want + rz * a + uz * b;
       const ql = Math.hypot(qx, qy, qz) || 1; qx /= ql; qy /= ql; qz /= ql;
-      const h = L.raycast(P0, P1, P2, qx, qy, qz, ql, 0);
+      const h = L.eyeRay(P0, P1, P2, qx, qy, qz, ql, 0);
       if (h) lim = Math.min(lim, Math.max(0, h.t * want / ql - .45));
     }
     const dist = Math.min(want, lim);
