@@ -17,6 +17,14 @@ export const NOTES = {
       "✨ Moss, beads of light and sparks light some stretches of the caves while others stay dark. The new caves are in new worlds, old worlds stay as they were",
     ],
   },
+  791: {
+    ru: [
+      "❄️ На границе снега дорога, грунтовка и мост белеют один раз, ровной линией: машину больше не трясёт на пятнах снега. Земля рядом по-прежнему переходит в снег пятнами",
+    ],
+    en: [
+      "❄️ At the edge of the snow a road, a track and a bridge turn white once, along one line: no more bumping over patches of snow. The land beside them still goes over into snow in patches",
+    ],
+  },
   790: {
     ru: [
       "🗿 Посреди ровной земли теперь вырастают одинокие горы: гладкие каменные купола, острые пики, столовые скалы и группы каменных башен. Они редкие, видны издалека и стоят там, где гор не ждёшь",

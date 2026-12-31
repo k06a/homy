@@ -548,7 +548,7 @@ const Span = {
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, D = _dk[q]; if (!D) continue;
       const rg = _rg[q] ? _rd[q] || 1 : 0;   // (the class of the road on the ground: the height of its clear way, Span.way)
-      for (const e of D) { const c = !e.r.rail ? this.ramp(q, e) : -1; this.cell(P, put, X0 + i, Z0 + k, _hs[q], _wl[q], e, rg, D, c, !e.r.rail && Eco.snowy(L.T, X0 + i, Z0 + k, _bi[q])); }
+      for (const e of D) { const c = !e.r.rail ? this.ramp(q, e) : -1; this.cell(P, put, X0 + i, Z0 + k, _hs[q], _wl[q], e, rg, D, c, !e.r.rail && Eco.snowy(L.T, X0 + i, Z0 + k, _bw[q])); }
     }
   },
   // the deck of a road is a ramp of shaped blocks as the road on the land is: the corners of the cell are the heights of the

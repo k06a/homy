@@ -1538,6 +1538,19 @@
   "mills": "f7697ed6",
   "roads": "48f6d951"
  },
+ "{\"seed\":777,\"type\":\"cottage\",\"site\":[\"town\",\"river\"],\"biome\":\"snow\",\"gh\":14,\"gl\":13,\"gw\":156}": {
+  "house": "da53e024",
+  "furniture": "b3916568",
+  "terrain": "49d77a86",
+  "land at home": "7ed63e29",
+  "land in the wild": "a6aa3d51",
+  "far tile level 2": "bd2d43f1",
+  "far tile level 5": "0701130e",
+  "town asian": "71b47dbb",
+  "land in the town": "7be0c930",
+  "mills": "40ed2b8b",
+  "roads": "b9735cc5"
+  },
  "{\"seed\":1,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"gh\":14,\"gl\":13,\"gw\":157}": {
   "house": "426871b6",
   "furniture": "b72c4a6f",

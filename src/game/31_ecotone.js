@@ -13,7 +13,8 @@
 //   Eco.biome(T, x, z, b, step)     whose nature covers (x, z), b — the plain biome there: near a border that of a place a little aside
 //   Eco.mixed(T, x, z)              can a border of two biomes be felt there (once a block of ECO.BK cells)
 //   Eco.of(T, x, z)                 the same for the point the land was asked for last
-//   Eco.snowy(T, x, z, b, step)     does snow cover it: the one question of a road, a deck and the far tiles
+//   Eco.snowy(T, x, z, b, step)     does snow cover a WAY there, b the plain biome: the one question of a road, a track, a deck and the far tiles
+//   Eco.way(T, b, m)                the biome a way at a point asks by: b the plain one, m the one that covers the land there
 //   Eco.bank(T)                     how thick the bushes stand on the skirt of an earthwork
 //   Eco.wob(T, x, z, step)          the swing of every threshold: patches and grain, about -1 to 1
 //   Eco.cover(L, …)                 the block of the ground of the open land (the chain of Land.surf); leaves what lies under it in L._u
@@ -21,6 +22,9 @@
 //                                   low ones as before, high ones uneven and benched. The one law of every skirt: roads, railways, places, airports
 //   Eco.work(L, …)                  the ground of an earthwork: the verge of a way, the rock or the earth of a cut, stones where a bank stands in water
 const ECO_GW = 153;
+// Worlds where a way takes its snow by the plain biome. The snow of a way is a cell high and wheels go over it: in patches every one of them was
+// a step across the lane (230 on the tracks of one world, 33 on its decks). What is driven on turns white once, along one line
+const WAY_SNOW_GW = 156;
 // BK: the block the borders are asked for by · R: how far a border is felt (no less than half the reaches of A together) · A: how far aside the biome is looked up, by scales [cells of a patch, reach]
 // scree: the mountain measure where the stones begin under the rock (which begins at .22) · low: earthworks under this height keep their plain
 // skirt · step: the least height of a bench · stone: a cut deeper than this shows the rock · bush: how far off a carriageway its verge takes bushes
@@ -42,8 +46,9 @@ const Eco = {
   },
   // the nature that covers the point the land was asked for last (Terr.small, Terr.under, Terr.prop)
   of(T, x, z) { return this.on(T) ? this.biome(T, x, z, T.b) : T.b; },
-  // does snow cover the point asked for last (a road and a deck have the snow of the land beside them)
-  snowy(T, x, z, b = T.b, step = 0) { return (this.on(T) ? this.biome(T, x, z, b, step) : b) === 1; },
+  // does snow cover the way at the point asked for last: one line across it, no patches (WAY_SNOW_GW)
+  snowy(T, x, z, b = T.b, step = 0) { return (this.on(T) && (T.gw | 0) < WAY_SNOW_GW ? this.biome(T, x, z, b, step) : b) === 1; },
+  way(T, b, m) { return (T.gw | 0) >= WAY_SNOW_GW ? b : m; },
   // the skirt of an earthwork at the point asked for last: how thick its bushes stand (the share of the cells of Terr.under), 0 where it is none
   bank(T) { return this.on(T) && T.flat > 0 && T.flat < .9 && !T.rd && !T.lk ? T.ew < -ECO.stone ? .1 : .3 : 0; },
   wob(T, x, z, step = 0) {
