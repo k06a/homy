@@ -21,13 +21,14 @@ if (PART !== 'voxels') {
   for (let s = 1; s <= many(8); s++) {
     const seed = s * 7919, N = terr(W, seed), M = terr(W2, seed), O = terr(W, seed), A = all(N, 12), old = terr(W, seed, GW - 1);
     if (old.gw < W.CRAG_GW) assert.equal(all(old, 6).length, 0, 'a world of an older generator has crags');
-    O.crag = () => null;
+    O.crag = () => null; O.fc.clear(); O.fl0 = null;   // (what the making of the world asked already is forgotten)
     { const Q = terr(W, seed); Q.q = 512; assert.equal(A.map(desc).join('|'), all(Q, 12).map(desc).join('|'), `seed ${seed}: the crags depend on the scale of who asks first (a mill stood elsewhere on a second run)`); }
     M.nat(4000, -9000); M.nat(-7000, 3000); assert.equal(A.map(desc).join('|'), all(M, 12, 1).map(desc).join('|'), `seed ${seed}: the crags depend on what was asked first`);
     for (const f of A) { seen[f.k]++;
       const cell = p => [Math.floor(p.x / G), Math.floor(p.z / G)], [i, j] = cell(f), b = N.biomeOf(f.x, f.z);
       if (b === 7) fail(`seed ${seed}: a ${f.k} in a swamp at ${f.x},${f.z}`);
       if (Math.hypot(f.x - 60, f.z - 62) < 1300 || Math.abs(f.z + 20) < 340 + f.R) fail(`seed ${seed}: a ${f.k} by the home or on the street at ${f.x},${f.z}`);
+      if (W.Settle.kmax(N, Math.floor(f.x / W.ST_G), Math.floor(f.z / W.ST_G)) === 2) fail(`seed ${seed}: a ${f.k} at ${f.x},${f.z} in the cell of a city`);
       for (const o of A) if (o !== f && o.t === f.t) { const [a, c] = cell(o); if (Math.abs(a - i) < 2 && Math.abs(c - j) < 2) fail(`seed ${seed}: two crags of a kind side by side at ${f.x},${f.z} and ${o.x},${o.z}`); }
     }
     for (const f of A.slice(0, 14)) {   // the contrast, from the land with and without the rule

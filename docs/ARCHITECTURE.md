@@ -1430,14 +1430,15 @@ would hang in the air. The question is put to the rule, column by column, and ne
 **What hangs over the land is asked in one place.** `Terr.over(x, z, r)`: the deck of the bridge by the lot or a slab within r. Trees,
 undergrowth, lairs, props, odds and mills ask it, so nothing grows through a slab, is dug into it or is built on its crest. (A
 burrow on a crest cut the slab open; the voxel test found it.) A settlement is founded beside a crag (`Terr.cragBy` in `Settle.look`), because levelled
-ground would cut it down.
+ground would cut it down. The one that has room to move gives way: a town or a village finds another spot in its cell, a city fills
+its cell, so no crag rolls its place there (by the ranks of the lattice, `Settle.kmax`, which ask no land).
 
 **Applies to** every further landform whose point is to be come upon (a natural bridge, a sea stack, a balanced rock on a plain), and
 to every further maker that puts something on the open land.
 
 **Test.** `tools/crag.test.mjs`. `PART=law`: the same crags and heights in a fresh game asked in another order; the rise of a crag
 against the relief of a ring around it, measured on the land without the rule; no two of a kind side by side; none by the home, on
-the street, in a swamp or under a settlement; none in a world older than `CRAG_GW`; every kind occurs. `PART=voxels`: a flood
+the street, in a swamp, under a settlement or in the cell of a city; none in a world older than `CRAG_GW`; every kind occurs. `PART=voxels`: a flood
 through the rock from the ground reaches every cell of a slab, its back has no hole, a person can stand under its front, the
 far tile keeps that room; the wood at the foot is under half as thick as beside it; no giant over a crag, no lair in a slab.
 ### A crossing is decided inside what holds its roads

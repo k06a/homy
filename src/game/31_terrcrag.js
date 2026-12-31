@@ -12,7 +12,8 @@
 //     group dip one way at one angle, for they are layers of one bed. A slab is a plate: its back is a slope a person can walk up, its
 //     front hangs over the ground. The height holds the back; the room under the front (T.so, T.sb, T.st) is left out of the voxels by
 //     Land.genSlabs and of the far tiles by lodData, where the whole slab stands as it was made (Terr.slabOpen).
-// A settlement is founded beside a crag, never on it (Terr.cragBy, asked by Settle.look): levelled ground would cut it down.
+// A settlement is founded beside a crag, never on it (Terr.cragBy, asked by Settle.look): levelled ground would cut it down. A city, which
+// fills its cell of the lattice of settlements, has no room beside it: there the crag gives way.
 // What a crag tells the generator about a point: cr — its kind, sf — a stone standing free (a cave takes no side of it for a hill), lf — 1
 // red rock, fk — bare rock; so — the slab group over the point, sj — which of its slabs, sb — the ground under it, su — its height over that ground, st — how thick it is upright.
 const CRAG = { HOME: 1300, SLAB: .55, WOOD: 90 };   // WOOD: how far from a crag the wood is back to itself: a landmark behind trees is none
@@ -51,6 +52,8 @@ Object.assign(Terr.prototype, {
     const f = h(34) < CRAG.SLAB ? this.mkSlabs(x, z, bi, sd) : this.mkMount(x, z, bi, h(35), sd), R = f.R, H = this.hp;
     if (Math.hypot(x - this.lx / 2, z - this.lz / 2) < CRAG.HOME + R || Math.abs(z + 20) < 340 + R) return null;   // the home and the endless street keep their land (the road to town makes its own way: Terr.form fades every landform beside it)
     if (H && Math.hypot(x - H.x, z - H.z) < H.r + R) return null;
+    // (a city fills its cell of the lattice of settlements and could not stand beside a crag: the crag gives way. By the ranks alone, which ask no land; towns and villages have room to move)
+    if (typeof Settle !== 'undefined') for (let c = Math.floor((z - R) / ST_G); c <= Math.floor((z + R) / ST_G); c++) for (let a = Math.floor((x - R) / ST_G); a <= Math.floor((x + R) / ST_G); a++) if (Settle.kmax(this, a, c) === 2) return null;
     for (const F of this.hfm) if (Math.hypot(x - F.x, z - F.z) < R + (F.t === 0 ? F.R : F.t === 1 ? F.R * 2.7 : F.L)) return null;   // (the landforms of the "Relief" option)
     for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if (a || b) {   // another landform of the cells around rolled its ground here (its roll, whether it came to be or not)
       const p = n => hash2(i + a, j + b, this.s + 120 + n), near = (n, u, w, r) => Math.hypot((i + a + u + p(n) * w) * G - x, (j + b + u + p(n + 1) * w) * G - z) < r + R + 20;
@@ -120,9 +123,9 @@ Object.assign(Terr.prototype, {
         up += (vnoise(x / 26, z / 26, sd + 2) - .5) * 5 * (1 - d);
       } else if (k === 'horn') {
         let e = 0; for (let i = 0; i < f.n; i++) { const a = i * TAU / f.n + (hash2(sd, i, 21) - .5) * .5, w = (u * Math.cos(a) + v * Math.sin(a)) / (f.a * (.62 + .22 * hash2(sd, i, 22))); if (w > e) e = w; }
-        const d = e * .8 + d0 * .2 + (fbm(x / 60, z / 60, sd + 3, 3, this.oc(60, 3, 2.03)) - .5) * .16 * sstep(0, .2, d0); if (d >= 1) return h; const t = 1 - Math.max(0, d);
-        up = f.H * (.62 * Math.pow(t, 1.25) + .38 * t * t * t) + (ridged(x / 70, z / 70, sd + 4, 3, this.oc(70, 3, 2.1)) - .4) * 34 * t * sstep(0, .25, d); if (up <= 0) return h;
-        rock = 0; mm = sstep(0, .25, t);
+        const rib = ridged(x / 64, z / 64, sd + 4, 3, this.oc(64, 3, 2.1)), d = e * .8 + d0 * .2 + (fbm(x / 80, z / 80, sd + 3, 4, this.oc(80, 4, 2.03)) - .5) * .34 * sstep(0, .25, d0); if (d >= 1) return h; const t = 1 - Math.max(0, d);
+        up = f.H * (.3 * t * t + .42 * Math.pow(t, 1.25) + .28 * t * t * t) + (rib - .45) * 70 * t * (1 - .5 * t) * sstep(0, .25, d); if (up <= 0) return h;   // (ribs run up its faces, gullies between them; a softer foot)
+        rock = t > .3 + .5 * (.6 - rib) + .2 * (vnoise(x / 23, z / 23, sd + 5) - .5) ? 1 : 0; mm = sstep(0, .25, t);   // the rock reaches down along the ribs, the grass climbs the gullies
       } else {   // butte
         const r = Math.hypot(u, v), rc = d0 ? r / d0 * (.88 + .16 * vnoise(ca * 1.7 + 5, sa * 1.7 + 5, sd) + .1 * vnoise(ca * 7 + 20, sa * 7 + 20, sd + 1)) : f.b, o = r - rc;   // o: how far out of the foot of the tower's wall
         const skirt = f.H * .42, sk = f.sk * (.8 + .4 * vnoise(ca * 2.5 + 9, sa * 2.5 + 9, sd + 2));
