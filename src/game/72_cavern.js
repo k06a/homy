@@ -139,7 +139,7 @@ const R = h.r * .62 * (.86 + .14 * Math.sin(t * .11 * K.v + i * 2.4)), a = t * K
   // onto the floor as it was made (a tread, a bridge), or over what stands in the way of a flyer
   put(m, g, o, p, t, dt, i) {
     let y = o[1]; const w = this.w, X = Math.floor(o[0]), Z = Math.floor(o[2]);
-    if (g.pts) { const f = Ground.drop(o[0], o[2], y + 5, 14); if (f != null) y = f; m.fy = m.new || m.fy == null ? y : m.fy + (y - m.fy) * Math.min(1, dt * 9); y = m.fy; if (g.K.y === 'hop' && o[3]) y += Math.abs(Math.sin(t * 5.2 + i)) * 1.3; }
+    if (g.pts) { const f = Sim.floor(o[0], o[2], y + 2); if (f != null) y = f; m.fy = m.new || m.fy == null ? y : m.fy + (y - m.fy) * Math.min(1, dt * 9); y = m.fy; if (g.K.y === 'hop' && o[3]) y += Math.abs(Math.sin(t * 5.2 + i)) * 1.3; }
     else if (g.K.y === 'fly') { let k = 0; while (k < 16 && w.solid(X, Math.floor(y) + k, Z)) k++; const up = k < 16 ? k + (k ? 1.5 : 0) : 0; m.up = m.new ? up : (m.up || 0) + (up - (m.up || 0)) * Math.min(1, dt * 2.5); y += m.up;
       if (m.pull > .01) { const a = t * .9 + i * 2.4; o[0] = lerp(o[0], p.x + Math.cos(a) * 7, m.pull); o[2] = lerp(o[2], p.z + Math.sin(a) * 7, m.pull); y = lerp(y, p.y + 7 + Math.sin(a * 1.7), m.pull); } }
     Night.place.call(this, m, o[0], y, o[2], dt, o[3]); m.at = t; m.inst.act = m.gait;
