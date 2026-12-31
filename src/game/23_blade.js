@@ -46,9 +46,9 @@ const _bkv = f => Object.values(BLADE_K).map(k => 'vec4(' + f(k).map(v => (+v).t
 
 const VS_BLADE = `#version 300 es
 precision highp float; precision highp int;
-layout(location=0) in uvec2 aRec;   // x 5 · z 5 · y 9 · kind 4 · height 8 (Blade.scan) | the colour of the foot 565 · of the head 565
+layout(location=0) in uvec2 aRec;   // x 5 · z 5 · y 9 · kind 4 · height 9: a number, or 256 and the level 3 of the leaf it stands on and the height 5 (Blade.scan) | the colour of the foot 565 · of the head 565
 uniform mat4 uVP; uniform vec3 uEye; uniform vec4 uWind, uPlanet, uPart[8];
-${WIND_GLSL}uniform vec4 uOrg;   // xz: the corner of the group; z: pieces of a blade; w: blades drawn for a record
+${WIND_GLSL}${SWAY_GLSL}uniform vec4 uOrg;   // xz: the corner of the group; z: pieces of a blade; w: blades drawn for a record
 uniform vec4 uBl;    // x: the angle of a pixel (or its size, a map), y: how far the turf goes, z: 1 seen from above without perspective, w: density
 uniform vec3 uSunB;  // where a sunflower looks
 out vec3 vPos, vWorld, vCol; flat out vec3 vColF; out vec2 vUV; out float vAO;
@@ -67,7 +67,8 @@ vec3 arc(vec3 U, vec3 D, float L, float a, float b, float st, float t){
 void main(){
   uint p0 = aRec.x; int seg = int(uOrg.z + .5), sv = 2*seg + 3, bi = gl_VertexID/sv, j = clamp(gl_VertexID - bi*sv - 1, 0, 2*seg);
   int k = int((p0 >> 19) & 15u); vec4 A = K1[k], B = K2[k], P = K3[k];
-  vec2 cell = vec2(float(p0 & 31u), float((p0 >> 5) & 31u)) + uOrg.xy; float y0 = float((p0 >> 10) & 511u), H = float(p0 >> 23)/${BLADE.q.toFixed(1)};
+  vec2 cell = vec2(float(p0 & 31u), float((p0 >> 5) & 31u)) + uOrg.xy; float y0 = float((p0 >> 10) & 511u), H = float(p0 >> 23)/${BLADE.q.toFixed(1)}, lf = 0.;
+  if (p0 >> 31 > 0u) { lf = float((p0 >> 28) & 7u); H = float((p0 >> 23) & 31u)/4.; }   // on a leaf
   ivec2 ic = ivec2(cell); vec3 R = vec3(cell.x + .5, y0, cell.y + .5);
   // how many blades the cell has at this distance, and how much wider each is for those that are not there
   float d = uBl.z > .5 ? 1e3 : distance(R, uEye), dn = uBl.z > .5 ? 0. : clamp(pow(${BLADE.full.toFixed(1)}/max(d, 1.), ${BLADE.pow.toFixed(2)}), 0., 1.);
@@ -96,6 +97,7 @@ void main(){
       if (l < W.w && abs(y0 - W.y) < 1.5) { float kk = 1. - l/W.w, s = kk*(2. - kk); dir += e/max(l, .3)*s; ws += s; ms = max(ms, s); } }
     if (ws > 0.) { float al = length(dir/ws); if (al > .001) T += dir/(ws*al)*(1.35*ms); }
   }
+  if (lf > 0. && uWind.z > 0.) F += leafSway(F, lf);
   vec2 L2 = own + T; float th = min(length(L2), 1.45); vec3 U = vec3(0., 1., 0.), D = th > 1e-4 ? vec3(L2.x, 0., L2.y)/length(L2) : vec3(1., 0., 0.);
   int r = j >> 1; float t = float(r)/float(seg), hs = B.y, a0 = .25*th, a1 = .75*th, st = A.w, len = H; float w = A.y;
   if (hs < 1. && r > 0) t = seg == 1 ? 1. : r == 1 ? (seg == 2 ? hs + (1. - hs)*.4 : hs) : r < seg ? hs + (1. - hs)*.45 : 1.;
@@ -141,39 +143,44 @@ const FS_BLADE = String(FS_MAIN).replace('#version 300 es', '#version 300 es\n#d
 // The records of a group of columns on the card: np plants, then nf cells of turf, 8 bytes each. A mesh of the near land owns one (QMesh.tb)
 class BladeBuf {
   constructor(d) {
-    this.np = d.np; this.nf = d.nf; this.bytes = d.tbuf.byteLength; Mem.gpu += this.bytes; this.b = gl.createBuffer(); this.v = gl.createVertexArray();
-    gl.bindVertexArray(this.v); gl.bindBuffer(gl.ARRAY_BUFFER, this.b); gl.bufferData(gl.ARRAY_BUFFER, d.tbuf, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribDivisor(0, 1); gl.bindVertexArray(null);
+    this.np = d.np; this.nf = d.nf; this.bytes = d.tbuf.byteLength; Mem.gpu += this.bytes; this.vbo = gl.createBuffer(); this.v = gl.createVertexArray();
+    gl.bindVertexArray(this.v); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, d.tbuf, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribDivisor(0, 1); gl.bindVertexArray(null);
+    if (typeof Wgpu !== 'undefined') Wgpu.took(this, d.tbuf); this._wver = 1;   // (the second renderer keeps its own copy on its card: 20_gl.js, RULE "A mesh is held once")
   }
   // the next draw starts at the record from
-  bind(from) { gl.bindVertexArray(this.v); gl.bindBuffer(gl.ARRAY_BUFFER, this.b); gl.vertexAttribIPointer(0, 2, gl.UNSIGNED_INT, 8, from * 8); }
-  free() { gl.deleteVertexArray(this.v); gl.deleteBuffer(this.b); Mem.gpu -= this.bytes; }
-  static pack(t) { return t ? { tbuf: cardBytes(t.b, 0, t.bytes), np: t.np, nf: t.nf } : null; }
+  bind(from) { gl.bindVertexArray(this.v); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.vertexAttribIPointer(0, 2, gl.UNSIGNED_INT, 8, from * 8); }
+  read(off, len) { return cardBytes(this.vbo, off, len); }
+  free() { if (this._wb) { Wgpu.gone(this._wb); this._wb = null; } gl.deleteVertexArray(this.v); gl.deleteBuffer(this.vbo); Mem.gpu -= this.bytes; }
+  static pack(t) { return t ? { tbuf: t.read(0, t.bytes), np: t.np, nf: t.nf } : null; }
 }
 
 const Blade = {
   on: true, pg: null, tris: 0, _st: new Int16Array(256), _top: new Uint16Array(256), _bot: new Uint16Array(256), _brk: new Uint16Array(4096), _out: new Uint32Array(0),
-  // are the plants of this land drawn here (WebGPU, an experiment, still draws them as cubes)
-  live() { return this.on && !(typeof Wgpu !== 'undefined' && Wgpu.wanted && Wgpu.wanted()); },
+  // are the plants drawn here: with either renderer (WebGPU grows the same blades, 23_blade_wgsl.js), so which one draws a frame changes nothing in the land
+  live() { return this.on; },
   // ---- the cells drawn here leave the copy the mesher reads: every stack of plant cells with a root under it, and what touches one (the leaf of a
   // sunflower beside its stalk). A plant that hangs in the air by itself stays a cube. (No root within the copy: it is further down.) A glowing
   // flower on a pale stem (B.dot, the flesh of a mushroom) is one plant with it; with a cap right over it it is a part of the mushroom and
-  // stays with it, stem and all. at: the corner of the copy in the land, for a stem that goes on over its top ----
+  // stays with it, stem and all. at: the corner of the copy in the land, for a stem that goes on over its top.
+  // The copy is gone over once, layer by layer as it lies in memory, and only its plant cells are asked anything: the root of a cell is the
+  // cell under it, or what was found of that one (_ok, a flag a column). A chunk of bare ground costs one look at each cell. ----
+  _ok: new Uint8Array(324), _cut: [], _loose: [],
   strip(L, P, at) {
-    const pl = L.plant, dot = L.B.dot, n = P.length; let i = 324 * (PADB - 1); for (; i < n; i++) if (pl[P[i]] || P[i] === dot) break; if (i >= n) return 0;
-    const low = 324 * (PADB - 3), over = o => { if (o < n && (o >= low || !at)) return P[o] || 0; if (!at) return 0; const c = (o % 324 + 324) % 324; return L.get(at[0] + c % 18, at[1] + Math.floor(o / 324), at[2] + (c / 18 | 0)); };
-    let k = 0; const loose = [];
-    for (let c = 0; c < 324; c++) {
-      const x = c % 18, z = c / 18 | 0, rim = !x || !z || x > 16 || z > 16;   // (the rows deep under the chunk are copied for its own cells only: Land.meshChunk)
-      let ok = true;
-      for (let o = rim ? c + 324 * (PADB - 3) : c; o < n; o += 324) {
-        const id = P[o], stem = id === dot;
-        if (!pl[id] && !(stem && ok && L.stem(0, 0, 0, k => over(o + 324 * k)))) { ok = L.holds(id); continue; }
-        if (!stem && L.pm[id] === MAT.biolum && L.holds(over(o + 324))) { ok = true; continue; }
-        if (ok) { P[o] = 65535; k++; } else loose.push(o);
-      }
+    const pl = L.plant, dot = L.B.dot, n = P.length, low = 324 * (PADB - 3); let i = 324 * (PADB - 1); while (i < n && !pl[P[i]] && P[i] !== dot) i++; if (i >= n) return 0;
+    const over = o => { if (o < n && (o >= low || !at)) return P[o] || 0; if (!at) return 0; const c = (o % 324 + 324) % 324; return L.get(at[0] + c % 18, at[1] + Math.floor(o / 324), at[2] + (c / 18 | 0)); };
+    const okc = this._ok, cut = this._cut, loose = this._loose; cut.length = loose.length = 0; let at0 = 0; const above = k => over(at0 + 324 * k);
+    for (let o = 0; o < n; o++) {
+      const id = P[o], stem = id === dot; if (!pl[id] && !stem) continue;
+      const u = o - 324, c = o % 324, x = c % 18; let from = 0;
+      if (o < low + 324 && (x < 1 || x > 16 || c < 18 || c > 305)) { if (o < low) continue; from = low; }   // (the rows deep under the chunk are copied for its own cells only: Land.meshChunk)
+      let ok = u < from || P[u] === 65535; if (!ok) { const b = P[u]; ok = pl[b] || b === dot ? !!okc[c] : L.holds(b); }
+      if (stem && !pl[id]) { at0 = o; if (!ok || !L.stem(0, 0, 0, above)) { okc[c] = L.holds(id) ? 1 : 0; continue; } }
+      else if (L.pm[id] === MAT.biolum && L.holds(over(o + 324))) { okc[c] = 1; continue; }
+      okc[c] = ok ? 1 : 0; if (ok) { P[o] = 65535; cut.push(o); } else loose.push(o);
     }
+    let k = cut.length;
     for (const o of loose) { const x = o % 18, z = (o / 18 | 0) % 18; if (x && P[o - 1] === 65535 || x < 17 && P[o + 1] === 65535 || z && P[o - 18] === 65535 || z < 17 && P[o + 18] === 65535) { P[o] = 0; k++; } }
-    if (k) for (i = 0; i < n; i++) if (P[i] === 65535) P[i] = 0;
+    for (const o of cut) P[o] = 0;
     return k;
   },
   // ---- the kind of a stack by its top and its foot, of a turf by its ground: worked out once for a block of the palette ----
@@ -218,7 +225,9 @@ const Blade = {
         st[i] = L.transp[id] === 2 ? -2 : -1; if (s < 0) continue; const x = i & 15, z = i >> 4, W = bx + x | bz + z << 5 | y + 1 << 10; let bare = !s;
         if (s > 0 && L.transp[id] !== 2) {
           const k = T.top[top[i]], h = Math.min(s, BLADE.up) - (s > 1 ? .1 : .25), ht = top[i] !== bot[i] || BLADE_K[Object.keys(BLADE_K)[k]].pet ? top[i] : bot[i];
-          p.push((W | k << 19 | Math.min(255, Math.round(h * BLADE.q)) << 23) >>> 0, (this.c565(L, s === 1 && L.pm[top[i]] !== MAT.leaves ? L.B.stem : bot[i], s === 1 ? .86 : .8) << 16 | this.c565(L, ht, k === BLADE_ID.tall || k === BLADE_ID.reed ? 1.18 : 1)) >>> 0);
+          // a flower of a bush stands on a leaf, which bends: it is told how high that leaf is over what holds it (softLv) and goes with it (leafSway)
+          let hb = Math.min(255, Math.round(h * BLADE.q)); if (L.soft[id]) { let u = 1; for (let b; u < LEAF_LV && y - u >= 0 && (!(b = L.get(x0 + x, y - u, z0 + z)) || L.soft[b]); u++); hb = 256 | u << 5 | Math.min(31, Math.round(h * 4)); }
+          p.push((W | k << 19 | hb << 23) >>> 0, (this.c565(L, s === 1 && L.pm[top[i]] !== MAT.leaves ? L.B.stem : bot[i], s === 1 ? .86 : .8) << 16 | this.c565(L, ht, k === BLADE_ID.tall || k === BLADE_ID.reed ? 1.18 : 1)) >>> 0);
           bare = s < 3 || BLADE_K_PET[k];
         }
         let g = T.ground[id], tr = 1; const g0 = Grass.L === L ? Grass.tint.get(-id) : 0; if (g0) { g = T.ground[g0]; tr = BLADE.trod; }   // (just trodden: Grass.trod)
@@ -228,6 +237,7 @@ const Blade = {
       }
     };
     for (let cy = LNCY - 1; cy >= 0; cy--) {
+      if (col.bur >> cy & 1) { let i = 0; while (i < 256 && st[i] === -1) i++; if (i === 256) continue; }   // (rock under rock, Land.buried: nothing grows in it, and it is as solid under the next one)
       let a = Vox.brick(ch, cy); if (a === 0) { st.fill(0); continue; }
       if (typeof a === 'number') { if (a > 0) { this._u = a; layer(cy * 16 + 15, null); if (pl[a]) for (let y = 14; y >= 0; y--) layer(cy * 16 + y, null); continue; } a = Vox.cells(a, this._brk); }
       for (let y = 15; y >= 0; y--) layer(cy * 16 + y, a);
@@ -243,34 +253,49 @@ const Blade = {
     return { tbuf: b, np, nf };
   },
   // ---- the draw ----
+  _og: [0, 0, 0, 0],   // uOrg: the corner of a group, pieces of a blade, blades of a record
   // the uniform of the ground (FS_MAIN uTurf): how far its own pattern gives way to the blades over it
   reach() { return BLADE.R0 + BLADE.R1 * Quality.cur(); },
+  ground(cam) { return cam.ortho || !this.live() ? 0 : this.reach(); },
+  // what the shader of a blade knows of the eye (uBl): the angle of a pixel (a map: its size), how far the turf goes, 1 for a map, the density
+  _ln: [0, 0, 0, 0],
+  lens(cam) {
+    const o = this._ln, ort = !!cam.ortho, r = Render.cur;
+    o[0] = ort ? Math.abs(2 / (cam.vp[0] || 1)) / Math.max(1, r[2]) || 1 : 2 * Math.tan((cam.fov || 1) / 2) / Math.max(1, r[3]); o[1] = this.reach(); o[2] = ort ? 1 : 0; o[3] = BLADE.dens(Quality.cur()); return o;
+  },
+  _sb: [0, 0, 0],
+  sunB() { const S = Sky.sun, l = Math.hypot(S[0], S[2]) || 1, o = this._sb; o[0] = S[0] / l; o[2] = S[2] / l; return o; },   // where a sunflower looks
   draw(L, cam) {
     if (cam.sh || !this.live() || Render.ug || L.layer === 2) return;
-    const GL = L._grpSync(), GB = L._grpBox, e = cam.eye, ort = !!cam.ortho, o = Render.lo || {}, dens = BLADE.dens(Quality.cur()); let u = null, sg = 0, px = 0; this.tris = 0;
-    const ang = ort ? 0 : 2 * Math.tan((cam.fov || 1) / 2) / Math.max(1, Render.cur[3]), R = this.reach(), list = this._l || (this._l = []); list.length = 0;
+    const GL = L._grpSync(), GB = L._grpBox, e = cam.eye, o = Render.lo || {}, ln = this.lens(cam), R = ln[1], ort = !!ln[2], dens = ln[3], px = ort ? ln[0] : 0, wg = typeof Wgpu !== 'undefined' && Wgpu.rec, org = this._og; let u = null, sg = 0; this.tris = 0;
+    const list = this._l || (this._l = []); list.length = 0;
     for (let i = 0; i < GL.length; i++) {
       const g = GL[i], m = g.mesh; if (!m || !m.tb || !g._ds || g._ds[cam._fi | 0] !== cam._dv) continue;   // (drawn just now by Land.drawPass)
       const b = i * 6, dx = Math.max(GB[b] - e[0], 0, e[0] - GB[b + 3]), dz = Math.max(GB[b + 2] - e[2], 0, e[2] - GB[b + 5]), dy = Math.max(0, e[1] - GB[b + 4]); g._bd = ort ? 1e3 : Math.hypot(dx, dy, dz); list.push(g);
     }
     if (!list.length) return; list.sort((a, b) => a._bd - b._bd);   // the near ones first: what they hide is not shaded
-    if (!this.pg) this.pg = compile(VS_BLADE, FS_BLADE);
-    u = this.pg.u; gl.useProgram(this.pg.p); Render.uni(u, cam, o); LightTex.bind(o.light, o.light ? 1 : 0, u);
-    const oc = L._oc && L._of > -9; gl.uniform2f(u.uLodO, L.px, L.pz); if (oc) gl.uniform4f(u.uOwn, 0, L._oz, OWN_N * 8 - 32, OWN_N - 1);
-    if (ort) px = Math.abs(2 / (cam.vp[0] || 1)) / Math.max(1, Render.cur[2]) || 1;
-    gl.uniform4f(u.uBl, ort ? px : ang, R, ort ? 1 : 0, dens); const S = Sky.sun, sl = Math.hypot(S[0], S[2]) || 1; gl.uniform3f(u.uSunB, S[0] / sl, 0, S[2] / sl);
-    gl.disable(gl.CULL_FACE);
+    const oc = L._oc && L._of > -9;
+    if (wg) { if (oc) Wgpu.setOwn(L, 0, L._oz, OWN_N * 8 - 32, OWN_N - 1); }   // (the scene is the one the land was just drawn in)
+    else {
+      if (!this.pg) this.pg = compile(VS_BLADE, FS_BLADE);
+      u = this.pg.u; gl.useProgram(this.pg.p); Render.uni(u, cam, o); LightTex.bind(o.light, o.light ? 1 : 0, u);
+      gl.uniform2f(u.uLodO, L.px, L.pz); if (oc) gl.uniform4f(u.uOwn, 0, L._oz, OWN_N * 8 - 32, OWN_N - 1);
+      gl.uniform4fv(u.uBl, ln); gl.uniform3fv(u.uSunB, this.sunB()); gl.disable(gl.CULL_FACE);
+    }
     for (const g of list) {
       const m = g.mesh.tb, d = g._bd, c = g._dc[cam._fi | 0], turf = ort ? px < .35 : d < R; if (ort && px > 1.2) continue;
       for (const s of BLADE.seg) if (d < s[0]) { sg = s[1]; break; }
-      gl.uniform2f(u.uLod, 0, c);
+      if (wg) Wgpu.setLod(0, c, 0, 0, 0); else gl.uniform2f(u.uLod, 0, c);
       const dn = Math.min(1, Math.pow(BLADE.full / Math.max(1, d), BLADE.pow)) * dens;
       const go = (from, n, max, least, s) => {   // n records from one on, with no more blades than any of them has at this distance
         if (!n) return; const nb = Math.min(max, Math.max(least, Math.ceil(max * dn))), nv = nb * (2 * s + 3);
-        gl.uniform4f(u.uOrg, g.x0, g.z0, s, nb); m.bind(from); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, nv, n); Stats.draws++; Stats.tris += nb * (2 * s - 1) * n; this.tris += nb * (2 * s - 1) * n;
+        org[0] = g.x0; org[1] = g.z0; org[2] = s; org[3] = nb;
+        if (wg) Wgpu.drawBlade(m, from, n, nv, org); else { gl.uniform4fv(u.uOrg, org); m.bind(from); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, nv, n); }
+        Stats.draws++; Stats.tris += nb * (2 * s - 1) * n; this.tris += nb * (2 * s - 1) * n;
       };
       go(0, m.np, BLADE_N[1], 3, Math.max(2, sg)); if (turf) go(m.np, m.nf, BLADE_N[0], 2, sg);
     }
+    if (wg) { Wgpu.setLod(0, 1e9, 0, 0, 0); if (oc) Wgpu.setOwn(null, 0, 0, 0, 0); return; }
     gl.bindVertexArray(null); gl.useProgram(PM.p); if (o.clipY == null) gl.enable(gl.CULL_FACE);
   },
 };

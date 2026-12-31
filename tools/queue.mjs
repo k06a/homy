@@ -222,7 +222,7 @@ export async function combine(cur, pr, { build = true, fix = null } = {}) {
 
 // ---------- GitHub ----------
 const TOKEN = process.env.QUEUE_TOKEN || process.env.GH_TOKEN || '';
-const ghRaw = a => { const r = spawnSync('gh', ['api', ...a], { encoding: 'utf8', maxBuffer: 1 << 30 }); if (r.status) throw new Error(`gh api ${a.join(' ')}: ${r.stderr.trim()}`); return r.stdout; };
+const ghRaw = a => { const r = spawnSync('gh', ['api', ...a], { encoding: 'utf8', maxBuffer: 1 << 30 }); if (r.error || r.status !== 0) throw new Error(`gh api ${a.join(' ')}: ${r.error ? r.error.message : (r.stderr || '').trim() || 'ended by ' + (r.signal || r.status)}`); return r.stdout; };
 const gh = (...a) => { const t = ghRaw(a); return t ? JSON.parse(t) : null; };
 const ghTry = (...a) => { try { return gh(...a); } catch (e) { console.log('  (' + e.message.split('\n')[0] + ')'); return null; } };
 const remote = () => TOKEN && process.env.GITHUB_ACTIONS ? `https://x-access-token:${TOKEN}@github.com/${REPO}.git` : 'origin';
@@ -272,6 +272,28 @@ export function logFailed(log) {
   for (const x of log.matchAll(/^\S+Z failed: ([\w:.\- ]+?)\r?$/gm)) for (const t of x[1].trim().split(/\s+/)) tests.push(t);
   return { real, tests };
 }
+// A log is asked for in every way we have, again and again until one gives it: ways [[name, () => text], …]. What each of them said last
+// is kept and told (why): on 31 December 2026 the queue ended round after round on "cannot be read" and its error was thrown away, so
+// nobody could know the cause while the same log opened elsewhere.
+export async function readLog(ways, nap, tries = 30) {
+  const said = {};
+  for (let i = 0; i < tries; i++) {
+    if (i) await nap();
+    for (const [name, get] of ways) try {
+      const t = String(await get() || ''), L = logFailed(t); if (L.real) return { ...L, why: '' };
+      said[name] = t ? 'no log but ' + JSON.stringify(t.slice(0, 160)) : 'an empty answer';
+    } catch (e) { said[name] = String(e && e.message || e).slice(0, 300) + (e && e.cause ? ' (' + String(e.cause.message || e.cause).slice(0, 160) + ')' : ''); }
+  }
+  return { real: false, tests: [], why: Object.entries(said).map(([n, w]) => n + ': ' + w).join(' | ') };
+}
+// the second way to a log, without gh: the API answers with the address of the file, and the file is taken from there without our token
+// (the store refuses a request that brings one)
+export async function fetchLog(url, token, get = fetch) {
+  const r = await get(url, { redirect: 'manual', headers: { accept: 'application/vnd.github+json', ...(token ? { authorization: 'Bearer ' + token } : {}) } }), to = r.headers.get('location');
+  if (r.status === 200) return r.text();
+  if (!to) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  const f = await get(to); if (f.status !== 200) throw new Error(`the store: HTTP ${f.status}: ${(await f.text()).slice(0, 160)}`); return f.text();
+}
 // the tests that failed in a run: a share's log names them, in a run of chosen tests the job is the test. A log that cannot be read is
 // asked for again; when it never comes the round ends: nobody is blamed for a failure nobody has read
 async function failed(id) {
@@ -282,10 +304,9 @@ async function failed(id) {
       if (j.conclusion === 'success' || j.conclusion === 'skipped' || j.name === 'tests ok') continue;
       if (j.name === 'list' || j.name === 'bundle') { F.add('job:' + j.name); continue; }
       if (!/^\d+\/\d+$/.test(j.name)) { F.add(j.name); continue; }
-      let L = { real: false, tests: [] };
       // (asked for ten minutes: the log of a share that was cut at its time limit comes late)
-      for (let i = 0; i < 30 && !L.real; i++) { if (i) await sleep(20e3); try { L = logFailed(ghRaw([`repos/${REPO}/actions/jobs/${j.id}/logs`])); } catch (e) {} }
-      if (!L.real) throw Object.assign(new Error(`the log of share ${j.name} of run ${id} cannot be read: which tests failed there is not known`), { fatal: true });
+      const at = `repos/${REPO}/actions/jobs/${j.id}/logs`, L = await readLog([['gh', () => ghRaw([at])], ['fetch', () => fetchLog('https://api.github.com/' + at, process.env.GH_TOKEN || process.env.GITHUB_TOKEN)]], () => sleep(20e3));
+      if (!L.real) throw Object.assign(new Error(`the log of share ${j.name} of run ${id} cannot be read: which tests failed there is not known (${L.why})`), { fatal: true });
       if (L.tests.length) for (const t of L.tests) F.add(t); else F.add('job:' + j.name);
     }
     if (J.length < 100) break;

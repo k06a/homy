@@ -26,6 +26,12 @@ struct SceneU {
   shN: vec4f,               // 164..167: xyz = Nr, w = neonClock
   wxO: vec4f,               // 168..171: x = nl, y = rainEye, z = snow, w = live
   wxL: array<vec4f, 5>,     // 172..191: xyz = corner_x, corner_z, inv_side
+  gust: array<vec4f, 4>,    // 192..207: Wind.gs, the fronts
+  gustF: vec4f,             // 208..211: Wind.gf, the axis of the wind and the origin
+  wave: array<vec4f, 3>,    // 212..223: Wind.wv, the waves
+  part: array<vec4f, 8>,    // 224..255: Grass.part, who walks through the plants
+  bl: vec4f,                // 256..259: Blade.lens: the angle of a pixel, how far the turf goes, 1 = a map from above, density
+  sunB: vec4f,              // 260..263: xyz = where a sunflower looks, w = how far the ground lies under blades (0: it does not)
 };
 @group(0) @binding(0) var<uniform> sc: SceneU;
 @group(0) @binding(1) var ownTex: texture_2d<u32>;
@@ -33,6 +39,11 @@ struct SceneU {
 @group(0) @binding(3) var lightSmp: sampler;
 @group(0) @binding(4) var shTex: texture_depth_2d_array;
 @group(0) @binding(5) var wxTex: texture_2d_array<f32>;
+
+${WIND_WGSL}${SWAY_WGSL}
+// what a blade says to shadeVox beside its colour (23_blade_wgsl.js): rgb = the colour of its own glow, w = how strong; its material is MAT_BLADE
+var<private> bladeGlow: vec4f = vec4f(0.0);
+const MAT_BLADE = 31;
 
 const FOGB = array<f32, 16>(0,8,2,10, 12,4,14,6, 3,11,1,9, 15,7,13,5);
 const LUM_TAB = array<f32, 32>(
@@ -79,7 +90,7 @@ fn shLoad(uv: vec2f, layer: f32, shSz: f32) -> f32 {
 fn shTap(uv: vec2f, layer: f32, z: f32, shSz: f32) -> f32 {
   return select(0.0, 1.0, z <= shLoad(uv, layer, shSz));
 }
-fn shStill(p: vec3f, n: vec3f, rnd: f32, open: f32, shSz: f32) -> f32 {
+fn shStill(p: vec3f, n: vec3f, rnd: f32, open: f32, shSz: f32, one: bool) -> f32 {   // one: a single tap is enough (a blade)
   var l = 0;
   var s = (sc.shM[0] * vec4f(p + n * sc.shP[0].w, 1.0)).xyz;
   if (max(abs(s.x), abs(s.y)) > 0.95 || s.z > 1.0) {
@@ -96,6 +107,7 @@ fn shStill(p: vec3f, n: vec3f, rnd: f32, open: f32, shSz: f32) -> f32 {
   let P = sc.shP[l];
   let L = sc.shL[l];
   let z = sz01 - P.z;
+  if (one) { return mix(shTap(uv, L, z, shSz), 1.0, select(0.0, smoothstep(0.85, 0.99, edge), l == 2)); }
   if (l == 2) { return mix(shTap(uv, L, z, shSz), 1.0, smoothstep(0.85, 0.99, edge)); }
 
   let fraw = (sc.shM[l + 1] * vec4f(p + n * sc.shP[l + 1].w, 1.0)).xyz;
@@ -137,11 +149,11 @@ fn shMove(p: vec3f, n: vec3f, rnd: f32, shSz: f32) -> f32 {
     - shTap(uv + (r0 - r1) * 0.6, L, z, shSz) - shTap(uv - (r0 - r1) * 0.6, L, z, shSz);
   return 1.0 - k / 9.0 * (1.0 - smoothstep(0.8, 1.0, sz01));
 }
-fn shadowW(p: vec3f, n: vec3f, rnd: f32, open: f32) -> f32 {
+fn shadowW(p: vec3f, n: vec3f, rnd: f32, open: f32, one: bool) -> f32 {
   let shSz = f32(textureDimensions(shTex).x);
   let m = shMove(p, n, rnd, shSz);
   if (m <= 0.0) { return 0.0; }
-  return m * shStill(p, n, rnd, open, shSz);
+  return m * shStill(p, n, rnd, open, shSz, one);
 }
 
 // ---- Weather cloud clipmap (mirrors 19_wx.js WXL) ----
@@ -169,6 +181,8 @@ fn wxLitW(w: vec4f) -> vec3f {
 }
 
 // ---- Exact FS_MAIN voxel shading (all 30 procedural materials, 4-cascade shadows, 3D LightVol, matte clamp <= 1.0) ----
+// how far the ground at a point shows its own pattern: 0 under the blades (23_blade.js), 1 beyond them
+fn turfK(p: vec3f) -> f32 { return select(1.0, smoothstep(sc.sunB.w * 0.45, sc.sunB.w * 0.9, distance(p, sc.eye.xyz)), sc.sunB.w > 0.0); }
 fn shadeVox(
   wpos: vec3f, vpos: vec3f, vN0: vec3f, wn0: vec3f, baseCol: vec3f, ao0: f32,
   mat: f32, rot: f32, lit: f32, alpha: f32, covB: f32, show0: f32, mix2: f32,
@@ -204,15 +218,14 @@ fn shadeVox(
     else { c *= 0.95 + 0.08 * h3(vec3f(floor(ab / 8.0), 5.0)); if (q.x < 1.5 && q.y > 6.5) { c *= 1.07; } }
   } else if (m == 4 || m == 30) { // grass, and a field of a far tile (MAT_CROP: here in the mean colour of its year) (soil with green edge on sides + wind wave bands on top)
     let ty = mod1(t.y, 4.0);
-    if (an.y < 0.5 && ty < 3.0 - step(0.6, h3(vec3f(ab.x, 7.0, floor(t.y / 4.0))))) {
+    if (an.y < 0.5 && ty < select(3.0, 1.0, sc.sunB.w > 0.0) - step(0.6, h3(vec3f(ab.x, 7.0, floor(t.y / 4.0))))) {
       c = vec3f(0.43, 0.31, 0.2) * (0.85 + 0.3 * n1);
     } else {
-      c *= 0.84 + 0.32 * n1; if (h3(t * 1.7 + 3.0) > 0.88) { c *= 1.16; }
+      let tk = turfK(wpos);   // under the blades the ground is plain and in their shade
+      c *= mix(0.8, 0.84 + 0.32 * n1, tk); if (h3(t * 1.7 + 3.0) > 0.88) { c *= 1.0 + 0.16 * tk; }
       if (an.y > 0.5) {
-        let q = floor(wpos.xz * 2.0) * 0.5;
-        let wd = dot(q, sc.wind.xy); let ws = dot(q, vec2f(-sc.wind.y, sc.wind.x));
-        let g = 0.6 * sin(wd * 0.13 - sc.windP.y + ws * 0.05) + 0.4 * sin(wd * 0.31 - sc.windP.y * 1.7 + 2.0 * sin(ws * 0.09));
-        c *= 1.0 + 0.1 * min(sc.wind.z, 1.4) * floor(g * 2.0 + 0.5) * 0.5;
+        let k = 1.0 - smoothstep(500.0, 900.0, distance(wpos.xz, sc.eye.xz));
+        if (k > 0.0) { c *= 1.0 + 0.3 * k * min(sc.wind.z, 1.4) * (floor(waveAt(floor(wpos.xz * 2.0) * 0.5) * 5.0 + 0.5) * 0.2 - 0.4); }
       }
     }
   } else if (m == 5) { c *= 0.78 + 0.3 * h3(floor(t / 2.0)); c *= 0.95 + 0.1 * n1; }
@@ -293,7 +306,7 @@ fn shadeVox(
     c = mix(c, baseCol * 0.94, smoothstep(2.0, 5.0, max(pw.x, max(pw.y, pw.z))));
     var lg = vec4f(1.0, 0.0, 0.0, 1.0);
     let alb = c;
-    let sp = (floor(wpos * 4.0 + wn0 * 0.5) + 0.5) * 0.25;
+    let sp = select((floor(wpos * 4.0 + wn0 * 0.5) + 0.5) * 0.25, wpos + vec3f(0.0, 0.12, 0.0), m == MAT_BLADE);
     if (cov) { lg = vec4f(0.0, (cvb - 224.0) / 31.0, 0.0, 0.0); }
     if (sc.lSize.w > 0.5) {
       let lp = sp + wn0 * 0.5 - sc.lOrg.xyz;
@@ -308,11 +321,12 @@ fn shadeVox(
     let ad = seenW(uDay, lg.r);
     var wn = normalize(wn0);
     if (m == 29) { wn = normalize(wn0 * 0.4 + vec3f(0.0, 1.0, 0.0)); }
+    if (m == 4 && sc.sunB.w > 0.0 && wn0.y > -0.5) { wn = normalize(mix(vec3f(0.0, 1.0, 0.0), wn, turfK(wpos) + 0.001)); }   // the side of a sod among the blades takes the light as they do
     let ndl = dot(wn, sc.sun.xyz);
     let ind = 0.87 + 0.09 * wn.y + 0.05 * wn.x;
     var sh = 0.0;
     if (ndl > 0.0 && !(cov && lg.r < 0.004)) {
-      if (sc.amb.w > 0.5 && m != 29) { sh = shadowW(sp, wn0, n1, lg.r); }
+      if (sc.amb.w > 0.5 && m != 29) { sh = shadowW(sp, wn0, n1, lg.r, m == MAT_BLADE); }
       else { sh = lg.r; }
     }
     wo = lg.a;
@@ -323,7 +337,8 @@ fn shadeVox(
     }
     c *= max(litV, vec3f(1.0, 0.86, 0.62) * (0.28 + 0.9 * lg.g) * ind) * ao;
     c += alb * vec3f(0.3, 0.95, 0.8) * lg.b * ao * ad;
-    let gp = select(baseCol, vec3f(0.3, 0.82, 1.0), m == 9) * gw * ad;
+    if (m == MAT_BLADE) { gw = bladeGlow.w; }
+    let gp = select(select(baseCol, vec3f(0.3, 0.82, 1.0), m == 9), bladeGlow.rgb, m == MAT_BLADE) * gw * ad;
     let lumG = select(select(3.0, 2.6, m == 28), 2.6, m == 9);
     c = min(c + gp, vec3f(1.0)) + emitW(gp, lumG) - gp;
   }
@@ -367,12 +382,46 @@ fn shadeVox(
 }
 `;
 
-const WGSL_VOX_Q = WGSL_SCENE_HEAD + `
+// a draw of the land: its place in the list of draws, and where it ends (the quads, WGSL_VOX_Q, and the blades, 23_blade_wgsl.js)
+const WGSL_LAND_HEAD = WGSL_SCENE_HEAD + `
 struct QDraw { model: mat4x4f, lod: vec4f, lodQ: vec4f, own: vec4f };
 @group(1) @binding(0) var<storage, read> qDraws: array<QDraw>;
 struct QIdx { idx: u32, pad0: u32, pad1: u32, pad2: u32 };
 @group(2) @binding(0) var<uniform> qCur: QIdx;
+// where a draw of the land ends: the ring of its level of detail, and the columns another level owns; what is left out is discarded.
+// Returns how far the texel stands in the seam of two levels
+fn lodCut(dr: QDraw, wpos: vec3f, wn: vec3f, fpos: vec2f) -> f32 {
+  var mix2 = 0.0;
+  if (dr.lod.x != 0.0 || dr.lod.y < 1e8 || dr.own.x != 0.0 || dr.own.y > 0.0) {
+    let lp = vec2i(fpos) >> vec2u(1u);
+    let dw = distance(wpos.xz, sc.eye.xz);
+    let ld = dw * (1.0 + (FOGB[u32(lp.x & 3) + u32(lp.y & 3) * 4u] / 16.0 - 0.47) * 0.1);
+    var lin = abs(dr.lod.x);
+    if (lin > 0.0) {
+      let qb = select(0.0, 1.0, wpos.x >= dr.lodQ.x) + select(0.0, 2.0, wpos.z >= dr.lodQ.y);
+      if (mod1(floor(dr.lodQ.z / exp2(qb)), 2.0) < 0.5) { lin = 0.0; }
+    }
+    if (select(ld, dw, dr.lod.x < 0.0) < lin || ld >= dr.lod.y) { discard; }
+    if (dr.own.w > 0.5 && (dr.own.y > 0.0 || (dr.own.x != 0.0 && select(ld, dw, dr.own.x < 0.0) < abs(dr.own.x)))) {
+      let oq = wpos.xz - wn.xz * 0.5;
+      if (max(abs(oq.x - sc.eye.x), abs(oq.y - sc.eye.z)) < dr.own.z) {
+        let os = f32(textureLoad(ownTex, vec2i(floor(oq / 16.0)) & vec2i(i32(dr.own.w)), 0).r) / 255.0;
+        let div = max(1, i32(select(1.0 - dr.own.y, dr.own.y, dr.own.y > 0.0)));
+        let oi = (vec2i(fpos) / vec2i(div)) & vec2i(3);
+        let od = (FOGB[u32(oi.x) + u32(oi.y) * 4u] + 0.5) / 16.0;
+        var dropIt = os >= od;
+        if (dr.own.y > 0.0) { dropIt = os < od; }
+        else if (dr.own.y < -8.0) { dropIt = os > 0.0; }
+        if (dropIt) { discard; }
+        if (dr.own.y > -8.0) { mix2 = clamp(5.0 * os * (1.0 - os), 0.0, 1.0); }
+      }
+    }
+  }
+  return mix2;
+}
+`;
 
+const WGSL_VOX_Q = WGSL_LAND_HEAD + `
 struct VOut {
   @builtin(position) pos: vec4f,
   @location(0) wpos: vec3f,
@@ -413,19 +462,14 @@ const AOL = array<f32, 4>(0.588235, 0.745098, 0.882353, 1.0);
     ao = AOL[(e >> shf) & 3u];
     if ((e & 512u) != 0u) {
       let dy = select(select(0.0, d.z, ax == 2u), d.y, ax == 0u);
-      rot = min(rot + dy, select(5.0, 28.0, rot > 15.5));
+      rot = min(rot + dy, select(${(2 + LEAF_LV).toFixed(1)}, 28.0, rot > 15.5));
     }
   }
   var w = (dr.model * vec4f(lp, 1.0)).xyz;
   let wReal = w;
-  let sw = select(rot, min(rot - 14.0, 5.0), rot > 15.5 && rot < 28.5);
+  let sw = select(rot, min(rot - 14.0, ${(2 + LEAF_LV).toFixed(1)}), rot > 15.5 && rot < 28.5);
   if (sw > 2.5 && sw < 7.5 && sc.wind.z > 0.0) {
-    let wf = (sw - 2.0) / 3.0;
-    let wd = dot(w.xz, sc.wind.xy); let ws = dot(w.xz, vec2f(-sc.wind.y, sc.wind.x));
-    let wv = 0.62 * sin(wd * 0.045 - sc.windP.x + 1.3 * sin(ws * 0.031)) + 0.38 * sin(wd * 0.13 - sc.windP.y + ws * 0.05 + w.y * 0.06);
-    let hk = clamp((w.y - 40.0) / 70.0, 0.45, 2.0) * wf;
-    let lean = sc.wind.z * (0.5 + 0.5 * wv) * 0.42 * hk;
-    w.x += sc.wind.x * lean; w.z += sc.wind.y * lean;
+    w += leafSway(w, sw - 2.0);
   }
   if (sc.planet.z > 0.0) {
     let pd = max(0.0, length(w.xz - sc.planet.xy) - sc.planet.w);
@@ -450,32 +494,7 @@ const AOL = array<f32, 4>(0.588235, 0.745098, 0.882353, 1.0);
 @fragment fn fs(in: VOut) -> @location(0) vec4f {
   let pw = abs(dpdx(in.vpos)) + abs(dpdy(in.vpos));
   let dr = qDraws[qCur.idx];
-  var mix2 = 0.0;
-  if (dr.lod.x != 0.0 || dr.lod.y < 1e8 || dr.own.x != 0.0 || dr.own.y > 0.0) {
-    let lp = vec2i(in.pos.xy) >> vec2u(1u);
-    let dw = distance(in.wpos.xz, sc.eye.xz);
-    let ld = dw * (1.0 + (FOGB[u32(lp.x & 3) + u32(lp.y & 3) * 4u] / 16.0 - 0.47) * 0.1);
-    var lin = abs(dr.lod.x);
-    if (lin > 0.0) {
-      let qb = select(0.0, 1.0, in.wpos.x >= dr.lodQ.x) + select(0.0, 2.0, in.wpos.z >= dr.lodQ.y);
-      if (mod1(floor(dr.lodQ.z / exp2(qb)), 2.0) < 0.5) { lin = 0.0; }
-    }
-    if (select(ld, dw, dr.lod.x < 0.0) < lin || ld >= dr.lod.y) { discard; }
-    if (dr.own.w > 0.5 && (dr.own.y > 0.0 || (dr.own.x != 0.0 && select(ld, dw, dr.own.x < 0.0) < abs(dr.own.x)))) {
-      let oq = in.wpos.xz - in.wn.xz * 0.5;
-      if (max(abs(oq.x - sc.eye.x), abs(oq.y - sc.eye.z)) < dr.own.z) {
-        let os = f32(textureLoad(ownTex, vec2i(floor(oq / 16.0)) & vec2i(i32(dr.own.w)), 0).r) / 255.0;
-        let div = max(1, i32(select(1.0 - dr.own.y, dr.own.y, dr.own.y > 0.0)));
-        let oi = (vec2i(in.pos.xy) / vec2i(div)) & vec2i(3);
-        let od = (FOGB[u32(oi.x) + u32(oi.y) * 4u] + 0.5) / 16.0;
-        var dropIt = os >= od;
-        if (dr.own.y > 0.0) { dropIt = os < od; }
-        else if (dr.own.y < -8.0) { dropIt = os > 0.0; }
-        if (dropIt) { discard; }
-        if (dr.own.y > -8.0) { mix2 = clamp(5.0 * os * (1.0 - os), 0.0, 1.0); }
-      }
-    }
-  }
+  let mix2 = lodCut(dr, in.wpos, in.wn, in.pos.xy);
   return shadeVox(in.wpos, in.vpos, in.wn, in.wn, in.col, in.ao, in.mat, in.rot, 1.0, in.alpha, 0.0, 1.0, mix2, vec4f(0.0), pw, in.pos.xy);
 }`;
 

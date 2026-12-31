@@ -17,6 +17,7 @@
 // around (cells), cones: [[x, z]] seen without blocks, max: expansions, margin }.
 const PLAN_H = 72, PLAN_WB = 14.25, PLAN_ARC = 3, PLAN_TOL = 1.2, PLAN_YT = .12, PLAN_HW = 3, PLAN_HWR = 1.6, PLAN_LOCK = .9, PLAN_GAP = 1.45, PLAN_AHEAD = 10;   // GAP: the distance field counts whole cells, so over 1.41 keeps a cell clear (20 cm) between the car and anything
 const PLAN_INF = .15;   // cells the outline of the body is pushed out when poses are looked at: the follower (Pilot.manIn) keeps to the same body
+const PLAN_SLICE = 500;   // bodies set against the room in one slice of a search: about half a millisecond
 const PLAN_COST = { back: 1.6, gear: 14, steer: .15, turn: .05 };
 const Plan = {
   work: 0,   // what the searches cost since the start: bodies set against a room (free). Not a clock: the same on every machine, so a ratchet can hold it (tools/plancost.test.mjs, the driving arena)
@@ -91,17 +92,22 @@ const Plan = {
     for (let i = 0; i <= na; i++) { const a = -hl + 2 * hl * i / na - g.ar; pts.push([a, -hw], [a, hw]); }
     for (let j = 1; j < nb; j++) { const b = -hw + 2 * hw * j / nb; pts.push([-hl - g.ar, b], [hl - g.ar, b]); }
     const n = Math.max(1, Math.ceil(c.len / c.wid)), ax = []; for (let i = 0; i < n; i++) ax.push(-hl + 2 * hl * (i + .5) / n - g.ar);
-    return { r: margin == null ? PLAN_GAP : margin, pts, ax, ar: Math.hypot(hw, hl / n) };
+    return { r: margin == null ? PLAN_GAP : margin, pts, xy: Float64Array.from(pts.flat()), ax: Float64Array.from(ax), ar: Math.hypot(hw, hl / n) };
   },
   // first a few discs down the middle of the car: when the distance field says even the farthest point of each disc is clear by the margin
   // (less what a cell of the field may be off by) the pose is free at once, which is most poses out in the open; else the outline decides
+  // (the innermost step of every search, a hundred thousand a manoeuvre: the outline is one flat row of numbers and the field is read in place.
+  // As pairs in arrays and a call a point it was three quarters of what a search cost)
   free(room, dk, rx, rz, yaw) {
-    const s = Math.sin(yaw), cs = Math.cos(yaw), r = dk.r; this.work++;
-    if (dk.ax) { let ok = true; for (const a of dk.ax) if (room.at(rx + s * a, rz + cs * a) < (dk.ar + r) * 1.08 + 1.6) { ok = false; break; } if (ok) return true; }
-    for (const p of dk.pts) if (room.at(rx + s * p[0] + cs * p[1], rz + cs * p[0] - s * p[1]) <= r) return false; return true;
+    const s = Math.sin(yaw), cs = Math.cos(yaw), r = dk.r, D = room.D, nx = room.nx, nz = room.nz, x0 = room.x0, z0 = room.z0, ax = dk.ax, q = dk.xy; this.work++;
+    const m = (dk.ar + r) * 1.08 + 1.6; let k = 0;
+    for (; k < ax.length; k++) { const i = Math.floor(rx + s * ax[k]) - x0, j = Math.floor(rz + cs * ax[k]) - z0; if ((i < 0 || j < 0 || i >= nx || j >= nz ? 0 : D[i * nz + j]) < m) break; }
+    if (k === ax.length) return true;
+    for (let e = 0; e < q.length; e += 2) { const a = q[e], b = q[e + 1], i = Math.floor(rx + s * a + cs * b) - x0, j = Math.floor(rz + cs * a - s * b) - z0; if (i < 0 || j < 0 || i >= nx || j >= nz || D[i * nz + j] <= r) return false; }
+    return true;
   },
   // how many points of the outline stand in the margin (Pilot.manIn: a move may slide along a wall, never press into it)
-  hits(room, dk, rx, rz, yaw) { const s = Math.sin(yaw), cs = Math.cos(yaw); let n = 0; for (const p of dk.pts) if (room.at(rx + s * p[0] + cs * p[1], rz + cs * p[0] - s * p[1]) <= dk.r) n++; return n; },
+  hits(room, dk, rx, rz, yaw) { const s = Math.sin(yaw), cs = Math.cos(yaw), q = dk.xy; let n = 0; for (let e = 0; e < q.length; e += 2) if (room.at(rx + s * q[e] + cs * q[e + 1], rz + cs * q[e] - s * q[e + 1]) <= dk.r) n++; return n; },
   // the length of the way from every cell of the room to (gx, gz) for a point that keeps `clear` cells from everything (8 neighbours)
   hol(room, gx, gz, clear) {
     const k0 = Math.floor(gx) + ',' + Math.floor(gz) + ',' + clear, ch = room.hc || (room.hc = new Map()); if (ch.has(k0)) return ch.get(k0);
@@ -146,7 +152,7 @@ const Plan = {
   },
   // the whole search at once (see gen)
   search(c, gx, gz, gyaw, o = {}) { const G = this.gen(c, gx, gz, gyaw, o); let r; do r = G.next(); while (!r.done); return r.value; },
-  // the search, a slice at a time: a generator that yields every few hundred poses (Pilot.job spreads it over frames, so a driver thinking
+  // the search, a slice at a time: a generator that yields every PLAN_SLICE bodies set against the room (Pilot.job spreads it over frames, so a driver thinking
   // never stalls the game) and returns { P, n, g, room } or null. o: arc (cells a move), lock (share of full lock), cell / nh (the grid of
   // poses: cells, headings a turn), sp (outline points), margin, max (poses looked at), hw (weight of the heuristic), rs (false: the old
   // heuristic, no Reeds–Shepp: as in build 347), room, R, cones, tol, yt, turn (see Plan.turn), not (what Pilot.man was held on here, c.mno: the first move is none of those)
@@ -191,9 +197,10 @@ const Plan = {
     const tans = steers.map(d => Math.tan(d)), st = ARC / NS;
     // (the loop is a function of its own, the generator only hands out its slices: a loop inside a generator is run unoptimised, every
     // number of it an object made, which was most of what a search cost)
-    let held = 0;
-    const run = () => { while (heap.length && n < max) {
-      if ((n & 255) === 255 && !held) return held = 1, false; held = 0;
+    // (a slice is measured by the bodies set against the room, not by the poses: a pose among walls with its shots at the goal costs a hundred
+    // times one in the open, and 256 of them were 10 to 60 ms of a frame in which the driver had 3)
+    const run = () => { const w1 = this.work + PLAN_SLICE; while (heap.length && n < max) {
+      if (this.work >= w1) return false;
       const i = pop(), a = N[i]; n++;
       const k0 = key(a.x, a.z, a.y); if (best.get(k0) < a.g - 1e-6) continue;
       if (RS_HYP(a.x - rgx, a.z - rgz) < tol && Math.abs(_wrap(a.y - gyaw)) < yt) { end = i; break; }

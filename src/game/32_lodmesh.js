@@ -20,7 +20,7 @@ const LodMesh = {
   vis(id, fill) {
     if (id >= 0 && id < 65536 && this._vg[id] === this._gen) return this._v[id];
     _lmQ[15] = 0; fill(id, _lmQ, 0);
-    const w = _lmQ[15] === 2 || _lmQ[15] === 16 ? _lmQ[15] + 3 : _lmQ[15];
+    const w = _lmQ[15] === 2 || _lmQ[15] === 16 ? 2 + LEAF_LV : _lmQ[15];
     const v = ((_lmQ[8] * 256 + _lmQ[9]) * 256 + _lmQ[10]) * 65536 + (_lmQ[13] * 256 + w) + 1;
     if (id >= 0 && id < 65536) { this._vg[id] = this._gen; this._v[id] = v; }
     if (!this._cid.has(v)) this._cid.set(v, id);

@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  790: {
+  792: {
     ru: [
       "🗿 Посреди ровной земли теперь вырастают одинокие горы: гладкие каменные купола, острые пики, столовые скалы и группы каменных башен. Они редкие, видны издалека и стоят там, где гор не ждёшь",
       "🪨 Из земли торчат огромные наклонные плиты: по спине можно взойти на гребень, а под нависающим краем спрятаться. Лес у подножия расступается, а новые города встают рядом, а не поверх",
@@ -11,6 +11,30 @@ export const NOTES = {
     en: [
       "🗿 Lone mountains now rise from level land: smooth rock domes, sharp peaks, buttes and groups of stone towers. They are rare, seen from far away and stand where no mountain is expected",
       "🪨 Huge tilted slabs stick out of the ground: walk up the back to the crest, or shelter under the overhanging edge. The wood parts at their foot, and new towns stand beside them, not on top",
+    ],
+  },
+  791: {
+    ru: [
+      "⚡ Мир, в котором ты много копал и строил, больше не тормозит: игра перестала десять раз в секунду пересматривать все старые раскопки. Трава и снег отрастают как прежде",
+      "⚡ Езда плавнее, особенно на телефоне: землю под поверхностью, которую никто не видит, игра больше не собирает, а трава на новых местах появляется с меньшей работой",
+      "🚗 Водители вокруг думают вместе не дольше трёх тысячных секунды на кадр, а улицы города впереди готовятся заранее, без рывка на въезде",
+      "🗺️ Миникарта больше не строит дороги далёких мест прямо посреди кадра",
+    ],
+    en: [
+      "⚡ A world you have dug and built in a lot no longer slows down: the game has stopped looking through all the old diggings ten times a second. Grass and snow grow back as before",
+      "⚡ Driving is smoother, on a phone above all: the ground below the surface that nobody sees is no longer put together, and grass in new places takes less work",
+      "🚗 All the drivers around think for three thousandths of a second a frame at most, together, and the streets of the town ahead are made ready beforehand, with no jolt on the way in",
+      "🗺️ The small map no longer builds the roads of far places in the middle of a frame",
+    ],
+  },
+  790: {
+    ru: [
+      "🌾 Гладкая трава разной высоты растёт и в режиме ⚡ WebGPU: тот же луг, те же хлеба и цветы, тот же ветер, что в обычном режиме",
+      "🌬️ Кусты, папоротники и кочки гнутся на ветру целиком, от корня к верхушке: ни листья, ни цветы больше не разъезжаются кубиками по земле",
+    ],
+    en: [
+      "🌾 Smooth grass of many heights grows in the ⚡ WebGPU mode too: the same meadow, corn, flowers and wind as in the usual mode",
+      "🌬️ Bushes, ferns and tussocks bend in the wind as one, from the foot to the top: neither leaves nor flowers slide over the ground in cubes any more",
     ],
   },
   789: {
