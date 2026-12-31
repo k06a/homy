@@ -830,7 +830,7 @@ const Walk = {
     Wx.live = Wx.on ? fk >= 0 ? BigMap.flyWx() : 1 : 0;
     Navi.tick(w, p); BigMap.tick(w, p);
     if (Quake.amp > .01) { cam.eye[0] += Quake.ox; cam.eye[1] += Quake.oy; cam.eye[2] += Quake.oz; }
-    Beam.frame(cam);
+    Beam.frame(cam); Shaft.take(); Tone.tick(dt, p, w);
     if (VR.two) VR.draw(cam, c => this.eye(c, t, hit));
     else if (Pano.on) Pano.draw(cam, c => this.eye(c, t, hit));
     else if (BigMap.on && fk < 0) BigMap.draw3d(w, p, this.vis);

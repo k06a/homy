@@ -89,7 +89,7 @@ const Shadow = {
     const c = this.cam[0]; c.di = c.from = c.done = c.spent = 0; c.bud = 1e9; c.more = false;
     c.take = function (nq) { const i = this.di++; if (i < this.from) return false; if (this.spent >= this.bud) { this.more = true; return false; } this.spent += nq * 2; this.done = i + 1; return true; };
     for (let i = 0; i < 3; i++) this.st.push({ ok: false, L: [0, 1, 0], c: [0, 0, 0], R: 1, t: 0, layer: i });
-    for (let i = 0; i < 2; i++) this.views.push({ rect: [0, 0, 1, 1], e: [0, 0, 0], f: [0, 0, 1], r: [1, 0, 0], u: [0, 1, 0], z: [0, 0] });
+    for (let i = 0; i < 2; i++) this.views.push({ rect: [0, 0, 1, 1], e: [0, 0, 0], f: [0, 0, 1], r: [1, 0, 0], u: [0, 1, 0], z: [0, 0], vp: new Float32Array(16) });
   },
   // layers: three still maps and a spare one (they change places), and the movers' map (always the fifth)
   alloc(size) {
@@ -233,11 +233,11 @@ const Shadow = {
     if (this.nv > 1) return;
     const v = this.views[this.nv++], t = Math.tan(cam.fov / 2), sx = cam.sx || t * cam.aspect, sy = cam.sy || t, f = cam.sf || cam.f, c = Render.cur;
     for (let i = 0; i < 3; i++) { v.e[i] = cam.eye[i]; v.f[i] = f[i]; v.r[i] = cam.r[i] * sx; v.u[i] = cam.u[i] * sy; }
-    v.rect[0] = c[0]; v.rect[1] = c[1]; v.rect[2] = c[2]; v.rect[3] = c[3]; v.z[0] = cam.p[10]; v.z[1] = cam.p[14];
+    v.rect[0] = c[0]; v.rect[1] = c[1]; v.rect[2] = c[2]; v.rect[3] = c[3]; v.z[0] = cam.p[10]; v.z[1] = cam.p[14]; v.vp.set(cam.vp);
   },
   // uniforms of the post pass
   post(u) {
-    const n = this.ok && Sky.ray[0] + Sky.ray[1] + Sky.ray[2] > .004 ? this.nv : 0;
+    const n = this.ok && Sky.ray[0] + Sky.ray[1] + Sky.ray[2] > .004 && !Shaft.live ? this.nv : 0;
     this.bind(u, n > 0); gl.uniform4f(u.uRay, Sky.ray[0], Sky.ray[1], Sky.ray[2], n);
     if (!n) return;
     gl.uniform3fv(u.uRayL, Sky.L);

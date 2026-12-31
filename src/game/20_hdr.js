@@ -31,8 +31,9 @@
 //   says why (Hdr.lit, Hdr.why, Hdr.onoff): the switch shows what the screen shows.
 const FS_BDOWN = `#version 300 es
 precision highp float;
-uniform sampler2D uT; uniform vec2 uPx; uniform float uFirst; out vec4 o;
+uniform sampler2D uT; uniform vec2 uPx; uniform float uFirst; out vec4 o;   // uFirst: 1 — what is over white, 2 — the same as light (the square of a picture value), not as the value
 vec3 S(vec2 uv){ vec3 c = texture(uT, uv).rgb;
+  if (uFirst > 1.5) { float pk = max(c.r, max(c.g, c.b)), l = pk*pk; return c*c*(max(l - 1., 0.)/max(l, 1e-4)); }
   if (uFirst > .5) { float br = max(c.r, max(c.g, c.b)), rq = clamp(br - ${GLOW.thr.toFixed(2)} + ${GLOW.knee.toFixed(2)}, 0., ${(2 * GLOW.knee).toFixed(2)});
     rq = rq*rq/${(4 * GLOW.knee).toFixed(2)}; c *= max(rq, br - ${GLOW.thr.toFixed(2)})/max(br, 1e-4); }   // only what is over white, with a soft knee
   return c; }
@@ -47,7 +48,7 @@ void main(){
   o = vec4((b0*w0 + b1*w1 + b2*w2 + b3*w3 + b4*w4)/(w0 + w1 + w2 + w3 + w4), 1.);
 }`;
 const Glare = {
-  P: null, t: null, f: null, w: 0, h: 0, n: 0, k: 0, black: null,
+  P: null, t: null, f: null, w: 0, h: 0, n: 0, k: 0, black: null, lin: true,   // lin: light adds up as light (squares of the picture values), so a small halo shows in the dark and not on a lit wall
   // the bloom of this frame (half the picture's size, with its mip levels) or a black one
   tex() { return this.live() ? this.t : this.blk(); },
   live() { return Glow.ok && this.k > 0 && this.n > 0; },
@@ -69,7 +70,7 @@ const Glare = {
     this.size(rt.w, rt.h);
     const P = this.P || (this.P = compile(VS_FS, FS_BDOWN));
     gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0);
-    gl.useProgram(P.p); gl.uniform1i(P.u.uT, 0); gl.uniform2f(P.u.uPx, 1 / rt.w, 1 / rt.h); gl.uniform1f(P.u.uFirst, 1);
+    gl.useProgram(P.p); gl.uniform1i(P.u.uT, 0); gl.uniform2f(P.u.uPx, 1 / rt.w, 1 / rt.h); gl.uniform1f(P.u.uFirst, this.lin ? 2 : 1);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.f); gl.viewport(0, 0, this.bw, this.bh);
     gl.bindTexture(gl.TEXTURE_2D, rt.col); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

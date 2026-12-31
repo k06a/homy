@@ -379,7 +379,7 @@ window.G = {
   Horizon, scrollsAt, Seaway, SEAWAY, Bascule, Shut, Runs, LightT, Bear, BEAR, Detail, DETAIL_ST, DETAIL_CUL,
   Finds, FINDS, FINDS_PLACES, PLACE_UI, Side, POOLW, Jobs, JobQ, Shares, JOB, JOB_WHO, Spawn, Vox, WK_CAP, ST_KEEP, MEM_BASE, MEM_ALL, LV, LVS,
   ART_NO, Drop, DROP, GRAV, MODQ, Facts, SP, Sp, Vine, FarmFolk, Neon, NEON, Edge, BUILD, Ground, GROUND, RdFar, RDFAR,
-  Vill, Estate, EST_TY, Rotor, ROTOR, GENV, GFLOOR, Glow, GLOW, Glare, Hdr, Wgpu, Occ, Slip, SLIP, Pen, PEN, PEN_KIND,
+  Vill, Estate, EST_TY, Rotor, ROTOR, GENV, GFLOOR, Glow, GLOW, Glare, Shaft, SHAFT, Tone, TONE, Hdr, Wgpu, Occ, Slip, SLIP, Pen, PEN, PEN_KIND,
   Herd, HERD, Flock, FLOCK_SP, Hull, HULL, Helm, HELM, Hover, HOVER, UFO_BODY, Weave, Sport, SPORT, SPORT_MD,
   Ball, BALL, Shape, SHC, Arm, ARM, RS, Ships, Port, SHIP, frame, Camera, Guard, GUARD, Perf, PERF_SCEN, GpuT,
   Till, TILL, TILL_K, TILL_V, Camp, CAMP, Under, UG, Hitch, HITCH, TOW, Fair, FAIR, Post, POST, Caravan, CARAVAN,
