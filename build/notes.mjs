@@ -5,11 +5,13 @@
 export const NOTES = {
   790: {
     ru: [
+      "⚡ Мир, в котором ты много копал и строил, больше не тормозит: игра перестала десять раз в секунду пересматривать все старые раскопки. Трава и снег отрастают как прежде",
       "⚡ Езда плавнее, особенно на телефоне: землю под поверхностью, которую никто не видит, игра больше не собирает, а трава на новых местах появляется с меньшей работой",
       "🚗 Водители вокруг думают вместе не дольше трёх тысячных секунды на кадр, а улицы города впереди готовятся заранее, без рывка на въезде",
       "🗺️ Миникарта больше не строит дороги далёких мест прямо посреди кадра",
     ],
     en: [
+      "⚡ A world you have dug and built in a lot no longer slows down: the game has stopped looking through all the old diggings ten times a second. Grass and snow grow back as before",
       "⚡ Driving is smoother, on a phone above all: the ground below the surface that nobody sees is no longer put together, and grass in new places takes less work",
       "🚗 All the drivers around think for three thousandths of a second a frame at most, together, and the streets of the town ahead are made ready beforehand, with no jolt on the way in",
       "🗺️ The small map no longer builds the roads of far places in the middle of a frame",
@@ -17,12 +19,14 @@ export const NOTES = {
   },
   789: {
     ru: [
-      "⚡ Мир, в котором ты много копал и строил, больше не тормозит: игра перестала десять раз в секунду пересматривать все старые раскопки. Трава и снег отрастают как прежде",
-      "🚗 Когда водитель рядом решает, как развернуться в тесноте, кадр больше не замирает: он думает понемногу",
+      "🛣️ Дороги размечены там, где они встречаются: видно, кто кому уступает. У второстепенной дороги есть линия и треугольник «уступи», у шоссе раскрыта разделительная полоса, у кольца обведён островок, перед рельсами стоп-линия (в новых мирах)",
+      "🏘️ В городах улица, которая вливается в другую, заканчивается линией «уступи», а перед ней осевая сплошная (в новых мирах)",
+      "🚜 Грунтовка больше не выгрызает край асфальта, а шоссе у въезда в город плавно сужается до улицы (в новых мирах)",
     ],
     en: [
-      "⚡ A world you have dug and built in a lot no longer slows down: the game has stopped looking through all the old diggings ten times a second. Grass and snow grow back as before",
-      "🚗 When a driver nearby works out how to turn round in a tight place the picture no longer freezes: he thinks a little at a time",
+      "🛣️ Roads are marked where they meet, so you see who gives way: the lesser road has a line and a triangle, a highway opens its median, a roundabout has a line round its island, and there is a stop line before the rails (in new worlds)",
+      "🏘️ In towns a street that joins another one ends in a give-way line, with a solid centre line before it (in new worlds)",
+      "🚜 A dirt track no longer bites into the edge of the asphalt, and a highway narrows to a street where it enters a town (in new worlds)",
     ],
   },
   788: {
