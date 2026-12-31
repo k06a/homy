@@ -15,7 +15,7 @@ const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive
 export function load(extra = [], more = {}, expose = '') {
   const sibs = {
     '32_land': ['32_land_gen', '32_land_lod', '32_land_pool', '32_land_stream'],
-    '34_settle': ['34_settle_plan'],
+    '34_settle': ['34_settle_plan', '35_marks'],
     '35_span': ['35_xing'],
     '35_track': ['35_track_prof'],
     '40_house': ['40_house_build'],

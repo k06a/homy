@@ -634,6 +634,7 @@ yield 'footpaths';
       segs.length = 0; for (const g of G) if (!g[5].av) { const ax = g[0] - ox, az = g[1] - oz, bx = g[2] - ox, bz = g[3] - oz; segs.push([ax, az, bx, bz, g[4], SW ? g[5].sw : 0, Math.hypot(bx - ax, bz - az), g[5]]); }
       yield 'joints';
       Street.paint({ segs, m, S, own, ROAD, LINE });
+      if ((L.T || 0).gw >= RD_MARK_GW) { yield 'lines'; Joints.meet({ segs, m, S, own, ROAD, LINE, zeb: P.zeb, ox, oz }); }
     }
     yield 'markings';
     if (kind > 0) P.kerb = Street.bays({ P, segs, m, S, own, ROAD, LINE, WALK, LOT: SM.LOT });
