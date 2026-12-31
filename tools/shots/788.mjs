@@ -1,14 +1,12 @@
-// Build 788: roads are marked where they meet, seed 20261129, from above at noon: the roundabout at (4505, -2983) with the give-way lines of its
-// highways, the crossroads at (-3147, -8762), a junction of the city at (4142, -2243), and the highway that closes in to a street at the gate of a town at (579, -9193).
-import { game, TOWN, view } from './lib.mjs';
-const LOOK = (x, z, up) => `G => { G.Walk.dayT = 300; G.Wx.setMode(1); G.Fp.on = false; const T = G.Walk.w.T; return [${x}, ${z} - ${up} * .3, T.at(${x}, ${z}) + ${up}, 0, -1.28]; }`;
-const shot = (name, note, title, x, z, up) => ({ name, note, title, steps: [...view(LOOK(x, z, up), 1), ...view(LOOK(x, z, up), 1, 40000, true)] });
+// Build 788: what gives way to a body does not hold the eye (Land.eyeRay, tools/eyeway.test.mjs): the camera behind the back among
+// the reeds of a pond stays where it is set, and the walker stands on the ground among the glowing flowers of a wood, not on their stems.
+import { game, LOAD } from './lib.mjs';
+const P = { type: 'cottage', site: [], biome: 'meadow', trees: 2, town: 1, lot: 5, area: 3 };
+const stand = (x, z, yaw, pitch, zoom) => [`(()=>{ const W = G.Walk, p = W.p, w = W.w; if (p.fly) W.act('fly'); G.Wx.take(1); G.Quality.lock = 5; Object.assign(p, { x: ${x}, z: ${z}, y: w.T.at(${x}, ${z}) + 3, vy: 0, yaw: ${yaw}, pitch: ${pitch} }); W.setZoom(${zoom}); return 1 })()`, 'wait:20000', LOAD, 'wait:12000'];
 export default {
-  start: game(TOWN, 20261129),
+  start: game(P, 323441721),
   shots: [
-    shot('ring', 1, '🛣️ A roundabout: who comes in gives way', 4505, -2983, 150),
-    shot('crossroads', 1, '🛣️ The lesser road ends in a give-way line', -3147, -8770, 110),
-    shot('town', 2, '🏘️ Streets that join another one end in a line', 4142, -2235, 130),
-    shot('gate', 3, '🚜 A highway narrows to a street where it enters a town', 605, -9230, 130),
+    { name: 'reeds-behind', note: 1, title: '🎥 The camera behind the back among the reeds of a pond', steps: stand(80, -327, .7, -.2, .4) },
+    { name: 'wood-flowers', note: 2, title: '🌸 Among the glowing flowers of a wood', steps: stand(909.5, -424, 0, -.35, .25) },
   ],
 };

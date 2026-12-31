@@ -680,12 +680,22 @@ class Land {
   solid(x, y, z) {
     if (y < 0) return true; if (y >= LSY) return false;
     const id = this.get(x, y, z);
-    if (id && this.transp[id] < 2) {
-      return this.plant[id] ? !(this.veh || this.rooted(x, y, z)) : !(this.veh && this.shroom[id] === 1 && Grass.small(this, x, y, z));
-    }
+    if (id && this.transp[id] < 2) return !(this.veh ? this.yields(x, y, z, id) : this.plant[id] ? this.rooted(x, y, z) : id === this.B.dot && this.stem(x, y, z));
     return this.occAt(x, y, z) !== 0;
   }
   rooted(x, y, z) { for (let k = 1; k <= GRASS.up; k++) { const b = this.get(x, y - k, z); if (!this.plant[b]) return !this.soft[b]; } return true; }
+  // can a plant stand on this block, does it lie over one as a cap: anything solid (a leaf and a roof of turf too), not water, not air
+  holds(id) { return id > 0 && !this.plant[id] && this.transp[id] !== 2; }
+  // is this cell of B.dot the pale stem of a glowing flower: a few cells of it on the ground with a glow over them and no cap over the glow
+  // (a mushroom has one). The flower is a plant with its stem: a body walks through it, the blades draw it (Blade.strip)
+  // (get: the block k cells above, for one who holds a copy of the cells)
+  stem(x, y, z, get = k => this.get(x, y + k, z)) {
+    const dot = this.B.dot; let a = 0, b = 0; while (a - b < 5 && get(a + 1) === dot) a++; while (a - b < 5 && get(b - 1) === dot) b--;
+    if (a - b > 4 || this.pm[get(a + 1)] !== MAT.biolum) return false; const g = get(b - 1);
+    return !this.shroom[g] && this.holds(g) && !this.holds(get(a + 2));
+  }
+  // does block id at this cell give way to what comes (a wheel, the eye of a camera): a low plant, a small mushroom
+  yields(x, y, z, id) { return this.plant[id] === 1 || this.shroom[id] === 1 && Grass.small(this, x, y, z); }
   initOcc() {}
   ac(x, y, z) {
     if (y < 0) return MAT.dirt + 1; if (y >= LSY) return 0;
@@ -754,7 +764,8 @@ class Land {
   }
   inOff() { if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.setOwn(null, 0, 0, 0, 0); Wgpu.setLod(0, 1e9, 0, 0, 0); } else { gl.uniform4f(PM.u.uOwn, 0, 0, 0, 0); gl.uniform2f(PM.u.uLod, 0, 1e9); } }
   ffar(key) { const o = this.forg(key), px = this.px, pz = this.pz; return Math.hypot(Math.max(o[0] - px, 0, px - o[0] - 32), Math.max(o[1] - pz, 0, pz - o[1] - 32)); }
-  raycast(ox, oy, oz, dx, dy, dz, maxT, skipInst) {
+  eyeRay(ox, oy, oz, dx, dy, dz, maxT, skipInst) { return this.raycast(ox, oy, oz, dx, dy, dz, maxT, skipInst, 1); }   // the way of a camera: what gives way does not hold it
+  raycast(ox, oy, oz, dx, dy, dz, maxT, skipInst, eye) {
     let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);
     const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
     const tdx = dx ? Math.abs(1 / dx) : Infinity, tdy = dy ? Math.abs(1 / dy) : Infinity, tdz = dz ? Math.abs(1 / dz) : Infinity;
@@ -765,7 +776,7 @@ class Land {
     for (let i = 0; i < 2000 && t <= maxT; i++) {
       if (y >= 0 && y < LSY) {
         if (x >> 4 !== lx || z >> 4 !== lz) { lx = x >> 4; lz = z >> 4; if (Land.fr && !this.sg && !this.cols.has(ckey(lx, lz))) return null; }
-        const id = this.get(x, y, z); if (id && this.transp[id] !== 2) return { x, y, z, nx, ny, nz, t, id, inst: 0 };
+        const id = this.get(x, y, z); if (id && this.transp[id] !== 2 && !(eye && this.yields(x, y, z, id))) return { x, y, z, nx, ny, nz, t, id, inst: 0 };
         const o = this.occAt(x, y, z); if (o && o !== skipInst) return { x, y, z, nx, ny, nz, t, id: 0, inst: o };
       }
       if (tx < ty && tx < tz) { x += sx; t = tx; tx += tdx; nx = -sx; ny = 0; nz = 0; }

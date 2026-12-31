@@ -44,7 +44,7 @@ const Crash = {
         for (let Y = by; Y < by + top; Y++) {
           const id = w.get(X, Y, Z);
           if (!id) { if (w.occAt(X, Y, Z)) { hard = true; hcs.push(X, Y, Z, 0); } continue; }   // furniture stays (a lamp post, a bench): only the vehicle is dented
-          if (w.transp[id] === 2 || w.plant[id] || w.shroom[id] === 1 && Grass.small(w, X, Y, Z)) continue;   // plants (grass, flowers, reeds, crops) lie down under the wheels (79_grass.js), they do not break
+          if (w.transp[id] === 2 || w.yields(X, Y, Z, id)) continue;   // plants (grass, flowers, reeds, crops) lie down under the wheels (79_grass.js), they do not break
           const st = CRASH_S[w.pm[id]]; if (!st) { hard = true; hcs.push(X, Y, Z, id); continue; }
           if (CRASH_SOIL[w.pm[id]] && Y < by + DRIVE_STEP) continue;   // a hillside is cut down to a step the wheels then climb
           cells.push(X, Y, Z, id); cost += st;

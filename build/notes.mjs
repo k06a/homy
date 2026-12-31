@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  788: {
+  789: {
     ru: [
       "🛣️ Дороги размечены там, где они встречаются: видно, кто кому уступает. У второстепенной дороги есть линия и треугольник «уступи», у шоссе раскрыта разделительная полоса, у кольца обведён островок, перед рельсами стоп-линия (в новых мирах)",
       "🏘️ В городах улица, которая вливается в другую, заканчивается линией «уступи», а перед ней осевая сплошная (в новых мирах)",
@@ -13,6 +13,16 @@ export const NOTES = {
       "🛣️ Roads are marked where they meet, so you see who gives way: the lesser road has a line and a triangle, a highway opens its median, a roundabout has a line round its island, and there is a stop line before the rails (in new worlds)",
       "🏘️ In towns a street that joins another one ends in a give-way line, with a solid centre line before it (in new worlds)",
       "🚜 A dirt track no longer bites into the edge of the asphalt, and a highway narrows to a street where it enters a town (in new worlds)",
+    ],
+  },
+  788: {
+    ru: [
+      "🎥 Камера за спиной больше не дёргается в траве: хлеба, камыш и цветы её не держат, а стены и деревья держат как прежде",
+      "🌸 Светящиеся лесные цветы больше не ступеньки: по ним идёшь ровно, они ложатся под ногами и вырастают снова",
+    ],
+    en: [
+      "🎥 The camera behind your back no longer jerks in the grass: corn, reeds and flowers do not hold it, walls and trees do as before",
+      "🌸 The glowing flowers of the woods are no steps any more: you walk through them evenly, they lie down under the feet and grow again",
     ],
   },
   787: {
