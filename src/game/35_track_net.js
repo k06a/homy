@@ -31,6 +31,7 @@ const LN_UT2 = LN_UC - LN_LL / 2 - LN_Y, LN_UL0 = LN_UT2 + LN_Y, LN_UL1 = LN_UL0
 const LN_VS = 15, LN_AS = 1.5, LN_PT = 6, LN_CPL = 12, LN_DA = 20;   // shunting speed (11 km/h) and acceleration, setting the points (s), coupling and the brake test (s), the passengers getting out at a terminus (s)
 const LN_LC = RL_CARS * RL_U + (RL_CARS - 1) * RL_GAP;   // the coaches of a train, end to end
 const LN_LOOP = .3, LN_G2 = 600;   // the share of regions with 3+ towns that keep a loop; the traffic (gravity model) over which a line is doubled
+const RL_PLAN_GW = 155;   // the plan of a line asks for no sea lane (Rail.room)
 const RL_SHUT_GW = 151;   // (Rail.shut)
 const LN_ST = 300;   // half the straight piece of a station on a line
 const LN_BL = 1500, LN_SGO = 15;   // the longest block between two signals (300 m), how long before its departure a train gets the road (s)
@@ -378,7 +379,7 @@ Object.assign(Rail, {
       for (let i = 0, i0 = -1; i <= o.n; i++) {
         let inb = false; if (i < o.n) { const t = clamp(((o.px[i] - ax) * ex + (o.pz[i] - az) * ez) / L2, 0, 1); inb = Math.hypot(o.px[i] - ax - ex * t, o.pz[i] - az - ez * t) < W; }
         if (inb) { if (i0 < 0) i0 = i; continue; } if (i0 < 0) continue;
-        const c = (i0 + i - 1) / 2, [lo, hi] = this.room(T, o, c, (i - i0) / 2 + 1); i0 = -1;
+        const c = (i0 + i - 1) / 2, [lo, hi] = this.room(T, o, c, (i - i0) / 2 + 1, 1); i0 = -1;
         n += (y - up >= lo && y - up <= hi) || (y + up >= lo && y + up <= hi) ? 1 : LN_XBAD;
       }
     }
@@ -402,7 +403,7 @@ Object.assign(Rail, {
           if (Math.abs(r.px[i] - ax) > 2 * RD_STEP || Math.abs(r.pz[i] - az) > 2 * RD_STEP) continue;
           const cx = r.px[i], cz = r.pz[i], dx = r.px[i + 1] - cx, dz = r.pz[i + 1] - cz, den = (bx - ax) * dz - (bz - az) * dx; if (Math.abs(den) < 1e-6) continue;
           const t = ((cx - ax) * dz - (cz - az) * dx) / den, u = ((cx - ax) * (bz - az) - (cz - az) * (bx - ax)) / den; if (!(t >= 0 && t <= 1 && u >= 0 && u <= 1)) continue;
-          const k = Math.min(8, 2 * RL_W / Math.max(.05, Math.abs(den) / (Math.hypot(bx - ax, bz - az) * Math.hypot(dx, dz))) / RD_STEP) + 1, A = this.room(T, o, a + t, k), B = this.room(T, r, i + u, k);
+          const k = Math.min(8, 2 * RL_W / Math.max(.05, Math.abs(den) / (Math.hypot(bx - ax, bz - az) * Math.hypot(dx, dz))) / RD_STEP) + 1, A = this.room(T, o, a + t, k, 1), B = this.room(T, r, i + u, k, 1);
           if (A[1] - B[0] < up && B[1] - A[0] < up) return s;
         }
       }

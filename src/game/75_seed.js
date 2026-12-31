@@ -68,7 +68,8 @@
 // margins of sand, gravel, mud and turf; a high cut or bank is uneven and benched, a way has a verge of gravel, stones lie where its bank stands in
 // water, and bushes grow on its skirts
 // gw 154: roads are marked where they meet (35_marks.js RD_MARK_GW): the greater road keeps its lines, the lesser one gives way at a line
-// gw 155: no verge of a way runs over the island of a roundabout (31_ecotone.js VERGE_ISL_GW); crags (31_terrcrag.js CRAG_GW): on a calm plain a lone mountain stands up (a dome, a peak, a butte, stone towers) or slabs of tilted rock stand out of the ground, with room under their fronts
+// gw 155: no verge of a way runs over the island of a roundabout (31_ecotone.js VERGE_ISL_GW); a line being laid asks for no sea lane and crosses itself nowhere (35_track_net.js RL_PLAN_GW); every road into a town hangs on its one network (34_weave.js WV_LINK_GW);
+// crags (31_terrcrag.js CRAG_GW): on a calm plain a lone mountain stands up (a dome, a peak, a butte, stone towers) or slabs of tilted rock stand out of the ground, with room under their fronts
 const GENV = { gh: 14, gl: 13, gw: 155 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 12, gl: 12, gw: 122 };

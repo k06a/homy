@@ -104,9 +104,13 @@ const TrackProf = {
   // the heights a hold with a flat piece of k points each way may take at point i of R, between what cannot move (its platforms, its joints, the
   // settlements it passes; the crossings close by follow a track and do not count): [lo, hi], asked at both ends of the flat. A line that
   // comes down to its station at the full grade has no room for a flat piece at the height it has there, only lower
-  room(T, R, i, k) {
-    this.pre0(T, R); const s = RD_CLS[7].sl * RD_STEP; let lo = -1e9, hi = 1e9;
-    for (const e of [i - k, i + k]) for (const h of R.H0) { const m = Math.max(0, this.dI(R, R.ln ? clamp(e, 0, R.n - 1) : e, h.c) - h.k) * s; lo = Math.max(lo, h.y - m); hi = Math.min(hi, h.y + m); }
+  // plan: 1 — asked while a line is still being laid (Rail.xhold, xcount, xrail): the holds of the land and the towns alone. The sea lanes
+  // hold a line too, but a lane is known only once its harbour is, and a harbour asks for the plans of the ways around it (Port.planned):
+  // a plan that asked for the lanes would close the circle and read a harbour half made (docs/ARCHITECTURE.md, the layers)
+  room(T, R, i, k, plan) {
+    let H; if (plan && !R.ln && T.gw >= RL_PLAN_GW) { H = R.Hp; if (!H) { const q0 = T.q, w0 = WL; T.q = 0; H = R.Hp = this.passes(T, R); T.q = q0; WL = w0; } } else { this.pre0(T, R); H = R.H0; }
+    const s = RD_CLS[7].sl * RD_STEP; let lo = -1e9, hi = 1e9;
+    for (const e of [i - k, i + k]) for (const h of H) { const m = Math.max(0, this.dI(R, R.ln ? clamp(e, 0, R.n - 1) : e, h.c) - h.k) * s; lo = Math.max(lo, h.y - m); hi = Math.min(hi, h.y + m); }
     return [lo, hi];
   },
   // the half width of the bed of track R under road O that crosses it at iR: the widest of the pieces the road lies over. The bed as the
