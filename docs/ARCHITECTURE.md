@@ -1258,6 +1258,9 @@ and stretches full of light take turns; and somebody lives in every hall. Nothin
   flock, under a road, a trail, a lift, a mill or a giant tree, along the whole stretch that has no rock over it (`deepRoof`). What stands there
   is settled first and never asks the deep back; what is placed after (small trees, lairs, odds) asks `cavOpen`.
   A slab of tilted rock hangs over a room: the caves count from the ground under it (`deepAt`), not from its back, and no way out opens there.
+- *Rock over a cave, or the sky.* A roof of less than four cells falls in (`Land._caveFall`): a gallery that comes near a slope opens in one
+  piece. Which columns are open is told by the smooth shape of the walls and a lone column goes with its neighbours, so no crust full of
+  holes and no stone in the air is left at the edge.
 - *Kinds by a tiling.* A quarter of a cell draws the kind of its hall from one of four sets with nothing in common, laid out as a 2 × 2
   tile (`DEEP_KIND`): two neighbours can not agree.
 
