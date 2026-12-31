@@ -1264,13 +1264,16 @@ and stretches full of light take turns; and somebody lives in every hall. Nothin
 A hall is dressed by `HALL[kind]` (`32_land_hall.js`): bodies as functions of the place, so it comes out whole whatever column is made first.
 Who lives there is a generator like the night life (`72_cavern.js`): the seed says who, the clock of the world says where, the page asks a worker for the
 halls and lines of a cell (`Facts` 'deep') and makes no land in a frame. A walker goes along `c.ways`, so it never needs to go round anything.
+*Nobody walks through anybody.* A passage belongs to one family, one between two halls half to each. A family goes in single file a body's length
+apart, queues at the end of its route, and the last to come goes back first; when one of them minds the player, the clock of the whole file does.
+Swimmers and flyers of a kind go round at one pace, each at its own share of the round, each kind at its own height.
 
 **Applies to** every new hall (a row of `HALL`, `DEEP_KIND`, `CAVERN_HALL`, `CAVERN_UI`), every new dweller (an item of the shelf `deep`, a row of
 `CAVERN_KIND`) and whatever else is made cell by cell and must go on over the border.
 
 **Test.** `node tools/deep.test.mjs`: the same passages in a fresh game, the gates of both sides, one network over the cells of three worlds, no two
 neighbours of a kind; in the voxels of whole cells a walk from a gate to every other gate, hall, way out and pit, and no hanging water.
-`node tools/cavern.test.mjs`: every species met, nobody jumps, a walker has a floor, a swimmer water and a flyer air; what each makes of the player.
+`node tools/cavern.test.mjs`: every species met, nobody jumps, no two bodies in one place, a walker has a floor, a swimmer water and a flyer air; what each makes of the player.
 
 ### Under the ground is where the sky is shut off
 

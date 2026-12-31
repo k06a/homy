@@ -3,19 +3,21 @@
 // seed alone who lives in which hall and which gallery, and where everybody is at a moment is a function of the clock of the world. Nobody
 // is dangerous, nothing is saved, nobody is simulated out of sight. Three manners:
 //   walk — up and down a route: the middles of the passages (c.ways), through a hall from one passage to another. Bodies in a hall stand
-//          clear of the passages (32_land_hall.js), so a walker never has to go round anything; a family goes in single file
-//   fly  — loops in the vault of a hall, over whatever stands in it
-//   swim — rounds in the widest bay of a lake
-// What they make of the player (a shift of the own clock of each, forgotten when it is out of sight):
+//          clear of the passages (32_land_hall.js), so a walker never has to go round anything. A family goes in single file with a body's
+//          length between two, queues up at the end of its route, and the last to come is the first to go back: none walks through another
+//   fly  — loops in the vault of a hall, over whatever stands in it, each kind at a height of its own
+//   swim — rounds in the widest bay of a lake, one behind another
+// A passage belongs to one family, and one between two halls half to each: two families never share a route, so they never meet on it
+// What they make of the player (a shift of the own clock of each, of a family in file as a whole, forgotten when it is out of sight):
 //   shy — stands still while somebody is near;  flee — hurries on, away;  stone — does not move while it is looked at;
 //   curious — comes to look, and keeps an arm's length
-const CAVERN = { G: 832, R: 95, sR: 50, sn: 15, by: 24, tell: .4 };
+const CAVERN = { G: 832, R: 95, sR: 50, sn: 15, by: 24, tell: .4, end: 9 };
 const CAVERN_KIND = {
   lantern_snail: { y: 'walk', v: .9, gap: 7, re: 'shy', r: 6 }, crystal_beetle: { y: 'walk', v: 2.4, gap: 8, re: 'shy', r: 5 },
   glow_train: { y: 'walk', v: 4.5, gap: 20, re: '' }, moss_hare: { y: 'hop', v: 6, gap: 5, re: 'flee', r: 14 },
   lamp_strider: { y: 'walk', v: 3, gap: 16, re: 'shy', r: 7 }, pebbling: { y: 'walk', v: 2, gap: 5, re: 'stone', r: 26 },
-  ember_moth: { y: 'fly', v: 1, lo: .18, hi: .5, re: 'curious', r: 26 }, air_jelly: { y: 'fly', v: .3, lo: .3, hi: .62, re: '' },
-  cave_ray: { y: 'fly', v: .75, lo: .45, hi: .7, re: '' }, star_olm: { y: 'swim', v: 1.2, re: 'shy', r: 5 },
+  ember_moth: { y: 'fly', v: 1, lo: .18, hi: .5, re: 'curious', r: 26 }, air_jelly: { y: 'fly', v: .3, lo: .24, hi: .42, re: '' },
+  cave_ray: { y: 'fly', v: .75, lo: .62, hi: .72, re: '' }, star_olm: { y: 'swim', v: 1.2, re: 'shy', r: 5 },
 };
 // who lives in a hall of a kind: [who, at least, at most]; and in a gallery: [who, at least, at most, weight]
 const CAVERN_HALL = {
@@ -45,37 +47,50 @@ const Cavern = {
   // the groups of a cell: { id, sp, K, n, hs, h | pts, at (lengths along the route), L, box }
   people(r, s, gx, gz) {
     const out = [], add = (sp, n, hs, o) => { if (n > 0) out.push(Object.assign({ id: 'deep:' + gx + ':' + gz + ':' + out.length, sp, K: CAVERN_KIND[sp], n, hs }, o)); };
-    const walk = pts => { const at = [0]; let L = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < pts.length; i += 3) { if (i) at.push(L += Math.hypot(pts[i] - pts[i - 3], pts[i + 2] - pts[i - 1])); x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]); z0 = Math.min(z0, pts[i + 2]); z1 = Math.max(z1, pts[i + 2]); } return { pts, at, L, box: [x0, z0, x1, z1] }; };
-    const back = w => { const o = []; for (let i = w.length - 3; i >= 0; i -= 3) o.push(w[i], w[i + 1], w[i + 2]); return o; }, taken = new Set();
+    const walk = (pts, from = 0) => { const at = [0]; let L = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < pts.length; i += 3) { if (i) at.push(L += Math.hypot(pts[i] - pts[i - 3], pts[i + 2] - pts[i - 1])); x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]); z0 = Math.min(z0, pts[i + 2]); z1 = Math.max(z1, pts[i + 2]); }
+      return { pts, at, a0: from + CAVERN.end, L: Math.max(0, L - from - 2 * CAVERN.end), box: [x0, z0, x1, z1] }; };   // (they turn short of the ends: another family may stand beyond)
+    const back = w => { const o = []; for (let i = w.length - 3; i >= 0; i -= 3) o.push(w[i], w[i + 1], w[i + 2]); return o; }, taken = new Set(), mid = new Set();
+    const file = (sp, n, L) => Math.min(n, 1 + Math.floor(L * .45 / CAVERN_KIND[sp].gap));   // as many as the ends of the route have room for
+    // a passage between two halls belongs half to each: the half that begins here
+    const len = (w, i) => Math.hypot(w[i] - w[i - 3], w[i + 2] - w[i - 1]), share = w => {
+      const e = w.length - 3, o = w.slice(0, 3); if (!r.h.some(k => Math.hypot(w[e] - k.x, w[e + 2] - k.z) < 4)) return w;
+      let rest = 0; for (let i = 3; i <= e; i += 3) rest += len(w, i) / 2;
+      for (let i = 3; i <= e && rest > 0; i += 3) { const d = len(w, i), f = Math.min(1, rest / (d || 1)); rest -= d; for (let q = 0; q < 3; q++) o.push(lerp(w[i - 3 + q], w[i + q], f)); }
+      return o; };
     r.h.forEach((h, i) => {
       // the passages that begin at the middle of the hall, each turned to lead away from it
-      const mine = []; r.w.forEach((w, j) => { const e = w.length - 3; if (Math.hypot(w[0] - h.x, w[2] - h.z) < 4) mine.push([j, w]); else if (Math.hypot(w[e] - h.x, w[e + 2] - h.z) < 4) mine.push([j, back(w)]); });
-      (CAVERN_HALL[h.k] || []).forEach(([sp, lo, hi], q) => {
+      const mine = []; r.w.forEach((w, j) => { const e = w.length - 3; if (Math.hypot(w[0] - h.x, w[2] - h.z) < 4) mine.push([j, share(w)]); else if (Math.hypot(w[e] - h.x, w[e + 2] - h.z) < 4) mine.push([j, share(back(w))]); }); const used = new Set();
+      const all = CAVERN_HALL[h.k], fam = all.filter(e => /walk|hop/.test(CAVERN_KIND[e[0]].y)); let families = Math.min(fam.length, mine.length); const first = fam[Math.floor(hash2(h.sd, 77, s) * fam.length)];   // (a hall with one passage has one family that walks, any of its kinds)
+      all.forEach(([sp, lo, hi], q) => {
         const hs = Math.floor(hash2(h.sd, q, s) * 1e6), n = lo + Math.floor(hash2(hs, 1, 58) * (hi - lo + 1)), K = CAVERN_KIND[sp];
         if (K.y === 'fly') return add(sp, n, hs, { h, box: [h.x - h.r, h.z - h.r, h.x + h.r, h.z + h.r] });
         if (K.y === 'swim') {   // the widest bay between the bridges
           const A = h.a.slice().sort((a, b) => a - b); let g = 0, b = 0; A.forEach((a, j) => { const e = j + 1 < A.length ? A[j + 1] : A[0] + TAU; if (e - a > g) { g = e - a; b = (a + e) / 2; } });
           const d = h.r * .56, x = h.x + Math.cos(b) * d, z = h.z + Math.sin(b) * d, R = Math.min(h.r * .27, d * Math.sin(Math.min(g, Math.PI) / 2) - 7); return R > 2 ? add(sp, n, hs, { h, bay: [x, z, R], box: [x - R, z - R, x + R, z + R] }) : 0; }
-        if (!mine.length) return; const a = Math.floor(hash2(hs, 2, 58) * mine.length), b = (a + 1 + q) % mine.length; taken.add(mine[a][0]); taken.add(mine[b][0]);
-        add(sp, n, hs, walk(b === a ? mine[a][1] : back(mine[a][1]).concat(mine[b][1].slice(3))));
+        // the first family goes from one passage to another through the hall, a second one has a passage of its own and stops short of the middle
+        if (mine.length < fam.length && sp !== first[0]) return;
+        const own = mine.filter(m => !used.has(m[0])); if (!own.length) return; const a = Math.floor(hash2(hs, 2, 58) * own.length), b = !mid.has(i) && own.length > families ? (a + 1) % own.length : a; families--;
+        for (const k of [own[a][0], own[b][0]]) { taken.add(k); used.add(k); } if (b !== a) mid.add(i); const R = walk(b === a ? own[a][1] : back(own[a][1]).concat(own[b][1].slice(3)), b === a && mine.length > 1 ? h.r * .3 : 0); if (R.L > 8) add(sp, file(sp, n, R.L), hs, R);
       });
     });
     const sum = CAVERN_WAY.reduce((a, e) => a + e[3], 0);
-    r.w.forEach((w, i) => { const hs = Math.floor(hash2(gx * 977 + i, gz, s + 7) * 1e6); if (taken.has(i) || hash2(hs, 3, 58) > .42) return; let k = hash2(hs, 4, 58) * sum, e = CAVERN_WAY[0]; for (const f of CAVERN_WAY) { if ((k -= f[3]) < 0) { e = f; break; } } const R = walk(w); if (R.L > 22) add(e[0], e[1] + Math.floor(hash2(hs, 5, 58) * (e[2] - e[1] + 1)), hs, R); });
+    r.w.forEach((w, i) => { const hs = Math.floor(hash2(gx * 977 + i, gz, s + 7) * 1e6); if (taken.has(i) || hash2(hs, 3, 58) > .42) return; let k = hash2(hs, 4, 58) * sum, e = CAVERN_WAY[0]; for (const f of CAVERN_WAY) { if ((k -= f[3]) < 0) { e = f; break; } } const R = walk(w); if (R.L > 22) add(e[0], file(e[0], e[1] + Math.floor(hash2(hs, 5, 58) * (e[2] - e[1] + 1)), R.L), hs, R); });
     return out;
   },
   // where member i of a group is at moment t → o [x, y (the floor, or the height of a flyer), z, moving]
   at(g, i, t, o) {
     const K = g.K, H = j => hash2(g.hs, i * 8 + j, 59);
     if (g.pts) {
-      const P = 5 + 14 * hash2(g.hs, 9, 59), S = g.L / K.v, T = 2 * (S + P); let u = (t - i * K.gap / K.v + hash2(g.hs, 8, 59) * T) % T; if (u < 0) u += T;
-      const go = u < S || u > S + P && u < 2 * S + P, q0 = Math.min(i * 2.2, g.L * .3), s = clamp(u < S ? u * K.v : u < S + P ? g.L : g.L - (u - S - P) * K.v, q0, g.L - q0), A = g.at; let j = 1; while (j < A.length - 1 && A[j] < s) j++;
+      // out: i starts i gaps behind the first and stops i gaps short of the end; back: the last goes first
+      const n = g.n, d = K.gap / K.v, P = 5 + 14 * hash2(g.hs, 9, 59), S = g.L / K.v + (n - 1) * d, T = 2 * (S + P); let u = (t + hash2(g.hs, 8, 59) * T) % T; if (u < 0) u += T;
+      const lo = (n - 1 - i) * K.gap, hi = g.L - i * K.gap, s1 = u < S + P ? (u - i * d) * K.v : g.L - (u - S - P - (n - 1 - i) * d) * K.v, go = s1 > lo && s1 < hi, s = g.a0 + clamp(s1, lo, hi), A = g.at; let j = 1; while (j < A.length - 1 && A[j] < s) j++;
       const f = clamp((s - A[j - 1]) / (A[j] - A[j - 1] || 1), 0, 1), q = j * 3, p = g.pts, dx = p[q] - p[q - 3], dz = p[q + 2] - p[q - 1], l = Math.hypot(dx, dz) || 1, e = (H(0) - .5) * 2.4;
       o[0] = lerp(p[q - 3], p[q], f) - dz / l * e; o[1] = lerp(p[q - 2], p[q + 1], f); o[2] = lerp(p[q - 1], p[q + 2], f) + dx / l * e; o[3] = go ? 1 : 0; return o;
     }
-    const a = t * K.v * (.13 + .06 * H(1)), h = g.h;
-    if (g.bay) { const b = g.bay, w = b[2] * (.45 + .5 * H(2)); o[0] = b[0] + Math.cos(a * 1.6 + H(3) * TAU) * w; o[2] = b[1] + Math.sin(a * 1.6 + H(3) * TAU) * w; o[1] = h.y - 2.5 + .3 * Math.sin(t * .4 + i); o[3] = 1; return o; }
-    const R = h.r * .62; o[0] = h.x + R * Math.sin(a + H(3) * TAU) * (.6 + .4 * H(4)); o[2] = h.z + R * Math.cos(a * (H(5) < .5 ? 1 : .73) + H(6) * TAU) * (.6 + .4 * H(7)); o[1] = h.y + h.H * lerp(K.lo, K.hi, .5 + .5 * Math.sin(a * 1.9 + i * 2.4)); o[3] = 1; return o;
+    // swimmers and flyers of a kind go round at one pace, each at its own share of the round
+    const h = g.h, own = (i + .3 * H(1)) / g.n * TAU + hash2(g.hs, 7, 59) * TAU;
+    if (g.bay) { const b = g.bay, w = b[2] * (.8 + .2 * H(2)), a = t * K.v / b[2] + own; o[0] = b[0] + Math.cos(a) * w; o[2] = b[1] + Math.sin(a) * w; o[1] = h.y - 2.5 + .3 * Math.sin(t * .4 + i); o[3] = 1; return o; }
+const R = h.r * .62 * (.86 + .14 * Math.sin(t * .11 * K.v + i * 2.4)), a = t * K.v * .16 * (hash2(g.hs, 6, 59) < .5 ? 1 : -1) + own; o[0] = h.x + R * Math.cos(a); o[2] = h.z + R * Math.sin(a); o[1] = h.y + h.H * lerp(K.lo, K.hi, .5 + .5 * Math.sin(t * K.v * .3 + i * 2.4)); o[3] = 1; return o;
   },
   // what a member makes of the player: how its own clock runs (1 — as the world's), or how far it is drawn to them (m.pull)
   mind(m, g, p, o, dt) {
@@ -110,12 +125,13 @@ const Cavern = {
     for (const c of near) {
       for (const h of c.h) this.motes(h, e, p, t);
       for (const g of c.g) {
-        const b = g.box; if (Math.hypot(Math.max(b[0] - e.x, 0, e.x - b[2]), Math.max(b[1] - e.z, 0, e.z - b[3])) > R) continue;
-        for (let i = 0; i < g.n; i++) {
-          const key = g.id + ':' + i, had = this.mem.get(key); this.at(g, i, t + (had && had.lag || 0), o); if (Math.hypot(o[0] - e.x, o[2] - e.z) > R || !Fauna.loaded(o[0], o[2])) continue;
-          const m = this.keep(key, g.sp); if (!m) return; const sp = this.mind(m, g, p, o, dt); if (sp !== 1) { m.lag = (m.lag || 0) + (sp - 1) * dt; this.at(g, i, t + m.lag, o); if (!sp) o[3] = 0; }
-          this.put(m, g, o, p, t, dt, i); this.n++;
+        const b = g.box; if (Math.hypot(Math.max(b[0] - e.x, 0, e.x - b[2]), Math.max(b[1] - e.z, 0, e.z - b[3])) > R) { g.lag = 0; continue; }
+        let pace = 1, near1 = 0; for (let i = 0; i < g.n; i++) {
+          const key = g.id + ':' + i, had = this.mem.get(key); this.at(g, i, t + (g.pts ? g.lag || 0 : had && had.lag || 0), o); if (Math.hypot(o[0] - e.x, o[2] - e.z) > R || !Fauna.loaded(o[0], o[2])) continue;
+          const m = this.keep(key, g.sp); if (!m) return; const sp = this.mind(m, g, p, o, dt); if (g.pts) { if (Math.abs(sp - 1) > Math.abs(pace - 1)) pace = sp; if (g.pace === 0) o[3] = 0; } else if (sp !== 1) { m.lag = (m.lag || 0) + (sp - 1) * dt; this.at(g, i, t + m.lag, o); if (!sp) o[3] = 0; }
+          this.put(m, g, o, p, t, dt, i); this.n++; near1++;
         }
+        if (g.pts) { g.pace = pace; g.lag = near1 ? (g.lag || 0) + (pace - 1) * dt : 0; }
       }
     }
     if (this.mem.size > this.seen.size) for (const [k, c] of this.mem) if (!this.seen.has(k)) { this.mem.delete(k); const i = Fauna.list.indexOf(c); if (i >= 0) Fauna.list.splice(i, 1); }
