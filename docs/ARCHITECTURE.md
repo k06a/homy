@@ -1059,8 +1059,8 @@ sign on the big map).
   vertex's height over its root (wind byte 16 + level, up to `PLANT_LV` = 12; the padded chunk copy reaches `PADB` = 12 cells below
   the chunk so a stem across a chunk's floor knows its root) and the corner of its cell, so every vertex of a stem gets the same
   rotation: cells stay cubes, stay stacked, keep the stem's length, and the foot pivots on its edge towards the walker without
-  lifting off. (This is the picture of the plants that still are cubes: those that hang from something, the lot in the start screen,
-  WebGPU. A rooted plant is a blade, next section, and leans as one arc.) Never displace plant vertices one by one (that shears the voxels). Test: `tools/trample.test.mjs` PART=bend (the
+  lifting off. (This is the picture of the plants that still are cubes: those that hang from something and the lot in the start screen.
+  A rooted plant is a blade, next section, and leans as one arc.) Never displace plant vertices one by one (that shears the voxels). Test: `tools/trample.test.mjs` PART=bend (the
   real shader through transform feedback: distances kept, the foot's edge fixed, near-chunk records bend like vertices) and
   PART=pad (a reed across the chunk floor; Rust and JS meshers give the same bytes).
 
@@ -1101,6 +1101,11 @@ sign on the big map).
 - **One light, one wind.** A blade is shaded by the main fragment shader with the material fixed (`#define BLADE`), so lamps, weather,
   shadows and the glow at night are those of the blocks round it; it leans by `waveAt`, `gustAt` and `uPart` as everything else does. The
   sods under the blades take the light of the blades, sides too: a step of one block in a meadow is no bright line.
+- **Both renderers grow the same blades.** What a mesh leaves out is decided once, when a column is meshed, and either renderer may draw the
+  next frame (WebGPU leaves a frame of the big map, of VR on two halves or of a saved picture to WebGL2, and falls away when a device has no
+  adapter). So whether a plant is a cube or a blade never depends on the renderer (`Blade.live`), and everything a mesh may hold has a door in both:
+  `VS_BLADE` and `WGSL_BLADE` (23_blade_wgsl.js) take the same records, the same table of kinds, the same lens (`Blade.lens`) and the same wind
+  (`WIND_GLSL`, `WIND_WGSL`). A change of one is made in the other; `tools/wgpu.test.mjs` compares the two pictures of a meadow.
 - **Fewer and wider with the distance, never gone in a frame.** The number of blades of a cell falls continuously with the distance and
   the quality (`BLADE.full`, `pow`, `dens`), what is left out is made up for by the width of what stays, and no blade is thinner than a pixel.
   No vertex is stored: 8 bytes a plant or a cell of turf, about 200 of them a column.

@@ -141,19 +141,21 @@ const FS_BLADE = String(FS_MAIN).replace('#version 300 es', '#version 300 es\n#d
 // The records of a group of columns on the card: np plants, then nf cells of turf, 8 bytes each. A mesh of the near land owns one (QMesh.tb)
 class BladeBuf {
   constructor(d) {
-    this.np = d.np; this.nf = d.nf; this.bytes = d.tbuf.byteLength; Mem.gpu += this.bytes; this.b = gl.createBuffer(); this.v = gl.createVertexArray();
-    gl.bindVertexArray(this.v); gl.bindBuffer(gl.ARRAY_BUFFER, this.b); gl.bufferData(gl.ARRAY_BUFFER, d.tbuf, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribDivisor(0, 1); gl.bindVertexArray(null);
+    this.np = d.np; this.nf = d.nf; this.bytes = d.tbuf.byteLength; Mem.gpu += this.bytes; this.vbo = gl.createBuffer(); this.v = gl.createVertexArray();
+    gl.bindVertexArray(this.v); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, d.tbuf, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribDivisor(0, 1); gl.bindVertexArray(null);
+    if (typeof Wgpu !== 'undefined') Wgpu.took(this, d.tbuf); this._wver = 1;   // (the second renderer keeps its own copy on its card: 20_gl.js, RULE "A mesh is held once")
   }
   // the next draw starts at the record from
-  bind(from) { gl.bindVertexArray(this.v); gl.bindBuffer(gl.ARRAY_BUFFER, this.b); gl.vertexAttribIPointer(0, 2, gl.UNSIGNED_INT, 8, from * 8); }
-  free() { gl.deleteVertexArray(this.v); gl.deleteBuffer(this.b); Mem.gpu -= this.bytes; }
-  static pack(t) { return t ? { tbuf: cardBytes(t.b, 0, t.bytes), np: t.np, nf: t.nf } : null; }
+  bind(from) { gl.bindVertexArray(this.v); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.vertexAttribIPointer(0, 2, gl.UNSIGNED_INT, 8, from * 8); }
+  read(off, len) { return cardBytes(this.vbo, off, len); }
+  free() { if (this._wb) { Wgpu.gone(this._wb); this._wb = null; } gl.deleteVertexArray(this.v); gl.deleteBuffer(this.vbo); Mem.gpu -= this.bytes; }
+  static pack(t) { return t ? { tbuf: t.read(0, t.bytes), np: t.np, nf: t.nf } : null; }
 }
 
 const Blade = {
   on: true, pg: null, tris: 0, _st: new Int16Array(256), _top: new Uint16Array(256), _bot: new Uint16Array(256), _brk: new Uint16Array(4096), _out: new Uint32Array(0),
-  // are the plants of this land drawn here (WebGPU, an experiment, still draws them as cubes)
-  live() { return this.on && !(typeof Wgpu !== 'undefined' && Wgpu.wanted && Wgpu.wanted()); },
+  // are the plants drawn here: with either renderer (WebGPU grows the same blades, 23_blade_wgsl.js), so which one draws a frame changes nothing in the land
+  live() { return this.on; },
   // ---- the cells drawn here leave the copy the mesher reads: every stack of plant cells with a root under it, and what touches one (the leaf of a
   // sunflower beside its stalk). A plant that hangs in the air by itself stays a cube. (No root within the copy: it is further down.) A glowing
   // flower on a pale stem (B.dot, the flesh of a mushroom) is one plant with it; with a cap right over it it is a part of the mushroom and
@@ -243,34 +245,49 @@ const Blade = {
     return { tbuf: b, np, nf };
   },
   // ---- the draw ----
+  _og: [0, 0, 0, 0],   // uOrg: the corner of a group, pieces of a blade, blades of a record
   // the uniform of the ground (FS_MAIN uTurf): how far its own pattern gives way to the blades over it
   reach() { return BLADE.R0 + BLADE.R1 * Quality.cur(); },
+  ground(cam) { return cam.ortho || !this.live() ? 0 : this.reach(); },
+  // what the shader of a blade knows of the eye (uBl): the angle of a pixel (a map: its size), how far the turf goes, 1 for a map, the density
+  _ln: [0, 0, 0, 0],
+  lens(cam) {
+    const o = this._ln, ort = !!cam.ortho, r = Render.cur;
+    o[0] = ort ? Math.abs(2 / (cam.vp[0] || 1)) / Math.max(1, r[2]) || 1 : 2 * Math.tan((cam.fov || 1) / 2) / Math.max(1, r[3]); o[1] = this.reach(); o[2] = ort ? 1 : 0; o[3] = BLADE.dens(Quality.cur()); return o;
+  },
+  _sb: [0, 0, 0],
+  sunB() { const S = Sky.sun, l = Math.hypot(S[0], S[2]) || 1, o = this._sb; o[0] = S[0] / l; o[2] = S[2] / l; return o; },   // where a sunflower looks
   draw(L, cam) {
     if (cam.sh || !this.live() || Render.ug || L.layer === 2) return;
-    const GL = L._grpSync(), GB = L._grpBox, e = cam.eye, ort = !!cam.ortho, o = Render.lo || {}, dens = BLADE.dens(Quality.cur()); let u = null, sg = 0, px = 0; this.tris = 0;
-    const ang = ort ? 0 : 2 * Math.tan((cam.fov || 1) / 2) / Math.max(1, Render.cur[3]), R = this.reach(), list = this._l || (this._l = []); list.length = 0;
+    const GL = L._grpSync(), GB = L._grpBox, e = cam.eye, o = Render.lo || {}, ln = this.lens(cam), R = ln[1], ort = !!ln[2], dens = ln[3], px = ort ? ln[0] : 0, wg = typeof Wgpu !== 'undefined' && Wgpu.rec, org = this._og; let u = null, sg = 0; this.tris = 0;
+    const list = this._l || (this._l = []); list.length = 0;
     for (let i = 0; i < GL.length; i++) {
       const g = GL[i], m = g.mesh; if (!m || !m.tb || !g._ds || g._ds[cam._fi | 0] !== cam._dv) continue;   // (drawn just now by Land.drawPass)
       const b = i * 6, dx = Math.max(GB[b] - e[0], 0, e[0] - GB[b + 3]), dz = Math.max(GB[b + 2] - e[2], 0, e[2] - GB[b + 5]), dy = Math.max(0, e[1] - GB[b + 4]); g._bd = ort ? 1e3 : Math.hypot(dx, dy, dz); list.push(g);
     }
     if (!list.length) return; list.sort((a, b) => a._bd - b._bd);   // the near ones first: what they hide is not shaded
-    if (!this.pg) this.pg = compile(VS_BLADE, FS_BLADE);
-    u = this.pg.u; gl.useProgram(this.pg.p); Render.uni(u, cam, o); LightTex.bind(o.light, o.light ? 1 : 0, u);
-    const oc = L._oc && L._of > -9; gl.uniform2f(u.uLodO, L.px, L.pz); if (oc) gl.uniform4f(u.uOwn, 0, L._oz, OWN_N * 8 - 32, OWN_N - 1);
-    if (ort) px = Math.abs(2 / (cam.vp[0] || 1)) / Math.max(1, Render.cur[2]) || 1;
-    gl.uniform4f(u.uBl, ort ? px : ang, R, ort ? 1 : 0, dens); const S = Sky.sun, sl = Math.hypot(S[0], S[2]) || 1; gl.uniform3f(u.uSunB, S[0] / sl, 0, S[2] / sl);
-    gl.disable(gl.CULL_FACE);
+    const oc = L._oc && L._of > -9;
+    if (wg) { if (oc) Wgpu.setOwn(L, 0, L._oz, OWN_N * 8 - 32, OWN_N - 1); }   // (the scene is the one the land was just drawn in)
+    else {
+      if (!this.pg) this.pg = compile(VS_BLADE, FS_BLADE);
+      u = this.pg.u; gl.useProgram(this.pg.p); Render.uni(u, cam, o); LightTex.bind(o.light, o.light ? 1 : 0, u);
+      gl.uniform2f(u.uLodO, L.px, L.pz); if (oc) gl.uniform4f(u.uOwn, 0, L._oz, OWN_N * 8 - 32, OWN_N - 1);
+      gl.uniform4fv(u.uBl, ln); gl.uniform3fv(u.uSunB, this.sunB()); gl.disable(gl.CULL_FACE);
+    }
     for (const g of list) {
       const m = g.mesh.tb, d = g._bd, c = g._dc[cam._fi | 0], turf = ort ? px < .35 : d < R; if (ort && px > 1.2) continue;
       for (const s of BLADE.seg) if (d < s[0]) { sg = s[1]; break; }
-      gl.uniform2f(u.uLod, 0, c);
+      if (wg) Wgpu.setLod(0, c, 0, 0, 0); else gl.uniform2f(u.uLod, 0, c);
       const dn = Math.min(1, Math.pow(BLADE.full / Math.max(1, d), BLADE.pow)) * dens;
       const go = (from, n, max, least, s) => {   // n records from one on, with no more blades than any of them has at this distance
         if (!n) return; const nb = Math.min(max, Math.max(least, Math.ceil(max * dn))), nv = nb * (2 * s + 3);
-        gl.uniform4f(u.uOrg, g.x0, g.z0, s, nb); m.bind(from); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, nv, n); Stats.draws++; Stats.tris += nb * (2 * s - 1) * n; this.tris += nb * (2 * s - 1) * n;
+        org[0] = g.x0; org[1] = g.z0; org[2] = s; org[3] = nb;
+        if (wg) Wgpu.drawBlade(m, from, n, nv, org); else { gl.uniform4fv(u.uOrg, org); m.bind(from); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, nv, n); }
+        Stats.draws++; Stats.tris += nb * (2 * s - 1) * n; this.tris += nb * (2 * s - 1) * n;
       };
       go(0, m.np, BLADE_N[1], 3, Math.max(2, sg)); if (turf) go(m.np, m.nf, BLADE_N[0], 2, sg);
     }
+    if (wg) { Wgpu.setLod(0, 1e9, 0, 0, 0); if (oc) Wgpu.setOwn(null, 0, 0, 0, 0); return; }
     gl.bindVertexArray(null); gl.useProgram(PM.p); if (o.clipY == null) gl.enable(gl.CULL_FACE);
   },
 };

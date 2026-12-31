@@ -3,7 +3,7 @@
 // and drives zero-copy stereo WebXR via XRGPUBinding with hardware depth24plus reprojection, falling back cleanly
 // to the untouched WebGL2 pipeline whenever WebGPU / XRGPUBinding is unavailable or toggled off in settings.
 
-const WGPU_MAX_SCENES = 8;
+const WGPU_MAX_SCENES = 8, WGPU_SC = 320, WGPU_SCU = 264;   // floats from one scene to the next, and those in use (SceneU, 20_wgpu_vox.js)
 const WGPU_MAX_SH = 8;
 const WGPU_MAX_Q = 6144;
 const WGPU_MAX_M = 12288;
@@ -21,7 +21,7 @@ const Wgpu = {
   defWx: null, defWxV: null, wxTex: null, wxView: null,
   qIdxBuf: null, qIdxCap: 0, gIdxBuf: null, cubeVB: null, cubeTriIB: null, cubeLineIB: null,
   scBuf: null, shBuf: null, qDrawBuf: null, qIdxUni: null, mInstBuf: null, flatBuf: null, postBuf: null, skyBuf: null,
-  scData: new Float32Array(WGPU_MAX_SCENES * 256),
+  scData: new Float32Array(WGPU_MAX_SCENES * WGPU_SC),
   shData: new Float32Array(WGPU_MAX_SH * 64),
   qData: null, mData: null,   // the draws of a frame on their way to the card, 10 MB: made with its buffers (they were made with the script, on every device that never uses WebGPU)
   fData: new Float32Array(WGPU_MAX_F * 20),
@@ -151,7 +151,7 @@ const Wgpu = {
 
   initBuffers(dev) {
     const U = GPUBufferUsage;
-    this.scBuf = dev.createBuffer({ size: WGPU_MAX_SCENES * 1024, usage: U.UNIFORM | U.COPY_DST });
+    this.scBuf = dev.createBuffer({ size: WGPU_MAX_SCENES * WGPU_SC * 4, usage: U.UNIFORM | U.COPY_DST });
     this.shBuf = dev.createBuffer({ size: WGPU_MAX_SH * 256, usage: U.UNIFORM | U.COPY_DST });
     this.skyBuf = dev.createBuffer({ size: WGPU_MAX_SCENES * 256, usage: U.UNIFORM | U.COPY_DST });
     if (!this.mData) { this.qData = new Float32Array(WGPU_MAX_Q * 28); this.mData = new Float32Array(WGPU_MAX_M * 200); }
@@ -248,7 +248,7 @@ const Wgpu = {
     if (!this.pipes) {
       this.scBGL = dev.createBindGroupLayout({
         entries: [
-          { binding: 0, visibility: ST.VERTEX | ST.FRAGMENT, buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: 768 } },
+          { binding: 0, visibility: ST.VERTEX | ST.FRAGMENT, buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: WGPU_SCU * 4 } },
           { binding: 1, visibility: ST.FRAGMENT, texture: { sampleType: 'uint', viewDimension: '2d' } },
           { binding: 2, visibility: ST.FRAGMENT, texture: { sampleType: 'float', viewDimension: '3d' } },
           { binding: 3, visibility: ST.FRAGMENT, sampler: { type: 'filtering' } },
@@ -274,6 +274,7 @@ const Wgpu = {
 
       this.mSky = dev.createShaderModule({ code: WGSL_SKY });
       this.mQ = dev.createShaderModule({ code: WGSL_VOX_Q });
+      this.mBl = dev.createShaderModule({ code: WGSL_BLADE });
       this.mM = dev.createShaderModule({ code: WGSL_VOX_M });
       this.mShQ = dev.createShaderModule({ code: WGSL_SH_Q });
       this.mShM = dev.createShaderModule({ code: WGSL_SH_M });
@@ -328,6 +329,15 @@ const Wgpu = {
       fragment: { module: this.mQ, entryPoint: 'fs', targets: [{ format: colorFmt, blend: blendAlpha }] },
       primitive: { topology: 'triangle-strip', cullMode: 'none' },
       depthStencil: depRead,
+    });
+
+    // the grass of the near land (23_blade.js): the same lists of draws, a record of two words an instance, both sides of a blade
+    const pBl = dev.createRenderPipeline({
+      layout: qLayout,
+      vertex: { module: this.mBl, entryPoint: 'vs', buffers: [{ arrayStride: 8, stepMode: 'instance', attributes: [{ shaderLocation: 0, offset: 0, format: 'uint32x2' }] }] },
+      fragment: { module: this.mBl, entryPoint: 'fs', targets: [{ format: colorFmt }] },
+      primitive: { topology: 'triangle-strip', cullMode: 'none' },
+      depthStencil: depWrite,
     });
 
     const mLayout = dev.createPipelineLayout({ bindGroupLayouts: [this.scBGL, this.mStoBGL] });
@@ -387,7 +397,7 @@ const Wgpu = {
       primitive: { topology: 'triangle-list' },
     });
 
-    const set = { pQOp, pQTr, pMOp, pMTr, pSky, pFlatTri, pFlatLine, pPost };
+    const set = { pQOp, pQTr, pBl, pMOp, pMTr, pSky, pFlatTri, pFlatLine, pPost };
     this.fmtPipes.set(colorFmt, set);
     return set;
   },
@@ -618,7 +628,7 @@ const Wgpu = {
 
   setScene(cam, o) {
     if (this.scN >= WGPU_MAX_SCENES) return;
-    const idx = this.scN++, b = idx * 256, d = this.scData;
+    const idx = this.scN++, b = idx * WGPU_SC, d = this.scData;
     const dy = Render.day;
     if (o.planet && o.fogR) {
       cam.bx = o.pc ? o.pc[0] : cam.eye[0]; cam.bz = o.pc ? o.pc[1] : cam.eye[2]; cam.bw = o.pw || o.fogR * .4;
@@ -673,6 +683,8 @@ const Wgpu = {
         else d.fill(0, lo, lo + 4);
       }
     } else d.fill(0, b + 168, b + 192);
+    d.set(Wind.gs, b + 192); d.set(Wind.gf, b + 208); d.set(Wind.wv, b + 212); d.set(Grass.part, b + 224);   // the wind and who walks through the plants
+    d.set(Blade.lens(cam), b + 256); d.set(Blade.sunB(), b + 260); d[b + 263] = Blade.ground(cam);
 
     this.curM.set(M_BLOCK); this.curBoneN = 0;
     this.curLod[0] = 0; this.curLod[1] = 1e9; this.curLod[2] = 0; this.curLod[3] = 0; this.curLod[4] = 0;
@@ -702,6 +714,15 @@ const Wgpu = {
       if (qm.sm && qm.ns) qm.sm.draw(0, qm.ns);
       if (qm.gm) qm.gm.draw();
     }
+  },
+
+  // n records of grass (BladeBuf) from one on, nv vertices each; org: Blade.draw. It ends where the land under it does (setLod, setOwn)
+  drawBlade(m, from, n, nv, org) {
+    const vb = this.qN < WGPU_MAX_Q && this.vbo(m); if (!vb) return;
+    const qi = this.qN++, o = qi * 28, d = this.qData;
+    d.set(M_BLOCK, o); d[o + 16] = 0; d[o + 17] = this.curLod[1]; d[o + 18] = 1; d[o + 19] = 0;
+    for (let i = 0; i < 4; i++) { d[o + 20 + i] = org[i]; d[o + 24 + i] = this.curOwn[i]; }
+    this.pushCmd({ k: 'q', vb, q0: from, nq: n, nv, qi, blend: 0 });
   },
 
   drawGrid(gm) {
@@ -843,7 +864,7 @@ const Wgpu = {
           scBG = this._scBG = dev.createBindGroup({
             layout: this.scBGL,
             entries: [
-              { binding: 0, resource: { buffer: this.scBuf, size: 768 } },
+              { binding: 0, resource: { buffer: this.scBuf, size: WGPU_SCU * 4 } },
               { binding: 1, resource: ownV },
               { binding: 2, resource: ltV },
               { binding: 3, resource: this.lightSmp },
@@ -858,20 +879,20 @@ const Wgpu = {
       }
       if (!scBG && (c.k === 'q' || c.k === 'm' || c.k === 'grid')) continue;
       if (c.k === 'q') {
-        const wantP = c.blend ? pipes.pQTr : pipes.pQOp;
+        const wantP = c.nv ? pipes.pBl : c.blend ? pipes.pQTr : pipes.pQOp;
         if (curPipe !== wantP) {
           pass.setPipeline(curPipe = wantP);
-          pass.setBindGroup(0, scBG, [scIdx * 1024]);
+          pass.setBindGroup(0, scBG, [scIdx * WGPU_SC * 4]);
           pass.setBindGroup(1, this.qStoBG);
         }
         pass.setBindGroup(2, this.qIdxBG, [c.qi * 256]);
         pass.setVertexBuffer(0, c.vb);
-        pass.draw(4, c.nq, 0, c.q0);
+        pass.draw(c.nv || 4, c.nq, 0, c.q0);
       } else if (c.k === 'm') {
         const wantP = c.blend ? pipes.pMTr : pipes.pMOp;
         if (curPipe !== wantP) {
           pass.setPipeline(curPipe = wantP);
-          pass.setBindGroup(0, scBG, [scIdx * 1024]);
+          pass.setBindGroup(0, scBG, [scIdx * WGPU_SC * 4]);
           pass.setBindGroup(1, this.mStoBG);
         }
         pass.setVertexBuffer(0, c.vb);
@@ -880,7 +901,7 @@ const Wgpu = {
       } else if (c.k === 'grid') {
         if (curPipe !== pipes.pMOp) {
           pass.setPipeline(curPipe = pipes.pMOp);
-          pass.setBindGroup(0, scBG, [scIdx * 1024]);
+          pass.setBindGroup(0, scBG, [scIdx * WGPU_SC * 4]);
           pass.setBindGroup(1, this.mStoBG);
         }
         pass.setVertexBuffer(0, c.vb);
@@ -901,7 +922,7 @@ const Wgpu = {
 
   uploadDynamic() {
     const q = this.dev.queue;
-    for (let i = 0; i < this.scN; i++) q.writeBuffer(this.scBuf, i * 1024, this.scData, i * 256, 192);
+    for (let i = 0; i < this.scN; i++) q.writeBuffer(this.scBuf, i * WGPU_SC * 4, this.scData, i * WGPU_SC, WGPU_SCU);
     for (let i = 0; i < this.shN; i++) q.writeBuffer(this.shBuf, i * 256, this.shData, i * 64, 20);
     for (let i = 0; i < this.skyN; i++) q.writeBuffer(this.skyBuf, i * 256, this.skyData, i * 64, 36);
     if (this.qN) q.writeBuffer(this.qDrawBuf, 0, this.qData, 0, this.qN * 28);

@@ -52,3 +52,30 @@ float waveAt(vec2 p) {
 // how much lighter a canopy looks where the wind lays it over: w the wave, U the slow wind, gf the front
 float waveSheen(float w, float U, float gf) { return 1. + min(U, 1.2)*(${WAVE.hi.toFixed(2)}*w - ${WAVE.lo.toFixed(2)}) + ${WAVE.front.toFixed(2)}*min(gf, 1.2); }
 `;
+// the same in WGSL, for the second renderer (20_wgpu_vox.js: the fields gust, gustF and wave of its SceneU)
+const WIND_WGSL = `
+fn gustAt(p: vec2f) -> f32 {
+  let q = p - sc.gustF.zw; let la = dot(q, sc.gustF.xy); let lc = dot(q, vec2f(-sc.gustF.y, sc.gustF.x)); var g = 0.0;
+  for (var i = 0; i < 4; i++) {
+    let S = sc.gust[i]; if (S.w <= 0.0) { continue; }
+    let cr = (lc - S.y) * S.z; let c2 = cr * cr; if (c2 >= 1.0) { continue; }
+    let d = S.x - ${GUST.bow.toFixed(3)} * c2 / S.z - la; if (d <= 0.0 || d >= ${GUST.tail.toFixed(1)}) { continue; }
+    let k = min(1.0, d / ${GUST.rise.toFixed(1)}); let f = 1.0 - d / ${GUST.tail.toFixed(1)}; let h = 1.0 - c2; g += S.w * k * k * (3.0 - 2.0 * k) * f * f * h * h;
+  }
+  return g;
+}
+fn wvH(p0: vec2i, s: i32) -> f32 {
+  let p = p0 & vec2i(${WAVE_M}); var h = (u32(p.x) * 374761393u) ^ (u32(p.y) * 668265263u) ^ (u32(s) * 1274126177u);
+  h = (h ^ (h >> 13u)) * 1274126177u; return f32((h ^ (h >> 16u)) >> 8u) / 16777216.0;
+}
+fn wvN(q: vec2f, O: vec4f, il: vec2f, s: i32) -> f32 {
+  let u = q * il + O.yw; let i = floor(u); var f = u - i; let p = vec2i(i) + vec2i(O.xz); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(wvH(p, s), wvH(p + vec2i(1, 0), s), f.x), mix(wvH(p + vec2i(0, 1), s), wvH(p + vec2i(1, 1), s), f.x), f.y);
+}
+fn waveAt(p: vec2f) -> f32 {
+  let r = p - sc.gustF.zw; let q = vec2f(dot(r, sc.gustF.xy), dot(r, vec2f(-sc.gustF.y, sc.gustF.x)));
+  let n = ${WAVE.mix.toFixed(2)} * wvN(q, sc.wave[0], ${WAVE_IL[0].replace('vec2', 'vec2f')}, 1) + ${(1 - WAVE.mix).toFixed(2)} * wvN(q, sc.wave[1], ${WAVE_IL[1].replace('vec2', 'vec2f')}, 2);
+  return smoothstep(${WAVE.n0.toFixed(2)}, ${WAVE.n1.toFixed(2)}, n) * (${WAVE.lull.toFixed(2)} + ${(1 - WAVE.lull).toFixed(2)} * smoothstep(0.3, 0.7, wvN(q, sc.wave[2], ${WAVE_IL[2].replace('vec2', 'vec2f')}, 3)));
+}
+fn waveSheen(w: f32, U: f32, gf: f32) -> f32 { return 1.0 + min(U, 1.2) * (${WAVE.hi.toFixed(2)} * w - ${WAVE.lo.toFixed(2)}) + ${WAVE.front.toFixed(2)} * min(gf, 1.2); }
+`;

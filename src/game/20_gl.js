@@ -1160,7 +1160,7 @@ const Render = {
   // set up the main shader
   // the uniforms of the main fragment shader for a program that shares it (the main one, the sea sheet)
   uni(u, cam, o) {
-    gl.uniform2f(u.uLod, 0, 1e9); gl.uniform4f(u.uOwn, 0, 0, 0, 0); gl.uniform1i(u.uOwnT, OWN_U); gl.uniform1f(u.uCov, 0); if (u.uTurf) gl.uniform1f(u.uTurf, cam.ortho || !Blade.live() ? 0 : Blade.reach()); gl.uniform1f(u.uLFade, cam.ortho ? 48 : 6);
+    gl.uniform2f(u.uLod, 0, 1e9); gl.uniform4f(u.uOwn, 0, 0, 0, 0); gl.uniform1i(u.uOwnT, OWN_U); gl.uniform1f(u.uCov, 0); if (u.uTurf) gl.uniform1f(u.uTurf, Blade.ground(cam)); gl.uniform1f(u.uLFade, cam.ortho ? 48 : 6);
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Wx.ambient()); Wx.bind(u, cam); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh && !Sky.classic) ? 1 : Sky.classic ? -1 : 0); gl.uniform1f(u.uTime, this.time);
     gl.uniform4fv(u.uWind, Wind.u); if (u.uGustF) { gl.uniform4fv(u.uGust, Wind.gs); gl.uniform4fv(u.uGustF, Wind.gf); gl.uniform4fv(u.uWave, Wind.wv); } if (u.uFarm) { gl.uniform1f(u.uFarm, Farm.day()); gl.uniform1i(u.uFarmS, Farm.w ? Farm.w.T.s | 0 : 0); } if (u.uPart) gl.uniform4fv(u.uPart, Grass.part);
     const dy = this.day; gl.uniform1f(u.uDay, dy); Glow.uni(u, dy);
