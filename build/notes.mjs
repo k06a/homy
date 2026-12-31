@@ -3,117 +3,81 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  793: {
+    ru: ["❄️ На границе снега дорога, грунтовка и мост белеют один раз, ровной линией: машину больше не трясёт на пятнах снега. Земля рядом по-прежнему переходит в снег пятнами"],
+    en: ["❄️ At the edge of the snow a road, a track and a bridge turn white once, along one line: no more bumping over patches of snow. The land beside them still goes over into snow in patches"],
+  },
   792: {
-    ru: [
-      "🗿 Посреди ровной земли теперь вырастают одинокие горы: гладкие каменные купола, острые пики, столовые скалы и группы каменных башен. Они редкие, видны издалека и стоят там, где гор не ждёшь",
-      "🪨 Из земли торчат огромные наклонные плиты: по спине можно взойти на гребень, а под нависающим краем спрятаться. Лес у подножия расступается, а новые города встают рядом, а не поверх",
-    ],
-    en: [
-      "🗿 Lone mountains now rise from level land: smooth rock domes, sharp peaks, buttes and groups of stone towers. They are rare, seen from far away and stand where no mountain is expected",
-      "🪨 Huge tilted slabs stick out of the ground: walk up the back to the crest, or shelter under the overhanging edge. The wood parts at their foot, and new towns stand beside them, not on top",
-    ],
+    ru: ["🗿 Посреди ровной земли теперь вырастают одинокие горы: гладкие каменные купола, острые пики, столовые скалы и группы каменных башен. Они редкие, видны издалека и стоят там, где гор не ждёшь",
+      "🪨 Из земли торчат огромные наклонные плиты: по спине можно взойти на гребень, а под нависающим краем спрятаться. Лес у подножия расступается, а новые города встают рядом, а не поверх"],
+    en: ["🗿 Lone mountains now rise from level land: smooth rock domes, sharp peaks, buttes and groups of stone towers. They are rare, seen from far away and stand where no mountain is expected",
+      "🪨 Huge tilted slabs stick out of the ground: walk up the back to the crest, or shelter under the overhanging edge. The wood parts at their foot, and new towns stand beside them, not on top"],
   },
   791: {
-    ru: [
-      "⚡ Мир, в котором ты много копал и строил, больше не тормозит: игра перестала десять раз в секунду пересматривать все старые раскопки. Трава и снег отрастают как прежде",
+    ru: ["⚡ Мир, в котором ты много копал и строил, больше не тормозит: игра перестала десять раз в секунду пересматривать все старые раскопки. Трава и снег отрастают как прежде",
       "⚡ Езда плавнее, особенно на телефоне: землю под поверхностью, которую никто не видит, игра больше не собирает, а трава на новых местах появляется с меньшей работой",
       "🚗 Водители вокруг думают вместе не дольше трёх тысячных секунды на кадр, а улицы города впереди готовятся заранее, без рывка на въезде",
-      "🗺️ Миникарта больше не строит дороги далёких мест прямо посреди кадра",
-    ],
-    en: [
-      "⚡ A world you have dug and built in a lot no longer slows down: the game has stopped looking through all the old diggings ten times a second. Grass and snow grow back as before",
+      "🗺️ Миникарта больше не строит дороги далёких мест прямо посреди кадра"],
+    en: ["⚡ A world you have dug and built in a lot no longer slows down: the game has stopped looking through all the old diggings ten times a second. Grass and snow grow back as before",
       "⚡ Driving is smoother, on a phone above all: the ground below the surface that nobody sees is no longer put together, and grass in new places takes less work",
       "🚗 All the drivers around think for three thousandths of a second a frame at most, together, and the streets of the town ahead are made ready beforehand, with no jolt on the way in",
-      "🗺️ The small map no longer builds the roads of far places in the middle of a frame",
-    ],
+      "🗺️ The small map no longer builds the roads of far places in the middle of a frame"],
   },
   790: {
-    ru: [
-      "🌾 Гладкая трава разной высоты растёт и в режиме ⚡ WebGPU: тот же луг, те же хлеба и цветы, тот же ветер, что в обычном режиме",
-      "🌬️ Кусты, папоротники и кочки гнутся на ветру целиком, от корня к верхушке: ни листья, ни цветы больше не разъезжаются кубиками по земле",
-    ],
-    en: [
-      "🌾 Smooth grass of many heights grows in the ⚡ WebGPU mode too: the same meadow, corn, flowers and wind as in the usual mode",
-      "🌬️ Bushes, ferns and tussocks bend in the wind as one, from the foot to the top: neither leaves nor flowers slide over the ground in cubes any more",
-    ],
+    ru: ["🌾 Гладкая трава разной высоты растёт и в режиме ⚡ WebGPU: тот же луг, те же хлеба и цветы, тот же ветер, что в обычном режиме",
+      "🌬️ Кусты, папоротники и кочки гнутся на ветру целиком, от корня к верхушке: ни листья, ни цветы больше не разъезжаются кубиками по земле"],
+    en: ["🌾 Smooth grass of many heights grows in the ⚡ WebGPU mode too: the same meadow, corn, flowers and wind as in the usual mode",
+      "🌬️ Bushes, ferns and tussocks bend in the wind as one, from the foot to the top: neither leaves nor flowers slide over the ground in cubes any more"],
   },
   789: {
-    ru: [
-      "🛣️ Дороги размечены там, где они встречаются: видно, кто кому уступает. У второстепенной дороги есть линия и треугольник «уступи», у шоссе раскрыта разделительная полоса, у кольца обведён островок, перед рельсами стоп-линия (в новых мирах)",
+    ru: ["🛣️ Дороги размечены там, где они встречаются: видно, кто кому уступает. У второстепенной дороги есть линия и треугольник «уступи», у шоссе раскрыта разделительная полоса, у кольца обведён островок, перед рельсами стоп-линия (в новых мирах)",
       "🏘️ В городах улица, которая вливается в другую, заканчивается линией «уступи», а перед ней осевая сплошная (в новых мирах)",
-      "🚜 Грунтовка больше не выгрызает край асфальта, а шоссе у въезда в город плавно сужается до улицы (в новых мирах)",
-    ],
-    en: [
-      "🛣️ Roads are marked where they meet, so you see who gives way: the lesser road has a line and a triangle, a highway opens its median, a roundabout has a line round its island, and there is a stop line before the rails (in new worlds)",
+      "🚜 Грунтовка больше не выгрызает край асфальта, а шоссе у въезда в город плавно сужается до улицы (в новых мирах)"],
+    en: ["🛣️ Roads are marked where they meet, so you see who gives way: the lesser road has a line and a triangle, a highway opens its median, a roundabout has a line round its island, and there is a stop line before the rails (in new worlds)",
       "🏘️ In towns a street that joins another one ends in a give-way line, with a solid centre line before it (in new worlds)",
-      "🚜 A dirt track no longer bites into the edge of the asphalt, and a highway narrows to a street where it enters a town (in new worlds)",
-    ],
+      "🚜 A dirt track no longer bites into the edge of the asphalt, and a highway narrows to a street where it enters a town (in new worlds)"],
   },
   788: {
-    ru: [
-      "🎥 Камера за спиной больше не дёргается в траве: хлеба, камыш и цветы её не держат, а стены и деревья держат как прежде",
-      "🌸 Светящиеся лесные цветы больше не ступеньки: по ним идёшь ровно, они ложатся под ногами и вырастают снова",
-    ],
-    en: [
-      "🎥 The camera behind your back no longer jerks in the grass: corn, reeds and flowers do not hold it, walls and trees do as before",
-      "🌸 The glowing flowers of the woods are no steps any more: you walk through them evenly, they lie down under the feet and grow again",
-    ],
+    ru: ["🎥 Камера за спиной больше не дёргается в траве: хлеба, камыш и цветы её не держат, а стены и деревья держат как прежде",
+      "🌸 Светящиеся лесные цветы больше не ступеньки: по ним идёшь ровно, они ложатся под ногами и вырастают снова"],
+    en: ["🎥 The camera behind your back no longer jerks in the grass: corn, reeds and flowers do not hold it, walls and trees do as before",
+      "🌸 The glowing flowers of the woods are no steps any more: you walk through them evenly, they lie down under the feet and grow again"],
   },
   787: {
-    ru: [
-      "🌾 Снег, луг, осень и болото больше не сходятся по линейке: пятна одной земли заходят в другую, и деревья с подлеском смешиваются вместе с ними",
+    ru: ["🌾 Снег, луг, осень и болото больше не сходятся по линейке: пятна одной земли заходят в другую, и деревья с подлеском смешиваются вместе с ними",
       "🪨 Под скалами лежат камни и языки осыпи, а берега озёр и рек стали разными: где песок, где галька, где ил, где трава до самой воды",
       "⛰️ Высокие склоны у дорог, рельсов и городов больше не гладкие стены: они неровные, с уступами, на которых держатся трава и снег",
-      "🛣️ У дорог появилась гравийная обочина, на откосах растут кусты и папоротники, а насыпь у воды укреплена камнями. Новые миры получают всё это сразу, старые остаются как были",
-    ],
-    en: [
-      "🌾 Snow, meadow, autumn and swamp no longer meet along a ruler: patches of one land reach into the other, and the trees and the undergrowth mix with them",
+      "🛣️ У дорог появилась гравийная обочина, на откосах растут кусты и папоротники, а насыпь у воды укреплена камнями. Новые миры получают всё это сразу, старые остаются как были"],
+    en: ["🌾 Snow, meadow, autumn and swamp no longer meet along a ruler: patches of one land reach into the other, and the trees and the undergrowth mix with them",
       "🪨 Stones and tongues of scree lie under the rocks, and the shores of lakes and rivers differ: sand here, gravel there, mud, or grass down to the water",
       "⛰️ The high slopes beside roads, railways and towns are no longer smooth walls: they are uneven, with ledges that hold grass and snow",
-      "🛣️ Roads have a verge of gravel, bushes and ferns grow on their banks, and a bank that stands in water is laid with stones. New worlds have all of it, old ones stay as they were",
-    ],
+      "🛣️ Roads have a verge of gravel, bushes and ferns grow on their banks, and a bank that stands in water is laid with stones. New worlds have all of it, old ones stay as they were"],
   },
   786: {
-    ru: [
-      "🌾 Трава больше не из кубиков: луга, рожь с колосьями, лаванда, камыш и цветы стали тонкими гнутыми травинками. Блоками остались земля, деревья и дома",
-      "🌱 У травы своя высота для каждого места: мох в лесу, стриженый газон у дома, луг с кочками, степь, осока у воды и рожь по пояс. По ней идут волны ветра, а где прошли, остаётся тропа",
-    ],
-    en: [
-      "🌾 Grass is no longer made of cubes: meadows, rye with its ears, lavender, reeds and flowers are thin curved blades now. The ground, the trees and the houses are still blocks",
-      "🌱 Every place grows grass of its own height: moss in the woods, a mown lawn by the house, a tussocky meadow, steppe, sedge by the water and waist-high rye. The wind runs over it in waves, and whoever walks through leaves a trail",
-    ],
+    ru: ["🌾 Трава больше не из кубиков: луга, рожь с колосьями, лаванда, камыш и цветы стали тонкими гнутыми травинками. Блоками остались земля, деревья и дома",
+      "🌱 У травы своя высота для каждого места: мох в лесу, стриженый газон у дома, луг с кочками, степь, осока у воды и рожь по пояс. По ней идут волны ветра, а где прошли, остаётся тропа"],
+    en: ["🌾 Grass is no longer made of cubes: meadows, rye with its ears, lavender, reeds and flowers are thin curved blades now. The ground, the trees and the houses are still blocks",
+      "🌱 Every place grows grass of its own height: moss in the woods, a mown lawn by the house, a tussocky meadow, steppe, sedge by the water and waist-high rye. The wind runs over it in waves, and whoever walks through leaves a trail"],
   },
   785: {
-    ru: [
-      "↩️ На остром углу встречные машины больше не запирают друг друга: первый проезжает, второй ждёт до перекрёстка, а если пришлось разъезжаться, назад сдаёт тот, кому ближе. Поток идёт через угол колонной и почти вдвое быстрее",
-      "🚗 Лёгкое касание бамперами больше не сбивает водителя с пути: он едет дальше, а не разворачивается поперёк улицы",
-    ],
-    en: [
-      "↩️ Cars that meet at an acute corner no longer lock one another in: the first goes through, the second waits before the crossing, and when one has to back up it is the one with less to roll back. Traffic takes the corner in rows, almost twice as fast",
-      "🚗 A light touch of the bumpers no longer throws a driver off his way: he drives on instead of turning across the street",
-    ],
+    ru: ["↩️ На остром углу встречные машины больше не запирают друг друга: первый проезжает, второй ждёт до перекрёстка, а если пришлось разъезжаться, назад сдаёт тот, кому ближе. Поток идёт через угол колонной и почти вдвое быстрее",
+      "🚗 Лёгкое касание бамперами больше не сбивает водителя с пути: он едет дальше, а не разворачивается поперёк улицы"],
+    en: ["↩️ Cars that meet at an acute corner no longer lock one another in: the first goes through, the second waits before the crossing, and when one has to back up it is the one with less to roll back. Traffic takes the corner in rows, almost twice as fast",
+      "🚗 A light touch of the bumpers no longer throws a driver off his way: he drives on instead of turning across the street"],
   },
   784: {
-    ru: [
-      "🛣️ Деревня больше не конец дороги: машины с шоссе проезжают её насквозь и едут дальше по другим дорогам, а не разворачиваются у первого дома",
+    ru: ["🛣️ Деревня больше не конец дороги: машины с шоссе проезжают её насквозь и едут дальше по другим дорогам, а не разворачиваются у первого дома",
       "🤝 Где две полосы сходятся в одну, водители проезжают строго по очереди, а на перекрёстке пропускают того, кто долго ждёт",
-      "🧍 Жители не собираются постоять посреди проезжей части: они встречаются у колодца или на обочине",
-    ],
-    en: [
-      "🛣️ A village is no longer the end of the road: cars from a highway drive through it and on along the other roads instead of turning round at the first house",
+      "🧍 Жители не собираются постоять посреди проезжей части: они встречаются у колодца или на обочине"],
+    en: ["🛣️ A village is no longer the end of the road: cars from a highway drive through it and on along the other roads instead of turning round at the first house",
       "🤝 Where two lanes become one the drivers go in strictly by turns, and at a crossing they let in the one who has waited long",
-      "🧍 Residents no longer meet in the middle of the carriageway: they gather by the well or beside the road",
-    ],
+      "🧍 Residents no longer meet in the middle of the carriageway: they gather by the well or beside the road"],
   },
   783: {
-    ru: [
-      "🚦 У въезда в город больше не копится очередь: каждая машина проходит перекрёсток по дуге под свой руль, а не ползёт по острому углу",
-      "🛻 Пикап в тесном тупике едет до места, где может развернуться: раньше он иногда стоял там больше двух минут",
-    ],
-    en: [
-      "🚦 No more queue at the entrance of a town: every car takes the crossing in an arc its own wheels can turn, instead of creeping round a sharp corner",
-      "🛻 A pickup in a narrow dead end drives on to where it can turn round: before, it sometimes stood there for more than two minutes",
-    ],
+    ru: ["🚦 У въезда в город больше не копится очередь: каждая машина проходит перекрёсток по дуге под свой руль, а не ползёт по острому углу",
+      "🛻 Пикап в тесном тупике едет до места, где может развернуться: раньше он иногда стоял там больше двух минут"],
+    en: ["🚦 No more queue at the entrance of a town: every car takes the crossing in an arc its own wheels can turn, instead of creeping round a sharp corner",
+      "🛻 A pickup in a narrow dead end drives on to where it can turn round: before, it sometimes stood there for more than two minutes"],
   },
   782: {
     ru: ["↪️ На острых развязках машины берут поворот заранее шире, как настоящий водитель: раньше их выносило к дальнему краю дороги, и они там останавливались"],
@@ -128,1258 +92,758 @@ export const NOTES = {
     en: ["🌳 Drivers see even a thin trunk at the edge of the road and steer past it: before, a car could run up against a tree in a bend and stand there for up to ten seconds"],
   },
   779: {
-    ru: [
-      "🚕 Водители проводят мимо столбов и углов весь кузов, а не только середину машины: такси больше не утыкается в фонарь на повороте",
-      "🛣️ Маршрут для машин на стыках дорог, улиц и колец стал плавным: крутых изломов, в которые машина не вписывается, в пять раз меньше",
-    ],
-    en: [
-      "🚕 Drivers steer the whole body past posts and corners, not just the middle of the car: the taxi no longer runs into the lamp post in a bend",
-      "🛣️ The way of cars is smooth where roads, streets and roundabouts meet: five times fewer sharp kinks that a car cannot turn",
-    ],
+    ru: ["🚕 Водители проводят мимо столбов и углов весь кузов, а не только середину машины: такси больше не утыкается в фонарь на повороте",
+      "🛣️ Маршрут для машин на стыках дорог, улиц и колец стал плавным: крутых изломов, в которые машина не вписывается, в пять раз меньше"],
+    en: ["🚕 Drivers steer the whole body past posts and corners, not just the middle of the car: the taxi no longer runs into the lamp post in a bend",
+      "🛣️ The way of cars is smooth where roads, streets and roundabouts meet: five times fewer sharp kinks that a car cannot turn"],
   },
   778: {
-    ru: [
-      "🐈 Если машине негде развернуться из-за кошки или коровы, водитель сгоняет её: раньше он мог простоять две минуты",
+    ru: ["🐈 Если машине негде развернуться из-за кошки или коровы, водитель сгоняет её: раньше он мог простоять две минуты",
       "🚁 Полицейский вертолёт держится рядом с тем, кто летит на драконе по кругу, а не раскачивается вокруг него",
-      "🚔 В плотном городе вертолёт с арестованным садится на ближайшее свободное место, а не на крышу участка",
-    ],
-    en: [
-      "🐈 When a cat or a cow leaves a car no room to turn round, the driver sends it off: before, the car could stand there for two minutes",
+      "🚔 В плотном городе вертолёт с арестованным садится на ближайшее свободное место, а не на крышу участка"],
+    en: ["🐈 When a cat or a cow leaves a car no room to turn round, the driver sends it off: before, the car could stand there for two minutes",
       "🚁 A police helicopter stays beside whoever circles on a dragon instead of swinging to and fro around them",
-      "🚔 In a dense city the helicopter with an arrested player lands on the nearest open ground, not on the roof of the station",
-    ],
+      "🚔 In a dense city the helicopter with an arrested player lands on the nearest open ground, not on the roof of the station"],
   },
   777: {
-    ru: [
-      "🚢 В новых мирах корабли соседних портов обходят друг друга, а у загруженных аэропортов больше рейсов",
+    ru: ["🚢 В новых мирах корабли соседних портов обходят друг друга, а у загруженных аэропортов больше рейсов",
       "🌋 У самых больших вулканов тоже течёт лава: раньше она у них не появлялась",
       "🚇 Тоннель шоссе уходит под дорогу над ним целиком: край верхней дороги больше не висит над выемкой",
       "🚪 Дверь, упёртая в стену или забор, теперь выходит на другую сторону дома",
-      "🏙️ Города в новых мирах застроены плотнее: за домами у улицы стоит второй ряд домов",
-    ],
-    en: [
-      "🚢 In new worlds ships of neighbouring ports keep clear of one another, and busy airports have more flights",
+      "🏙️ Города в новых мирах застроены плотнее: за домами у улицы стоит второй ряд домов"],
+    en: ["🚢 In new worlds ships of neighbouring ports keep clear of one another, and busy airports have more flights",
       "🌋 The largest volcanoes have flowing lava too: it never came out of them before",
       "🚇 A highway tunnel goes all the way under the road above it: the edge of the upper road no longer hangs over the cutting",
       "🚪 A door that faced a wall or a fence now opens on another side of the house",
-      "🏙️ Cities in new worlds are built up more densely: a second row of houses stands behind the ones along the street",
-    ],
+      "🏙️ Cities in new worlds are built up more densely: a second row of houses stands behind the ones along the street"],
   },
   776: {
-    ru: [
-      "🚗 Перед крутым поворотом машина в режиме ?drive и такси больше не стоят, пропуская тех, кто едет сзади по той же улице",
-      "🅿️ Машина жителя больше не застывает на месте так, что остальные водители ждут её, как будто она мчится",
-    ],
-    en: [
-      "🚗 The car of the ?drive mode and the taxi no longer stand before a sharp bend to let those behind them on the same street go first",
-      "🅿️ A resident's car no longer freezes on the spot while the other drivers wait for it as if it were racing along",
-    ],
+    ru: ["🚗 Перед крутым поворотом машина в режиме ?drive и такси больше не стоят, пропуская тех, кто едет сзади по той же улице",
+      "🅿️ Машина жителя больше не застывает на месте так, что остальные водители ждут её, как будто она мчится"],
+    en: ["🚗 The car of the ?drive mode and the taxi no longer stand before a sharp bend to let those behind them on the same street go first",
+      "🅿️ A resident's car no longer freezes on the spot while the other drivers wait for it as if it were racing along"],
   },
   775: {
-    ru: [
-      "↪️ Такси и машина в режиме ?drive сбавляют скорость перед поворотом: раньше их выносило к домам, и они подолгу скребли по стене",
-    ],
-    en: [
-      "↪️ The taxi and the car of the ?drive mode slow down before a bend: they used to run wide into the houses and scrape along them",
-    ],
+    ru: ["↪️ Такси и машина в режиме ?drive сбавляют скорость перед поворотом: раньше их выносило к домам, и они подолгу скребли по стене"],
+    en: ["↪️ The taxi and the car of the ?drive mode slow down before a bend: they used to run wide into the houses and scrape along them"],
   },
   774: {
-    ru: [
-      "🛣️ Поездка ?drive больше не разворачивается на острых развилках и не съезжает там с дороги",
-      "⏱️ Кто открыл поездку в её первые минуты, садится в машину вовремя, рядом со всеми",
-    ],
-    en: [
-      "🛣️ The ?drive ride no longer turns back at sharp forks and leaves the road there",
-      "⏱️ Whoever opens the ride in its first minutes is seated on time, next to everybody else",
-    ],
+    ru: ["🛣️ Поездка ?drive больше не разворачивается на острых развилках и не съезжает там с дороги",
+      "⏱️ Кто открыл поездку в её первые минуты, садится в машину вовремя, рядом со всеми"],
+    en: ["🛣️ The ?drive ride no longer turns back at sharp forks and leaves the road there",
+      "⏱️ Whoever opens the ride in its first minutes is seated on time, next to everybody else"],
   },
   773: {
-    ru: [
-      "🔄 На круговых перекрёстках машины объезжают островок по кольцу: раньше они срезали путь прямо через него, застревали там и держали за собой всю улицу",
+    ru: ["🔄 На круговых перекрёстках машины объезжают островок по кольцу: раньше они срезали путь прямо через него, застревали там и держали за собой всю улицу",
       "🚕 Такси спокойно уступает дорогу на перекрёстках: раньше через две секунды ожидания оно решало, что упёрлось в стену, и разворачивалось поперёк улицы",
       "🚕 Такси останавливается вдоль улицы, а не поперёк неё: после высадки оно сразу едет дальше и никому не загораживает дорогу",
-      "↩️ Водители разворачиваются рядом с почтовым ящиком или тележкой: раньше они ждали, что вещь сейчас пойдёт, как пешеход",
-    ],
-    en: [
-      "🔄 At roundabouts cars drive round the island: they used to cut straight across it, got stuck there and held up the whole street behind them",
+      "↩️ Водители разворачиваются рядом с почтовым ящиком или тележкой: раньше они ждали, что вещь сейчас пойдёт, как пешеход"],
+    en: ["🔄 At roundabouts cars drive round the island: they used to cut straight across it, got stuck there and held up the whole street behind them",
       "🚕 The taxi gives way at crossings calmly: after two seconds of waiting it used to think that it had run into a wall, and turned round across the street",
       "🚕 The taxi stops along its street, not across it: once you are out it drives on at once and stands in nobody's way",
-      "↩️ Drivers turn round beside a post box or a cart: they used to wait for the thing to walk off as a person does",
-    ],
+      "↩️ Drivers turn round beside a post box or a cart: they used to wait for the thing to walk off as a person does"],
   },
   772: {
-    ru: [
-      "🌐 ?drive&pano рисует поездку сразу во все стороны, как сферу для видео 360°: до 4K при 60 кадрах в секунду на быстром компьютере",
-      "🥽 В VR люди, машины и животные снова отбрасывают тени и появляются вдали плавно",
-    ],
-    en: [
-      "🌐 ?drive&pano draws the ride all around at once, a sphere for 360° video: up to 4K at 60 frames a second on a fast computer",
-      "🥽 In VR people, cars and animals cast shadows again and come into sight softly",
-    ],
+    ru: ["🌐 ?drive&pano рисует поездку сразу во все стороны, как сферу для видео 360°: до 4K при 60 кадрах в секунду на быстром компьютере",
+      "🥽 В VR люди, машины и животные снова отбрасывают тени и появляются вдали плавно"],
+    en: ["🌐 ?drive&pano draws the ride all around at once, a sphere for 360° video: up to 4K at 60 frames a second on a fast computer",
+      "🥽 In VR people, cars and animals cast shadows again and come into sight softly"],
   },
   771: {
-    ru: [
-      "👆 В режиме ?drive можно осмотреться: крутите камеру вокруг машины пальцем или мышкой, приближайте двумя пальцами или колесом. Тап или клик включает следующий вид",
+    ru: ["👆 В режиме ?drive можно осмотреться: крутите камеру вокруг машины пальцем или мышкой, приближайте двумя пальцами или колесом. Тап или клик включает следующий вид",
       "🥽 Поездку ?drive можно смотреть в VR-шлеме: вы летите над крышей машины и смотрите куда хотите",
-      "🚗 Поездка ?drive теперь одна на всех: кто бы и когда её ни открыл, он сидит в той же машине, на той же дороге, под тем же дождём. Каждые 20 минут новая машина и новые места",
-    ],
-    en: [
-      "👆 Look around in the ?drive mode: turn the camera round the car with a finger or the mouse, bring it nearer with two fingers or the wheel. A tap or a click is the next view",
+      "🚗 Поездка ?drive теперь одна на всех: кто бы и когда её ни открыл, он сидит в той же машине, на той же дороге, под тем же дождём. Каждые 20 минут новая машина и новые места"],
+    en: ["👆 Look around in the ?drive mode: turn the camera round the car with a finger or the mouse, bring it nearer with two fingers or the wheel. A tap or a click is the next view",
       "🥽 Watch the ?drive ride in a VR headset: you fly over the roof of the car and look wherever you like",
-      "🚗 The ?drive ride is now one for all: whoever opens it, whenever, sits in the same car on the same road in the same rain. Every 20 minutes there is another car and another country",
-    ],
+      "🚗 The ?drive ride is now one for all: whoever opens it, whenever, sits in the same car on the same road in the same rain. Every 20 minutes there is another car and another country"],
   },
   770: {
-    ru: [
-      "🚦 В городах стало меньше пробок: машины пропускают друг друга там, где полосы сходятся, не ждут припаркованных и не едут туда, где и так стоят",
+    ru: ["🚦 В городах стало меньше пробок: машины пропускают друг друга там, где полосы сходятся, не ждут припаркованных и не едут туда, где и так стоят",
       "↪️ Там, где дорога кончается у другой дороги, машины сворачивают на неё, а не разворачиваются посреди перекрёстка",
-      "🎥 В режиме ?drive машина почти не стоит в городах, а камера поднимается над другими машинами, если они её заслоняют",
-    ],
-    en: [
-      "🚦 Fewer traffic jams in towns: cars let one another in where lanes close up, do not wait for parked ones and are not sent to where others already stand",
+      "🎥 В режиме ?drive машина почти не стоит в городах, а камера поднимается над другими машинами, если они её заслоняют"],
+    en: ["🚦 Fewer traffic jams in towns: cars let one another in where lanes close up, do not wait for parked ones and are not sent to where others already stand",
       "↪️ Where a road ends at another road, cars turn into it instead of turning round in the middle of the junction",
-      "🎥 In the ?drive mode the car hardly ever stands in towns, and the camera rises over other cars that would hide it",
-    ],
+      "🎥 In the ?drive mode the car hardly ever stands in towns, and the camera rises over other cars that would hide it"],
   },
   769: {
-    ru: [
-      "🏙️ В новых мирах города крупнее: в городе в полтора раза больше домов, чем в городке. Уже созданные миры не меняются",
-      "🛣️ В новых мирах больше городов соединены магистралями",
-    ],
-    en: [
-      "🏙️ Cities of new worlds are larger: a city has half as many buildings again as a town. Worlds made before stay as they are",
-      "🛣️ More cities of new worlds are joined by highways",
-    ],
+    ru: ["🏙️ В новых мирах города крупнее: в городе в полтора раза больше домов, чем в городке. Уже созданные миры не меняются",
+      "🛣️ В новых мирах больше городов соединены магистралями"],
+    en: ["🏙️ Cities of new worlds are larger: a city has half as many buildings again as a town. Worlds made before stay as they are",
+      "🛣️ More cities of new worlds are joined by highways"],
   },
   768: {
-    ru: [
-      "🚗 Новый режим для просмотра: откройте игру с ?drive в конце адреса, и машина сама поедет по миру без конца, а камера будет искать красивые ракурсы: сбоку, у самого колеса, из травы, сверху",
+    ru: ["🚗 Новый режим для просмотра: откройте игру с ?drive в конце адреса, и машина сама поедет по миру без конца, а камера будет искать красивые ракурсы: сбоку, у самого колеса, из травы, сверху",
       "💧 В дождь на асфальте и тротуарах стоят лужи: в них отражаются фары, фонари и дома, а колёса поднимают брызги",
-      "🛣️ Машины больше не останавливаются на изломах улиц, чтобы развернуться в три приёма",
-    ],
-    en: [
-      "🚗 A new mode to watch: open the game with ?drive at the end of the address, and a car drives through the world without end while the camera looks for good angles: from the side, low at a wheel, out of the grass, from above",
+      "🛣️ Машины больше не останавливаются на изломах улиц, чтобы развернуться в три приёма"],
+    en: ["🚗 A new mode to watch: open the game with ?drive at the end of the address, and a car drives through the world without end while the camera looks for good angles: from the side, low at a wheel, out of the grass, from above",
       "💧 In the rain, puddles stand on asphalt and sidewalks: headlights, street lamps and houses are mirrored in them, and wheels throw up spray",
-      "🛣️ Cars no longer stop at kinks of a street to turn round in three moves",
-    ],
+      "🛣️ Cars no longer stop at kinks of a street to turn round in three moves"],
   },
   767: {
-    ru: [
-      "🚶 Люди и животные больше не топчутся перед стеной: кто не продвигается, ищет обход, и из угла двух стен тоже находит выход",
+    ru: ["🚶 Люди и животные больше не топчутся перед стеной: кто не продвигается, ищет обход, и из угла двух стен тоже находит выход",
       "🚕 Такси, автобусы и другие водители проезжают мимо тележек, ящиков и прохожих у края дороги, а не стоят перед ними",
       "🎪 Деревенские ярмарки стоят рядом с улицей, а не посреди перекрёстка",
-      "👷 Строители чаще ставят блоки сами: они больше не застревают по пути к стене",
-    ],
-    en: [
-      "🚶 People and animals no longer walk on the spot in front of a wall: whoever makes no headway looks for a way round, out of a corner too",
+      "👷 Строители чаще ставят блоки сами: они больше не застревают по пути к стене"],
+    en: ["🚶 People and animals no longer walk on the spot in front of a wall: whoever makes no headway looks for a way round, out of a corner too",
       "🚕 Taxis, buses and all other drivers pass carts, crates and people beside the road instead of standing in front of them",
       "🎪 Village fairs stand beside the street, not in the middle of the crossing",
-      "👷 Builders set more of the blocks by hand: they no longer get stuck on the way to the wall",
-    ],
+      "👷 Builders set more of the blocks by hand: they no longer get stuck on the way to the wall"],
   },
   766: {
-    ru: [
-      "⛰️ На крутом склоне машина снова ложится на землю и катится вниз, а не уходит боком в холм",
-    ],
-    en: [
-      "⛰️ On a steep slope a car lies on the ground and rolls down again instead of sinking sideways into the hill",
-    ],
+    ru: ["⛰️ На крутом склоне машина снова ложится на землю и катится вниз, а не уходит боком в холм"],
+    en: ["⛰️ On a steep slope a car lies on the ground and rolls down again instead of sinking sideways into the hill"],
   },
   765: {
-    ru: [
-      "🧱 Машину, которая задела стену или столб, больше не подбрасывает и не переставляет в сторону",
-      "🚙 Машину, которую засыпало блоками (например, после отмены взрыва), снова аккуратно поднимает наверх: она не пробивается сквозь землю",
-    ],
-    en: [
-      "🧱 A car that brushes a wall or a post is no longer tossed up or set down somewhere else",
-      "🚙 A car that blocks have come down on (after an undone blast, say) is lifted out again instead of breaking its way through the ground",
-    ],
+    ru: ["🧱 Машину, которая задела стену или столб, больше не подбрасывает и не переставляет в сторону",
+      "🚙 Машину, которую засыпало блоками (например, после отмены взрыва), снова аккуратно поднимает наверх: она не пробивается сквозь землю"],
+    en: ["🧱 A car that brushes a wall or a post is no longer tossed up or set down somewhere else",
+      "🚙 A car that blocks have come down on (after an undone blast, say) is lifted out again instead of breaking its way through the ground"],
   },
   764: {
-    ru: [
-      "🍄 Машина, которая задела шляпку гриба, столб или дерево, больше не прилипает к ним: отъехать назад можно всегда",
+    ru: ["🍄 Машина, которая задела шляпку гриба, столб или дерево, больше не прилипает к ним: отъехать назад можно всегда",
       "🛻 На узкой дороге назад сдаёт тот, кому ближе до места для разъезда, а на подъёме встречные машины видят друг друга издалека",
-      "🔄 Если развернуться не получилось, водитель пробует другой манёвр, а не упирается в то же самое место снова и снова",
-    ],
-    en: [
-      "🍄 A car that touched the cap of a mushroom, a post or a tree no longer sticks to it: it can always back away",
+      "🔄 Если развернуться не получилось, водитель пробует другой манёвр, а не упирается в то же самое место снова и снова"],
+    en: ["🍄 A car that touched the cap of a mushroom, a post or a tree no longer sticks to it: it can always back away",
       "🛻 On a narrow road the one with the shorter way to a passing place backs up, and cars that meet on a climb see each other from afar",
-      "🔄 When turning round fails, a driver tries another manoeuvre instead of pushing against the same spot again and again",
-    ],
+      "🔄 When turning round fails, a driver tries another manoeuvre instead of pushing against the same spot again and again"],
   },
   763: {
-    ru: [
-      "🛻 На узкой дороге машина, которая сдаёт назад, чтобы пропустить встречную, больше не разворачивается поперёк и не застревает на обочине",
+    ru: ["🛻 На узкой дороге машина, которая сдаёт назад, чтобы пропустить встречную, больше не разворачивается поперёк и не застревает на обочине",
       "🔄 Водители больше не пытаются развернуться сквозь перила насыпи или моста: манёвр строится по той дороге, на которой стоит машина",
       "🐐 Животные и люди больше не проваливаются в блоки, когда идут вплотную к стене или прыгают рядом с ней",
-      "🚕 Если выйти из такси по пути, оно ждёт у этого места, а не подъезжает заново",
-    ],
-    en: [
-      "🛻 On a narrow road a car that backs up to let another one by no longer turns across the track or gets stuck beside it",
+      "🚕 Если выйти из такси по пути, оно ждёт у этого места, а не подъезжает заново"],
+    en: ["🛻 On a narrow road a car that backs up to let another one by no longer turns across the track or gets stuck beside it",
       "🔄 Drivers no longer try to turn round through the rails of a bank or a bridge: a manoeuvre is worked out on the road the car stands on",
       "🐐 Animals and people no longer sink into blocks when they walk along a wall or jump beside one",
-      "🚕 Get out of a taxi on the way and it waits for you there instead of driving up all over again",
-    ],
+      "🚕 Get out of a taxi on the way and it waits for you there instead of driving up all over again"],
   },
   762: {
-    ru: [
-      "🗺️ Незнакомые места открываются быстрее: игра больше не считает заранее железные дороги и города, до которых оттуда не добраться",
-    ],
-    en: [
-      "🗺️ New places open faster: the game no longer works out railways and towns in advance that have nothing to do with them",
-    ],
+    ru: ["🗺️ Незнакомые места открываются быстрее: игра больше не считает заранее железные дороги и города, до которых оттуда не добраться"],
+    en: ["🗺️ New places open faster: the game no longer works out railways and towns in advance that have nothing to do with them"],
   },
   761: {
-    ru: [
-      "⚡ В режиме WebGPU больше не теряются отдельные кадры, когда рядом появляются новые дома и земля",
-      "🚗 У въезда в город машины больше не сбиваются в кучу, пытаясь развернуться на пятачке: они едут дальше по улицам",
-    ],
-    en: [
-      "⚡ With WebGPU single frames are no longer lost while new houses and land appear nearby",
-      "🚗 At the edge of a town cars no longer jam while trying to turn round on the spot: they drive on along the streets",
-    ],
+    ru: ["⚡ В режиме WebGPU больше не теряются отдельные кадры, когда рядом появляются новые дома и земля",
+      "🚗 У въезда в город машины больше не сбиваются в кучу, пытаясь развернуться на пятачке: они едут дальше по улицам"],
+    en: ["⚡ With WebGPU single frames are no longer lost while new houses and land appear nearby",
+      "🚗 At the edge of a town cars no longer jam while trying to turn round on the spot: they drive on along the streets"],
   },
   760: {
-    ru: [
-      "🚕 Такси и полиция проезжают дальние деревни по улицам, а не напрямик по траве вдоль стен домов",
+    ru: ["🚕 Такси и полиция проезжают дальние деревни по улицам, а не напрямик по траве вдоль стен домов",
       "🎸 Игра больше не зависает рядом с уличным музыкантом и фургоном мороженого",
       "🧵 Мир больше не застывает, когда возвращаешься к скрытой вкладке или когда рабочие потоки перезапускаются",
-      "🚕 После разворота такси не перескакивает на свою дорогу, а подъезжает к ней",
-    ],
-    en: [
-      "🚕 Taxis and the police drive through far villages along their streets, no longer straight across the grass by the walls of the houses",
+      "🚕 После разворота такси не перескакивает на свою дорогу, а подъезжает к ней"],
+    en: ["🚕 Taxis and the police drive through far villages along their streets, no longer straight across the grass by the walls of the houses",
       "🎸 The game no longer freezes beside a street musician or an ice-cream van",
       "🧵 The world no longer stands still when you come back to a hidden tab or when the worker threads start again",
-      "🚕 After a turn a taxi drives back to its way, it no longer jumps onto it",
-    ],
+      "🚕 After a turn a taxi drives back to its way, it no longer jumps onto it"],
   },
   759: {
-    ru: [
-      "🧗 Машина, у которой водитель сам съезжает с края, больше не соскальзывает вбок; сползает только та, что повисла и не движется",
+    ru: ["🧗 Машина, у которой водитель сам съезжает с края, больше не соскальзывает вбок; сползает только та, что повисла и не движется",
       "🚕 Такси, упёршееся в угол, больше не толкает его без конца: замечает, что стоит, и ищет другой путь",
       "🐶 Собачья будка и другая мебель больше не ставятся в припаркованную машину, и машина от этого не подпрыгивает",
-      "🔄 В карточке обновлений кнопка не пропадает из-под пальца, когда проверка заканчивается",
-    ],
-    en: [
-      "🧗 A car whose driver takes it off an edge no longer slips to the side; only one that is hung up and makes no way slides down",
+      "🔄 В карточке обновлений кнопка не пропадает из-под пальца, когда проверка заканчивается"],
+    en: ["🧗 A car whose driver takes it off an edge no longer slips to the side; only one that is hung up and makes no way slides down",
       "🚕 A taxi that has run into a corner no longer pushes at it for ever: it notices that it stands and looks for another way",
       "🐶 A dog house and other furniture are no longer set down in a parked car, which made the car jump",
-      "🔄 On the updates card a button no longer slips away from under the finger when a check ends",
-    ],
+      "🔄 On the updates card a button no longer slips away from under the finger when a check ends"],
   },
   758: {
-    ru: [
-      "🚗 Машина, которой в городе негде встать, проезжает его насквозь и уезжает по другой дороге; дороги из города, в котором стоит игрок, больше не пусты",
+    ru: ["🚗 Машина, которой в городе негде встать, проезжает его насквозь и уезжает по другой дороге; дороги из города, в котором стоит игрок, больше не пусты",
       "🚦 Машины больше не въезжают друг в друга на перекрёстках и крутых поворотах: занятый поворот пропускают, а кому не разъехаться, тот сдаёт назад",
       "🐄 Полиция, такси и скорая больше не стоят без конца перед зверем на дороге: сигналят, и он уходит, как и у всех водителей",
       "🚌 Автобусы снова ходят по линии, которую видно целиком, примерно один на двадцать машин; у деревни в конце широкой дороги больше не растёт очередь",
       "🚁 Полицейский вертолёт садится там, где хватает места винту, а не на крону дерева рядом с участком",
-      "🧗 Машина, зацепившаяся за уступ памятника или крону, сползает на землю, а не висит в воздухе",
-    ],
-    en: [
-      "🚗 A car that finds no place to park in a town drives through it and leaves by another road; the roads out of the town the player is in are no longer empty",
+      "🧗 Машина, зацепившаяся за уступ памятника или крону, сползает на землю, а не висит в воздухе"],
+    en: ["🚗 A car that finds no place to park in a town drives through it and leaves by another road; the roads out of the town the player is in are no longer empty",
       "🚦 Cars no longer drive into one another at crossings and tight bends: a bend that is taken is waited for, and where two cannot pass one of them backs up",
       "🐄 The police, taxis and ambulances no longer wait for ever for an animal on the road: they sound the horn and it walks off, as with every driver",
       "🚌 Buses run again on a line that is in sight as a whole, about one to twenty cars; no queue grows any more at a village where a wide road ends",
       "🚁 The police helicopter lands where its rotor has room, not on the crown of a tree beside the station",
-      "🧗 A car caught on a ledge of a monument or a crown slides down to the ground and no longer hangs in the air",
-    ],
+      "🧗 A car caught on a ledge of a monument or a crown slides down to the ground and no longer hangs in the air"],
   },
   757: {
-    ru: [
-      "🚢 Длинный корабль больше не задевает носом мост рядом с поворотом: рейс проверяется по всему корпусу, а где длинному тесно, ходит корабль короче",
-    ],
-    en: [
-      "🚢 A long ship no longer swings its bow into a bridge beside a turn: a voyage is checked with the whole hull, and where a long ship has no room a shorter one sails",
-    ],
+    ru: ["🚢 Длинный корабль больше не задевает носом мост рядом с поворотом: рейс проверяется по всему корпусу, а где длинному тесно, ходит корабль короче"],
+    en: ["🚢 A long ship no longer swings its bow into a bridge beside a turn: a voyage is checked with the whole hull, and where a long ship has no room a shorter one sails"],
   },
   756: {
-    ru: [
-      "🏛️ В центре городов и сёл теперь стоят дома самих жителей, без храмов и религиозных знаков: ратуша с часами, сторожевая башня под шатровой крышей, барабанная башня, караван-сарай, глиняный замок с зерном, дом коммуны",
+    ru: ["🏛️ В центре городов и сёл теперь стоят дома самих жителей, без храмов и религиозных знаков: ратуша с часами, сторожевая башня под шатровой крышей, барабанная башня, караван-сарай, глиняный замок с зерном, дом коммуны",
       "🫖 В городах открылся «Дом соседей»: длинные столы, самовар и чай для каждого, кто зашёл",
       "🌕 В землях сакуры стоят лунные ворота: круглый проём в каменной стене, в котором виден пейзаж",
-      "🦉 В каталоге новые вещи: каменная сова, кокэси, каменный ананас, чайный павильон, кормушка на столбе, бенгальские огни, цветочная горка. Они встали на места прежних и в старых мирах",
-    ],
-    en: [
-      "🏛️ In the middle of towns and villages now stand houses of the residents themselves, without religious buildings and signs: a hall with a clock, a watchtower under a tent roof, a drum tower, an inn of the caravans, a mud castle full of grain, the house of the commune",
+      "🦉 В каталоге новые вещи: каменная сова, кокэси, каменный ананас, чайный павильон, кормушка на столбе, бенгальские огни, цветочная горка. Они встали на места прежних и в старых мирах"],
+    en: ["🏛️ In the middle of towns and villages now stand houses of the residents themselves, without religious buildings and signs: a hall with a clock, a watchtower under a tent roof, a drum tower, an inn of the caravans, a mud castle full of grain, the house of the commune",
       "🫖 The towns have a neighbours' house now: long tables, a samovar and tea for whoever drops in",
       "🌕 Moon gates stand in the sakura lands: a round opening in a stone wall that frames the view",
-      "🦉 New things in the catalog: a stone owl, a kokeshi doll, a stone pineapple, a tea pavilion, a bird table, sparklers, flower tiers. They took the places of the former ones in old worlds too",
-    ],
+      "🦉 New things in the catalog: a stone owl, a kokeshi doll, a stone pineapple, a tea pavilion, a bird table, sparklers, flower tiers. They took the places of the former ones in old worlds too"],
   },
   755: {
-    ru: [
-      "🚆 Поезд теперь проходит под каждым мостом и через каждый тоннель: раньше его крыша шла сквозь плиту моста и свод тоннеля",
+    ru: ["🚆 Поезд теперь проходит под каждым мостом и через каждый тоннель: раньше его крыша шла сквозь плиту моста и свод тоннеля",
       "🚇 В кривых тоннели, мосты и платформы отступают от путей ровно настолько, насколько длинный вагон срезает угол",
-      "🌳 Там, где путь идёт через город, остановки, скамейки и деревья больше не стоят на рельсах",
-    ],
-    en: [
-      "🚆 A train now fits under every bridge and through every tunnel: its roof used to run through the slab of the bridge and the crown of the tunnel",
+      "🌳 Там, где путь идёт через город, остановки, скамейки и деревья больше не стоят на рельсах"],
+    en: ["🚆 A train now fits under every bridge and through every tunnel: its roof used to run through the slab of the bridge and the crown of the tunnel",
       "🚇 On a curve tunnels, bridges and platforms keep off the track by exactly what a long coach cuts off the corner",
-      "🌳 Where a track runs through a town, bus shelters, benches and trees no longer stand on the rails",
-    ],
+      "🌳 Where a track runs through a town, bus shelters, benches and trees no longer stand on the rails"],
   },
   754: {
-    ru: [
-      "🏞 Озеро над обрывом больше не висит стеной над улицей города, которая выходит из долины: вода стоит за насыпью, улица сухая",
+    ru: ["🏞 Озеро над обрывом больше не висит стеной над улицей города, которая выходит из долины: вода стоит за насыпью, улица сухая",
       "🚉 Дорога к маленькой станции начинается у края путей, а не посреди железнодорожного полотна",
       "🚧 Перекрёсток рядом с железной дорогой ложится по высоте путей: вместо моста, которому не хватало длины на подъём, там обычный переезд",
       "🚻 В магазине с узким складом за широкой лестницей теперь есть туалет",
       "👷 На медленном устройстве строители больше не ставят блок в воздух раньше его опоры",
-      "🐺 Звери в прыжке больше не срезают угол стены насквозь: если места впереди нет, зверь опускается и думает заново",
-    ],
-    en: [
-      "🏞 A lake above the cliff no longer stands as a wall over a town street that leaves the valley: the water is held by a bank and the street is dry",
+      "🐺 Звери в прыжке больше не срезают угол стены насквозь: если места впереди нет, зверь опускается и думает заново"],
+    en: ["🏞 A lake above the cliff no longer stands as a wall over a town street that leaves the valley: the water is held by a bank and the street is dry",
       "🚉 The road to a small station starts at the edge of the tracks, not in the middle of the railway bed",
       "🚧 A junction beside a railway takes the height of the tracks: a plain level crossing instead of a bridge with too little room to climb",
       "🚻 A shop with a narrow stockroom behind a wide staircase has a toilet now",
       "👷 On a slow device the builders no longer set a block in the air before its support",
-      "🐺 Animals no longer jump through the corner of a wall: with no room ahead the animal comes down and thinks again",
-    ],
+      "🐺 Animals no longer jump through the corner of a wall: with no room ahead the animal comes down and thinks again"],
   },
   753: {
-    ru: [
-      "🐈 Игра вдвоём: гость видит домашних животных хозяина, даже если зашёл раньше, чем они поселились; животное, которое поставили из каталога, появляется у всех сразу и в своих цветах",
-    ],
-    en: [
-      "🐈 Playing together: a guest sees the owner's pets even after joining before they settled in; an animal put from the catalog appears for everybody at once, in its own colours",
-    ],
+    ru: ["🐈 Игра вдвоём: гость видит домашних животных хозяина, даже если зашёл раньше, чем они поселились; животное, которое поставили из каталога, появляется у всех сразу и в своих цветах"],
+    en: ["🐈 Playing together: a guest sees the owner's pets even after joining before they settled in; an animal put from the catalog appears for everybody at once, in its own colours"],
   },
   752: {
-    ru: [
-      "🐿 Кошка или белка, перед которой во время прыжка выросла стена, спускается на своей стороне: раньше её выбрасывало наверх стены",
+    ru: ["🐿 Кошка или белка, перед которой во время прыжка выросла стена, спускается на своей стороне: раньше её выбрасывало наверх стены",
       "🚕 Игра вдвоём: такси другого игрока срезает поворот и встаёт к бордюру так же, как на его экране",
-      "💥 Обломки взрыва ложатся на землю, какая она сейчас: дёрн, который успел отрасти после прошлой правки, больше не сбивает их с места",
-    ],
-    en: [
-      "🐿 A cat or a squirrel with a wall put up before it in the middle of a jump comes down on its own side: it used to be thrown on top of the wall",
+      "💥 Обломки взрыва ложатся на землю, какая она сейчас: дёрн, который успел отрасти после прошлой правки, больше не сбивает их с места"],
+    en: ["🐿 A cat or a squirrel with a wall put up before it in the middle of a jump comes down on its own side: it used to be thrown on top of the wall",
       "🚕 Playing together: another player's taxi cuts a corner and pulls up to the kerb just as on their own screen",
-      "💥 The rubble of a blast lands on the ground as it is now: turf that has grown back since the last edit no longer puts it in the wrong place",
-    ],
+      "💥 The rubble of a blast lands on the ground as it is now: turf that has grown back since the last edit no longer puts it in the wrong place"],
   },
   751: {
-    ru: [
-      "💾 Игра держит на 10 МБ меньше памяти там, где нет WebGPU: место под него берётся только вместе с ним",
-      "🚗 Машина на дальней дороге не исчезает, чтобы через миг возникнуть снова из ниоткуда",
-    ],
-    en: [
-      "💾 The game holds 10 MB less where there is no WebGPU: the room for it is taken only together with it",
-      "🚗 A car on a far road no longer goes out to come back a moment later out of nowhere",
-    ],
+    ru: ["💾 Игра держит на 10 МБ меньше памяти там, где нет WebGPU: место под него берётся только вместе с ним",
+      "🚗 Машина на дальней дороге не исчезает, чтобы через миг возникнуть снова из ниоткуда"],
+    en: ["💾 The game holds 10 MB less where there is no WebGPU: the room for it is taken only together with it",
+      "🚗 A car on a far road no longer goes out to come back a moment later out of nowhere"],
   },
   750: {
-    ru: [
-      "🚗 Водитель, зажатый между двумя припаркованными машинами, выезжает, не задевая их: раньше, встав к чужому бамперу вплотную, он терялся и сдвигал чужую машину",
-    ],
-    en: [
-      "🚗 A driver boxed in between two parked cars pulls out without touching them: come up bumper to bumper, he used to lose his way and shove the other car aside",
-    ],
+    ru: ["🚗 Водитель, зажатый между двумя припаркованными машинами, выезжает, не задевая их: раньше, встав к чужому бамперу вплотную, он терялся и сдвигал чужую машину"],
+    en: ["🚗 A driver boxed in between two parked cars pulls out without touching them: come up bumper to bumper, he used to lose his way and shove the other car aside"],
   },
   749: {
-    ru: [
-      "🚗 По улице у дома снова едут машины: раньше все, кто приезжал с дороги, вставали в пробку у её начала, и мимо дома не проезжал никто",
-      "🅿️ Водители у магазина занимают только то место, куда машина помещается, а задом выезжают, когда полоса свободна",
-    ],
-    en: [
-      "🚗 Cars drive along the street by the house again: everyone who came from the road used to queue up for good where it begins, and nobody passed the house",
-      "🅿️ At a shop drivers take only a place their car fits into, and back out of it when the lane is free",
-    ],
+    ru: ["🚗 По улице у дома снова едут машины: раньше все, кто приезжал с дороги, вставали в пробку у её начала, и мимо дома не проезжал никто",
+      "🅿️ Водители у магазина занимают только то место, куда машина помещается, а задом выезжают, когда полоса свободна"],
+    en: ["🚗 Cars drive along the street by the house again: everyone who came from the road used to queue up for good where it begins, and nobody passed the house",
+      "🅿️ At a shop drivers take only a place their car fits into, and back out of it when the lane is free"],
   },
   748: {
-    ru: [
-      "💾 Сохранение больше не теряет последние секунды: машина на эвакуаторе и всё, что только что сдвинулось, после перезахода на месте",
-      "🔌 Игра вдвоём: если связь закрылась, второе устройство узнаёт об этом сразу и подключается заново",
-    ],
-    en: [
-      "💾 A save no longer loses the last seconds: the car on the tow truck and whatever has just moved are in place when you come back",
-      "🔌 Playing together: when a link closes, the other device learns of it at once and connects again",
-    ],
+    ru: ["💾 Сохранение больше не теряет последние секунды: машина на эвакуаторе и всё, что только что сдвинулось, после перезахода на месте",
+      "🔌 Игра вдвоём: если связь закрылась, второе устройство узнаёт об этом сразу и подключается заново"],
+    en: ["💾 A save no longer loses the last seconds: the car on the tow truck and whatever has just moved are in place when you come back",
+      "🔌 Playing together: when a link closes, the other device learns of it at once and connects again"],
   },
   747: {
-    ru: [
-      "🍄 В деревнях грибного края листва деревьев снова листва: сквозь низкую крону можно пройти, и жители больше не стоят головой в твёрдом блоке. Видно в новых мирах",
-    ],
-    en: [
-      "🍄 In the villages of the mushroom land the leaves of the trees are leaves again: a low crown can be walked through, and residents no longer stand with their heads in a hard block. In new worlds",
-    ],
+    ru: ["🍄 В деревнях грибного края листва деревьев снова листва: сквозь низкую крону можно пройти, и жители больше не стоят головой в твёрдом блоке. Видно в новых мирах"],
+    en: ["🍄 In the villages of the mushroom land the leaves of the trees are leaves again: a low crown can be walked through, and residents no longer stand with their heads in a hard block. In new worlds"],
   },
   746: {
-    ru: [
-      "🚁 Полицейский вертолёт довозит задержанного до участка: раньше он срывался на землю, едва его поднимали на борт",
-      "🌳 Строители увозят упавшее на улицу дерево целиком: куски, что легли на траву рядом, больше не остаются",
-    ],
-    en: [
-      "🚁 The police helicopter takes whom it caught all the way to the station: they used to drop to the ground as soon as they were on board",
-      "🌳 The builders cart off the whole of a tree that fell across a street: the pieces that lay on the grass beside it no longer stay",
-    ],
+    ru: ["🚁 Полицейский вертолёт довозит задержанного до участка: раньше он срывался на землю, едва его поднимали на борт",
+      "🌳 Строители увозят упавшее на улицу дерево целиком: куски, что легли на траву рядом, больше не остаются"],
+    en: ["🚁 The police helicopter takes whom it caught all the way to the station: they used to drop to the ground as soon as they were on board",
+      "🌳 The builders cart off the whole of a tree that fell across a street: the pieces that lay on the grass beside it no longer stay"],
   },
   745: {
-    ru: [
-      "🚒 Пожарная машина с места сворачивает в свою полосу плавно и едет на вызов: раньше она могла встать поперёк улицы и простоять так весь вызов",
-      "🧨 Самый большой взрыв больше не подвешивает кадр, когда записывается в историю отмены",
-    ],
-    en: [
-      "🚒 A fire engine eases into its lane from where it stands and drives to the call: it could end up across the street and stay there for the whole call",
-      "🧨 The largest blast no longer holds up a frame while it is written into the undo history",
-    ],
+    ru: ["🚒 Пожарная машина с места сворачивает в свою полосу плавно и едет на вызов: раньше она могла встать поперёк улицы и простоять так весь вызов",
+      "🧨 Самый большой взрыв больше не подвешивает кадр, когда записывается в историю отмены"],
+    en: ["🚒 A fire engine eases into its lane from where it stands and drives to the call: it could end up across the street and stay there for the whole call",
+      "🧨 The largest blast no longer holds up a frame while it is written into the undo history"],
   },
   744: {
-    ru: [
-      "🏘️ Деревни строятся по-своему в каждом краю: 29 народных стилей, от белых кубов с синим куполом и трулли до юрт, тулоу, домов под седловидными крышами и глиняных ульев. У каждого стиля свои дворы, заборы, храм и середина деревни",
+    ru: ["🏘️ Деревни строятся по-своему в каждом краю: 29 народных стилей, от белых кубов с синим куполом и трулли до юрт, тулоу, домов под седловидными крышами и глиняных ульев. У каждого стиля свои дворы, заборы, храм и середина деревни",
       "🪵 Древнерусская деревня: срубы с резными наличниками и коньками на крыше, тын, баня и амбар во дворе, колодец-журавль и шатровая деревянная церковь",
       "🐎 В степи появились стойбища кочевников: белые войлочные юрты, коновязь и куча камней с лентами",
       "🚪 Дом в деревне смотрит на ближайшую улицу, а подъезд к ферме приходит к её фасаду, а не к боковой стене. Деревья больше не растут перед дверями",
-      "🏠 Конёк крутой крыши больше не висит над ней в воздухе. Всё новое видно в новых мирах, старые остаются как были",
-    ],
-    en: [
-      "🏘️ Villages are built the way of their country: 29 vernacular styles, from white cubes with a blue dome and trulli to gers, tulou, houses under saddle roofs and beehives of clay. Each style has its own yards, fences, temple and middle of the village",
+      "🏠 Конёк крутой крыши больше не висит над ней в воздухе. Всё новое видно в новых мирах, старые остаются как были"],
+    en: ["🏘️ Villages are built the way of their country: 29 vernacular styles, from white cubes with a blue dome and trulli to gers, tulou, houses under saddle roofs and beehives of clay. Each style has its own yards, fences, temple and middle of the village",
       "🪵 An Old Russian village: log houses with carved window heads and horses on the ridge, palisades, a bath house and a barn in the yard, a well with a sweep and a wooden tent church",
       "🐎 Camps of nomads on the steppe: white felt gers, a hitching rail and a cairn hung with ribbons",
       "🚪 A village house faces the nearest street, and the drive of a farm comes to its front, not to a side wall. Trees no longer grow before doors",
-      "🏠 The ridge of a steep roof no longer hangs in the air over it. All of this is in new worlds, old ones stay as they were",
-    ],
+      "🏠 The ridge of a steep roof no longer hangs in the air over it. All of this is in new worlds, old ones stay as they were"],
   },
   743: {
-    ru: [
-      "🐑 Водитель сгоняет овцу с обочины и едет дальше: раньше он мог стоять за ней сорок секунд",
-    ],
-    en: [
-      "🐑 A driver sends a sheep off the roadside and goes on: they could wait forty seconds behind it",
-    ],
+    ru: ["🐑 Водитель сгоняет овцу с обочины и едет дальше: раньше он мог стоять за ней сорок секунд"],
+    en: ["🐑 A driver sends a sheep off the roadside and goes on: they could wait forty seconds behind it"],
   },
   742: {
-    ru: [
-      "🛋️ Дом обставлен, даже если нажать «Создать» сразу: раньше он оставался без дверей и мебели",
-      "🏠 У вкладки браузера снова есть значок",
-    ],
-    en: [
-      "🛋️ The home is furnished even when Create is pressed at once: it stayed without doors and furniture",
-      "🏠 The browser tab has its icon again",
-    ],
+    ru: ["🛋️ Дом обставлен, даже если нажать «Создать» сразу: раньше он оставался без дверей и мебели",
+      "🏠 У вкладки браузера снова есть значок"],
+    en: ["🛋️ The home is furnished even when Create is pressed at once: it stayed without doors and furniture",
+      "🏠 The browser tab has its icon again"],
   },
   741: {
-    ru: [
-      "🚜 У фермы амбар стоит внутри забора, а дверь смотрит в ворота: раньше забор шёл прямо сквозь стену, и войти было нельзя",
+    ru: ["🚜 У фермы амбар стоит внутри забора, а дверь смотрит в ворота: раньше забор шёл прямо сквозь стену, и войти было нельзя",
       "🏝️ К домам на сваях снова можно пройти: створки калитки складываются вдоль забора, а не упираются в лестницу",
       "🛣️ Дороги огибают аэродромы плавно: крутые углы стали дугами, в которые вписывается автобус",
       "🏙️ Город на склоне снова соединён с дорогой: улица вокруг площади обрывается только у воды",
       "🚗 Водитель, прижатый к стене, отъезжает ползком и не ломает соседний дом",
       "🚉 Поезд больше не проваливается там, где сходятся две железные дороги, и станция не оказывается под мостом",
-      "👥 В общей игре снова видно, кто сидит в машине у друга",
-    ],
-    en: [
-      "🚜 The barn of a farm stands inside its fence and its door looks out of the gate: the fence ran through the wall and nobody could come in",
+      "👥 В общей игре снова видно, кто сидит в машине у друга"],
+    en: ["🚜 The barn of a farm stands inside its fence and its door looks out of the gate: the fence ran through the wall and nobody could come in",
       "🏝️ Houses on stilts can be reached again: the leaves of the yard gate fold back along the fence instead of meeting the stairs",
       "🛣️ Roads go round airfields smoothly: sharp corners became arcs a bus drives round",
       "🏙️ A town on a slope is joined to its road again: the street round the square breaks off at water only",
       "🚗 A driver pressed against a wall creeps away from it and does not break the next house",
       "🚉 A train no longer drops where two railways meet, and no station ends up under a bridge",
-      "👥 In a shared game you see again who sits in a friend's car",
-    ],
+      "👥 In a shared game you see again who sits in a friend's car"],
   },
   740: {
-    ru: [
-      "🌾 Поля стали настоящими: большие участки с одной культурой вокруг дома и деревень, густая пшеница и рожь, луга и подсолнухи (в новых мирах)",
+    ru: ["🌾 Поля стали настоящими: большие участки с одной культурой вокруг дома и деревень, густая пшеница и рожь, луга и подсолнухи (в новых мирах)",
       "🌬️ Ветер бежит по хлебам волнами: колосья ложатся, светлые полосы катятся через поле, дальше по траве и в кроны деревьев (во всех мирах)",
-      "🚜 Издалека видно, что сейчас на поле: где спеет, где убрано, где вспахано",
-    ],
-    en: [
-      "🌾 Real fields: large plots of one crop round your home and the villages, dense wheat and rye, meadows and sunflowers (in new worlds)",
+      "🚜 Издалека видно, что сейчас на поле: где спеет, где убрано, где вспахано"],
+    en: ["🌾 Real fields: large plots of one crop round your home and the villages, dense wheat and rye, meadows and sunflowers (in new worlds)",
       "🌬️ The wind runs over the corn in waves: the ears bow, light bands roll across a field, over the grass beyond it and into the trees (in every world)",
-      "🚜 From afar you see what a field is doing now: ripening, harvested or ploughed",
-    ],
+      "🚜 From afar you see what a field is doing now: ripening, harvested or ploughed"],
   },
   739: {
-    ru: [
-      "🛤️ Улица села переходит железную дорогу, а не обрывается у рельсов: дорога из-за линии снова доводит до домов",
+    ru: ["🛤️ Улица села переходит железную дорогу, а не обрывается у рельсов: дорога из-за линии снова доводит до домов",
       "🚪 Дверь сельского дома смотрит на улицу, которая проходит ближе всего",
       "🚕 Объезд закрытого места действительно едет вокруг него, а не обратно через середину дороги",
       "🎪 На маленьких площадях снова бывает ярмарка: прилавкам место отводится первым, потом тележкам и артистам",
-      "🏢 Балконы и пожарные лестницы городов занимают вдвое меньше памяти и считаются быстрее, выглядят так же",
-    ],
-    en: [
-      "🛤️ A lane of a village crosses the railway instead of ending at the rails: a road from beyond the line leads to the houses again",
+      "🏢 Балконы и пожарные лестницы городов занимают вдвое меньше памяти и считаются быстрее, выглядят так же"],
+    en: ["🛤️ A lane of a village crosses the railway instead of ending at the rails: a road from beyond the line leads to the houses again",
       "🚪 The door of a village house looks at the way that passes nearest",
       "🚕 A way round a closed place really goes round it, not back through the middle of the road",
       "🎪 Small squares have their fair again: the stalls get their places first, then the carts and the street acts",
-      "🏢 The balconies and fire escapes of towns take half the memory and are worked out faster, and look the same",
-    ],
+      "🏢 The balconies and fire escapes of towns take half the memory and are worked out faster, and look the same"],
   },
   738: {
-    ru: [
-      "🏞️ Далёкая земля больше не пропадает при возвращении в мир: раньше на её месте оставалось небо с висящими кронами, сколько ни жди",
-      "📱 Если память телефона не отвечает, далёкая земля строится заново, а не ждёт ответа без конца",
-    ],
-    en: [
-      "🏞️ The far land is there when you come back to a world: it used to be sky with tree crowns hanging in it, however long you waited",
-      "📱 When the storage of a phone does not answer, the far land is made anew instead of waiting for it for ever",
-    ],
+    ru: ["🏞️ Далёкая земля больше не пропадает при возвращении в мир: раньше на её месте оставалось небо с висящими кронами, сколько ни жди",
+      "📱 Если память телефона не отвечает, далёкая земля строится заново, а не ждёт ответа без конца"],
+    en: ["🏞️ The far land is there when you come back to a world: it used to be sky with tree crowns hanging in it, however long you waited",
+      "📱 When the storage of a phone does not answer, the far land is made anew instead of waiting for it for ever"],
   },
   737: {
-    ru: [
-      "↩️ История отмены занимает в памяти примерно в 20 раз меньше: можно взорвать десятки зарядов подряд и вернуть всё назад",
+    ru: ["↩️ История отмены занимает в памяти примерно в 20 раз меньше: можно взорвать десятки зарядов подряд и вернуть всё назад",
       "👥 Хозяин общего мира тратит на журнал действий каждого гостя не больше мегабайта, на телефоне это заметно легче",
-      "🧨 Взрывы внахлёст отменяются без дыр: обломки первого, упавшие в воронку второго, больше не портят землю",
-    ],
-    en: [
-      "↩️ The undo history takes about 20 times less memory: set off dozens of charges in a row and take every one of them back",
+      "🧨 Взрывы внахлёст отменяются без дыр: обломки первого, упавшие в воронку второго, больше не портят землю"],
+    en: ["↩️ The undo history takes about 20 times less memory: set off dozens of charges in a row and take every one of them back",
       "👥 The owner of a shared world spends no more than a megabyte on the action log of each guest, a real relief for a phone",
-      "🧨 Overlapping blasts are taken back without holes: the rubble of the first one in the crater of the second no longer spoils the ground",
-    ],
+      "🧨 Overlapping blasts are taken back without holes: the rubble of the first one in the crater of the second no longer spoils the ground"],
   },
   736: {
-    ru: [
-      "🐪 Всадник другого игрока сидит точно в седле: его больше не сдвигает вперёд между кадрами сети",
-    ],
-    en: [
-      "🐪 Another player's rider sits right in the saddle: it no longer stays slid forward between the frames of the network",
-    ],
+    ru: ["🐪 Всадник другого игрока сидит точно в седле: его больше не сдвигает вперёд между кадрами сети"],
+    en: ["🐪 Another player's rider sits right in the saddle: it no longer stays slid forward between the frames of the network"],
   },
   735: {
-    ru: [
-      "🚗 У машин снова горят фары, стоп-сигналы, задний ход и поворотники: ночью дорогу опять освещает луч фар",
-    ],
-    en: [
-      "🚗 Vehicles have their head lights, brake lights, reversing lamps and turn signals again: at night the beam lights the road once more",
-    ],
+    ru: ["🚗 У машин снова горят фары, стоп-сигналы, задний ход и поворотники: ночью дорогу опять освещает луч фар"],
+    en: ["🚗 Vehicles have their head lights, brake lights, reversing lamps and turn signals again: at night the beam lights the road once more"],
   },
   734: {
-    ru: [
-      "🏗️ Груз, который кран опускает на машину, больше не зависает в воздухе и не пропадает: блоки ложатся рядом, а то, что упало на машину, рассыпается",
-    ],
-    en: [
-      "🏗️ A load a crane sets down over a car no longer hangs in the air or vanishes: its blocks land beside the car, and what meets the car crumbles",
-    ],
+    ru: ["🏗️ Груз, который кран опускает на машину, больше не зависает в воздухе и не пропадает: блоки ложатся рядом, а то, что упало на машину, рассыпается"],
+    en: ["🏗️ A load a crane sets down over a car no longer hangs in the air or vanishes: its blocks land beside the car, and what meets the car crumbles"],
   },
   733: {
-    ru: [
-      "⚽ Спортивные газоны и площадка цирка в городах снова выкошены: на них больше не растут дикая трава и кусты",
-      "🌳 Деревня у дороги больше не появляется без своих деревьев, кустов и оград перед домами, если её план строился с перерывом",
-    ],
-    en: [
-      "⚽ The lawns of the games and the ground of the circus in towns are mown again: no wild grass or bushes grow over them",
-      "🌳 A village by a road no longer comes without its trees, bushes and the walls before its houses when its plan was made with a pause",
-    ],
+    ru: ["⚽ Спортивные газоны и площадка цирка в городах снова выкошены: на них больше не растут дикая трава и кусты",
+      "🌳 Деревня у дороги больше не появляется без своих деревьев, кустов и оград перед домами, если её план строился с перерывом"],
+    en: ["⚽ The lawns of the games and the ground of the circus in towns are mown again: no wild grass or bushes grow over them",
+      "🌳 A village by a road no longer comes without its trees, bushes and the walls before its houses when its plan was made with a pause"],
   },
   732: {
-    ru: [
-      "🚉 Полотно железной дороги ровное по всей ширине там, где оно расширяется: у конца вокзала и вдоль парка путей больше нет невыровненной выемки с откосом над рельсами",
+    ru: ["🚉 Полотно железной дороги ровное по всей ширине там, где оно расширяется: у конца вокзала и вдоль парка путей больше нет невыровненной выемки с откосом над рельсами",
       "🏔️ Земля одной и той же точки больше не зависит от того, в каком порядке мир её спрашивал: плато не появляется и не исчезает у границы областей",
-      "🌍 Версия мира 142: правки видны в новых мирах, старые сохранения остаются как были",
-    ],
-    en: [
-      "🚉 The bed of a railway is level across its whole width where it widens: no unlevelled notch with a bank over the rails at the end of a station hall or beside a yard",
+      "🌍 Версия мира 142: правки видны в новых мирах, старые сохранения остаются как были"],
+    en: ["🚉 The bed of a railway is level across its whole width where it widens: no unlevelled notch with a bank over the rails at the end of a station hall or beside a yard",
       "🏔️ The land of a point no longer depends on the order the world asked for it: a table land does not come and go at the border of two regions",
-      "🌍 World version 142: the changes show in new worlds, old saves stay as they were",
-    ],
+      "🌍 World version 142: the changes show in new worlds, old saves stay as they were"],
   },
   731: {
-    ru: [
-      "🚕 Машина по маршруту навигатора больше не делает петлю на крутом повороте улицы: полоса на внутренней стороне угла идёт прямо от въезда к выезду, и такси не возвращается назад перед самым пассажиром",
-    ],
-    en: [
-      "🚕 A car on a navigator's way no longer drives a hook at a tight street corner: the lane on the inside of the corner goes straight from its way in to its way out, and a taxi does not turn back just before its rider",
-    ],
+    ru: ["🚕 Машина по маршруту навигатора больше не делает петлю на крутом повороте улицы: полоса на внутренней стороне угла идёт прямо от въезда к выезду, и такси не возвращается назад перед самым пассажиром"],
+    en: ["🚕 A car on a navigator's way no longer drives a hook at a tight street corner: the lane on the inside of the corner goes straight from its way in to its way out, and a taxi does not turn back just before its rider"],
   },
   730: {
-    ru: [
-      "🛣️ Дорога между двумя местами, где её высота задана (переезд под железной дорогой и развязка), поднимается ровно на всём промежутке: магистраль больше не выходит из тоннеля уклоном просёлка",
+    ru: ["🛣️ Дорога между двумя местами, где её высота задана (переезд под железной дорогой и развязка), поднимается ровно на всём промежутке: магистраль больше не выходит из тоннеля уклоном просёлка",
       "🗺️ Мост на карте и в самых дальних плитках снова цвета своей дороги, а зимой белый, как дорога по земле",
-      "🌍 Версия мира 141: правка уклонов видна в новых мирах, старые сохранения остаются как были",
-    ],
-    en: [
-      "🛣️ A road between two places where its height is set (a railway over it and a junction) climbs evenly all the way between them: a motorway no longer leaves its tunnel as steep as a track",
+      "🌍 Версия мира 141: правка уклонов видна в новых мирах, старые сохранения остаются как были"],
+    en: ["🛣️ A road between two places where its height is set (a railway over it and a junction) climbs evenly all the way between them: a motorway no longer leaves its tunnel as steep as a track",
       "🗺️ A bridge on the map and in the farthest tiles is the colour of its road again, and white in winter like the road on the land",
-      "🌍 World version 141: the change of grades shows in new worlds, old saves stay as they were",
-    ],
+      "🌍 World version 141: the change of grades shows in new worlds, old saves stay as they were"],
   },
   729: {
-    ru: [
-      "🚜 Фермеры больше не выезжают косить и пахать участок, который заняло поселение: полем считается только то, что на земле действительно поле",
-    ],
-    en: [
-      "🚜 Farmers no longer drive out to mow or plough a plot a settlement has taken: a field is only what is a field on the ground",
-    ],
+    ru: ["🚜 Фермеры больше не выезжают косить и пахать участок, который заняло поселение: полем считается только то, что на земле действительно поле"],
+    en: ["🚜 Farmers no longer drive out to mow or plough a plot a settlement has taken: a field is only what is a field on the ground"],
   },
   728: {
-    ru: [
-      "🌊 Русло водопада больше не висит в воздухе над пещерой: пещера оставляет ему дно",
+    ru: ["🌊 Русло водопада больше не висит в воздухе над пещерой: пещера оставляет ему дно",
       "🛶 Лодочный домик у участка, насыпанного над рекой, встаёт над водой, а не на землю",
-      "🌍 Версия мира 140: правки видны в новых мирах, старые сохранения остаются как были",
-    ],
-    en: [
-      "🌊 The channel of a waterfall no longer hangs in the air over a cave: the cave leaves its bed",
+      "🌍 Версия мира 140: правки видны в новых мирах, старые сохранения остаются как были"],
+    en: ["🌊 The channel of a waterfall no longer hangs in the air over a cave: the cave leaves its bed",
       "🛶 The boathouse by a lot raised over a river stands over the water, not on the ground",
-      "🌍 World version 140: the changes show in new worlds, old saves stay as they were",
-    ],
+      "🌍 World version 140: the changes show in new worlds, old saves stay as they were"],
   },
   727: {
-    ru: [
-      "🚪 Перед дверью больше ничего не стоит: калитка садового участка встала напротив двери домика, перед автомойкой пол со стоком вместо лужи, склад не загораживает вход штабелями и грузовиком",
+    ru: ["🚪 Перед дверью больше ничего не стоит: калитка садового участка встала напротив двери домика, перед автомойкой пол со стоком вместо лужи, склад не загораживает вход штабелями и грузовиком",
       "🚏 Автобусная остановка не встаёт в калитке дома: у чужой двери остаётся только столб со знаком",
-      "🌍 Версия мира 139: правки видны в новых мирах, старые сохранения остаются как были",
-    ],
-    en: [
-      "🚪 Nothing stands before a door any more: the gate of an allotment is before the door of its arbour, a car wash has a floor with a drain instead of a puddle, a warehouse keeps its stacks and its lorry off its entrance",
+      "🌍 Версия мира 139: правки видны в новых мирах, старые сохранения остаются как были"],
+    en: ["🚪 Nothing stands before a door any more: the gate of an allotment is before the door of its arbour, a car wash has a floor with a drain instead of a puddle, a warehouse keeps its stacks and its lorry off its entrance",
       "🚏 A bus stop no longer stands in the gate of a house: before somebody's door only the sign on its post is left",
-      "🌍 World version 139: the changes show in new worlds, old saves stay as they were",
-    ],
+      "🌍 World version 139: the changes show in new worlds, old saves stay as they were"],
   },
   726: {
-    ru: [
-      "🏛️ В городах, где дома не стоят на сваях, появился общий зал: участок под него в центре города был, а самого здания не было",
-      "🌍 Версия мира 138: в новых мирах зал строится, старые сохранения остаются как были",
-    ],
-    en: [
-      "🏛️ Towns whose houses do not stand on stilts have their hall now: the lot for it in the middle of the town was there, the building was not",
-      "🌍 World version 138: new worlds build the hall, old saves stay as they were",
-    ],
+    ru: ["🏛️ В городах, где дома не стоят на сваях, появился общий зал: участок под него в центре города был, а самого здания не было",
+      "🌍 Версия мира 138: в новых мирах зал строится, старые сохранения остаются как были"],
+    en: ["🏛️ Towns whose houses do not stand on stilts have their hall now: the lot for it in the middle of the town was there, the building was not",
+      "🌍 World version 138: new worlds build the hall, old saves stay as they were"],
   },
   725: {
-    ru: [
-      "🌋 С включённым ⚡ WebGPU летящие кубы (фонтан вулкана, обломки взрыва, брызги), дым и груз на кране рисуются там, где они есть. Раньше они вставали у последнего нарисованного предмета: извержение в сотнях метров выглядело как кубы, вылетающие из земли у дома",
-      "🧍 С ⚡ WebGPU собственное тело и инструмент от первого лица получают свои цвета и своё место",
-    ],
-    en: [
-      "🌋 With ⚡ WebGPU on, flying cubes (a volcano's fountain, the rubble of a blast, splashes), smoke and a load on a crane are drawn where they are. Before, they stood by the last thing drawn: an eruption hundreds of metres away looked like cubes flying out of the ground by the home",
-      "🧍 With ⚡ WebGPU, your own body and tool in first person get their own colours and their own place",
-    ],
+    ru: ["🌋 С включённым ⚡ WebGPU летящие кубы (фонтан вулкана, обломки взрыва, брызги), дым и груз на кране рисуются там, где они есть. Раньше они вставали у последнего нарисованного предмета: извержение в сотнях метров выглядело как кубы, вылетающие из земли у дома",
+      "🧍 С ⚡ WebGPU собственное тело и инструмент от первого лица получают свои цвета и своё место"],
+    en: ["🌋 With ⚡ WebGPU on, flying cubes (a volcano's fountain, the rubble of a blast, splashes), smoke and a load on a crane are drawn where they are. Before, they stood by the last thing drawn: an eruption hundreds of metres away looked like cubes flying out of the ground by the home",
+      "🧍 With ⚡ WebGPU, your own body and tool in first person get their own colours and their own place"],
   },
   724: {
-    ru: [
-      "🚗 Машины на загородных дорогах снова доезжают до вас: на обычных экранах поток вдали был виден точками, но у границы живого мира машины пропадали и настоящими не становились",
-      "🔁 Машина вдали превращается в настоящую без пустого кадра и без двойника: далёкий образ ждёт, пока настоящая будет готова",
-    ],
-    en: [
-      "🚗 Cars on country roads reach you again: on ordinary screens the stream far away showed as dots, but at the edge of the living world the cars went out and never became real ones",
-      "🔁 A far car turns into a real one with no empty frame and no double: the far look waits until the real car is ready",
-    ],
+    ru: ["🚗 Машины на загородных дорогах снова доезжают до вас: на обычных экранах поток вдали был виден точками, но у границы живого мира машины пропадали и настоящими не становились",
+      "🔁 Машина вдали превращается в настоящую без пустого кадра и без двойника: далёкий образ ждёт, пока настоящая будет готова"],
+    en: ["🚗 Cars on country roads reach you again: on ordinary screens the stream far away showed as dots, but at the edge of the living world the cars went out and never became real ones",
+      "🔁 A far car turns into a real one with no empty frame and no double: the far look waits until the real car is ready"],
   },
   723: {
-    ru: [
-      "🌉 Машины далеко от игрока, где земля ещё не дорисована, остаются на мосту и на своей улице: раньше им могли выдать воду под мостом или холм над улицей",
-    ],
-    en: [
-      "🌉 Cars far from the player, where the land is not drawn yet, stay on their bridge and on their street: before, they could be given the water under the bridge or the hill over the street",
-    ],
+    ru: ["🌉 Машины далеко от игрока, где земля ещё не дорисована, остаются на мосту и на своей улице: раньше им могли выдать воду под мостом или холм над улицей"],
+    en: ["🌉 Cars far from the player, where the land is not drawn yet, stay on their bridge and on their street: before, they could be given the water under the bridge or the hill over the street"],
   },
   722: {
-    ru: [
-      "🧱 Кусок мира, который строится в тот момент, когда память ядра растёт, больше не может получить сетку с пропавшими слоями: копия куска для ядра делается заново",
-    ],
-    en: [
-      "🧱 A chunk of the world built at the moment the core's memory grows can no longer get a mesh with layers missing: its copy for the core is made again",
-    ],
+    ru: ["🧱 Кусок мира, который строится в тот момент, когда память ядра растёт, больше не может получить сетку с пропавшими слоями: копия куска для ядра делается заново"],
+    en: ["🧱 A chunk of the world built at the moment the core's memory grows can no longer get a mesh with layers missing: its copy for the core is made again"],
   },
   721: {
-    ru: [
-      "🚗 Машина, прицеп или лодка, которые стояли как вещь, остаются на своём месте, когда садишься за руль или берёшь их на крюк. Раньше они отскакивали в сторону, а прицеп под углом рывком вставал прямо",
+    ru: ["🚗 Машина, прицеп или лодка, которые стояли как вещь, остаются на своём месте, когда садишься за руль или берёшь их на крюк. Раньше они отскакивали в сторону, а прицеп под углом рывком вставал прямо",
       "📻 В игре вдвоём радио и гудок у гостя больше не сбиваются на секунды из-за одного опоздавшего сообщения: часы хозяина берутся по самому быстрому из последних",
-      "🧨 Повтор взрыва, который возвращает кучу обломков под припаркованную машину, кладёт машину на кучу, а не оставляет обломки внутри неё",
-    ],
-    en: [
-      "🚗 A car, a trailer or a boat that stood as a thing stays where it is when you take its wheel or put it on the hitch. Before, it jumped aside, and a trailer at an angle snapped straight",
+      "🧨 Повтор взрыва, который возвращает кучу обломков под припаркованную машину, кладёт машину на кучу, а не оставляет обломки внутри неё"],
+    en: ["🚗 A car, a trailer or a boat that stood as a thing stays where it is when you take its wheel or put it on the hitch. Before, it jumped aside, and a trailer at an angle snapped straight",
       "📻 Playing together, a guest's radio and horn no longer go seconds off because of one late message: the owner's clock is read from the quickest of the last ones",
-      "🧨 Redoing a blast that brings a heap of rubble back under a parked car lays the car on the heap instead of leaving rubble inside it",
-    ],
+      "🧨 Redoing a blast that brings a heap of rubble back under a parked car lays the car on the heap instead of leaving rubble inside it"],
   },
   720: {
-    ru: [
-      "🧠 Игра на телефоне больше не вылетает в полёте над городом из-за памяти: когда её не хватает, подробный мир вокруг игрока стягивается ближе, а дальше начинается упрощённый рельеф",
-    ],
-    en: [
-      "🧠 The game on a phone no longer runs out of memory in a flight over a town: when memory is short, the detailed world round the player is drawn in and the simplified far land starts nearer",
-    ],
+    ru: ["🧠 Игра на телефоне больше не вылетает в полёте над городом из-за памяти: когда её не хватает, подробный мир вокруг игрока стягивается ближе, а дальше начинается упрощённый рельеф"],
+    en: ["🧠 The game on a phone no longer runs out of memory in a flight over a town: when memory is short, the detailed world round the player is drawn in and the simplified far land starts nearer"],
   },
   719: {
-    ru: [
-      "⛷️ В новых мирах (версия мира 137) лыжная трасса начинается от площадки верхней станции подъёмника. Раньше почти у каждого подъёмника трасса наверху стояла на метр выше площадки, лыжи лежали в яме, и съехать с горы было нельзя",
-    ],
-    en: [
-      "⛷️ In new worlds (world version 137) a ski piste starts from the platform of the top station of its lift. Before, at nearly every lift the piste stood a metre over the platform at the top, the skis lay in a pit and there was no way to ski down",
-    ],
+    ru: ["⛷️ В новых мирах (версия мира 137) лыжная трасса начинается от площадки верхней станции подъёмника. Раньше почти у каждого подъёмника трасса наверху стояла на метр выше площадки, лыжи лежали в яме, и съехать с горы было нельзя"],
+    en: ["⛷️ In new worlds (world version 137) a ski piste starts from the platform of the top station of its lift. Before, at nearly every lift the piste stood a metre over the platform at the top, the skis lay in a pit and there was no way to ski down"],
   },
   718: {
-    ru: [
-      "🚗 Машина снова берёт ступень в одну и две клетки и останавливается перед третьей: раньше колёса закатывались на уступ в полметра и выше",
+    ru: ["🚗 Машина снова берёт ступень в одну и две клетки и останавливается перед третьей: раньше колёса закатывались на уступ в полметра и выше",
       "🚧 Бампер упирается в забор или стенку высотой в три клетки сразу, а не проезжает под ними почти метр до колёс. На малой скорости забор теперь держит машину, а не ломается",
-      "🪂 С обрыва и с края помоста снова можно съехать: на скорости машина летит и приземляется, на малом ходу клюёт носом и падает. Раньше она замирала на краю",
-    ],
-    en: [
-      "🚗 A car climbs a step of one and two cells again and stops at a third: before, the wheels rolled up a ledge half a metre high and more",
+      "🪂 С обрыва и с края помоста снова можно съехать: на скорости машина летит и приземляется, на малом ходу клюёт носом и падает. Раньше она замирала на краю"],
+    en: ["🚗 A car climbs a step of one and two cells again and stops at a third: before, the wheels rolled up a ledge half a metre high and more",
       "🚧 The bumper meets a fence or a wall three cells high at once instead of passing almost a metre under it until the wheels arrive. At low speed the fence now holds the car and does not break",
-      "🪂 You can drive off a cliff or the end of a deck again: at speed the car flies and lands, at a crawl its nose drops and it comes down. Before, it froze at the edge",
-    ],
+      "🪂 You can drive off a cliff or the end of a deck again: at speed the car flies and lands, at a crawl its nose drops and it comes down. Before, it froze at the edge"],
   },
   717: {
-    ru: [
-      "🪑 Жители, которым не хватило места на скамейке или стула в кафе, снова ждут на своих местах: в ряд перед скамейкой или в проходе. Раньше их сдвигало в сторону правило, которое разводит стоящую у дверей компанию, и двое могли встать почти вплотную",
-    ],
-    en: [
-      "🪑 Residents who found a bench or a café chair taken wait on their own spots again: in the row before the bench or in the aisle. Before, the rule that fans a group out of a doorway moved them aside, and two could end up almost on one spot",
-    ],
+    ru: ["🪑 Жители, которым не хватило места на скамейке или стула в кафе, снова ждут на своих местах: в ряд перед скамейкой или в проходе. Раньше их сдвигало в сторону правило, которое разводит стоящую у дверей компанию, и двое могли встать почти вплотную"],
+    en: ["🪑 Residents who found a bench or a café chair taken wait on their own spots again: in the row before the bench or in the aisle. Before, the rule that fans a group out of a doorway moved them aside, and two could end up almost on one spot"],
   },
   716: {
-    ru: [
-      "🛖 В новых мирах (версия мира 136) отдельный дом на узком участке больше не выходит уже жилой комнаты: его боковые отступы уступают, и внутри получается комната не меньше 2,4 м. Раньше такие домики в некоторых городах были шириной 2 м внутри",
-    ],
-    en: [
-      "🛖 In new worlds (world version 136) a free-standing house on a narrow lot is no longer narrower than a room to live in: its side margins give way and the room inside is at least 2.4 m wide. Before, such houses in some towns were 2 m wide inside",
-    ],
+    ru: ["🛖 В новых мирах (версия мира 136) отдельный дом на узком участке больше не выходит уже жилой комнаты: его боковые отступы уступают, и внутри получается комната не меньше 2,4 м. Раньше такие домики в некоторых городах были шириной 2 м внутри"],
+    en: ["🛖 In new worlds (world version 136) a free-standing house on a narrow lot is no longer narrower than a room to live in: its side margins give way and the room inside is at least 2.4 m wide. Before, such houses in some towns were 2 m wide inside"],
   },
   715: {
-    ru: [
-      "🏘️ В новых мирах (версия мира 135) рано, с восьмым домом, в жилой квартал приходит только продуктовый, остальные магазины ждут десятого дома, как раньше: кварталы сохраняют свои дома. Уже созданные миры не меняются",
-    ],
-    en: [
-      "🏘️ In new worlds (world version 135) only the grocery comes to a residential quarter early, with its eighth home; the other shops wait for the tenth as before, so the quarters keep their homes. Worlds already made do not change",
-    ],
+    ru: ["🏘️ В новых мирах (версия мира 135) рано, с восьмым домом, в жилой квартал приходит только продуктовый, остальные магазины ждут десятого дома, как раньше: кварталы сохраняют свои дома. Уже созданные миры не меняются"],
+    en: ["🏘️ In new worlds (world version 135) only the grocery comes to a residential quarter early, with its eighth home; the other shops wait for the tenth as before, so the quarters keep their homes. Worlds already made do not change"],
   },
   714: {
-    ru: [
-      "🔍 Если на самой чёткой картинке память на исходе, игра сама делает картинку на шаг грубее и говорит об этом, не дожидаясь вылета. Вернуть чёткость можно ползунком 🔍 в ☰",
-    ],
-    en: [
-      "🔍 When memory runs low at the sharpest picture, the game takes the picture one step coarser by itself and says so, before the page is closed. The 🔍 slider in ☰ brings the sharpness back",
-    ],
+    ru: ["🔍 Если на самой чёткой картинке память на исходе, игра сама делает картинку на шаг грубее и говорит об этом, не дожидаясь вылета. Вернуть чёткость можно ползунком 🔍 в ☰"],
+    en: ["🔍 When memory runs low at the sharpest picture, the game takes the picture one step coarser by itself and says so, before the page is closed. The 🔍 slider in ☰ brings the sharpness back"],
   },
   713: {
-    ru: [
-      "🛒 В новых мирах (версия мира 134) у небольших жилых кварталов появился свой продуктовый: первые магазины приходят в квартал уже с восьмым домом, а не с десятым, и кварталы на восемь или десять домов больше не остаются без магазина. Уже созданные миры не меняются",
-    ],
-    en: [
-      "🛒 In new worlds (world version 134) small residential quarters have a grocery of their own: the first shops come to a quarter with its eighth home, not its tenth, and quarters of eight to ten homes are no longer left without a shop. Worlds already made do not change",
-    ],
+    ru: ["🛒 В новых мирах (версия мира 134) у небольших жилых кварталов появился свой продуктовый: первые магазины приходят в квартал уже с восьмым домом, а не с десятым, и кварталы на восемь или десять домов больше не остаются без магазина. Уже созданные миры не меняются"],
+    en: ["🛒 In new worlds (world version 134) small residential quarters have a grocery of their own: the first shops come to a quarter with its eighth home, not its tenth, and quarters of eight to ten homes are no longer left without a shop. Worlds already made do not change"],
   },
   712: {
-    ru: [
-      "🔍 Если на самой чёткой картинке игре не хватило памяти и страницу закрыло, после перезапуска картинка будет на шаг грубее, и игра скажет об этом: вылет больше не повторяется по кругу",
-    ],
-    en: [
-      "🔍 If the game ran out of memory at the sharpest picture and the page was closed, the picture comes back one step coarser after the restart, and the game says so: the crash no longer repeats in a loop",
-    ],
+    ru: ["🔍 Если на самой чёткой картинке игре не хватило памяти и страницу закрыло, после перезапуска картинка будет на шаг грубее, и игра скажет об этом: вылет больше не повторяется по кругу"],
+    en: ["🔍 If the game ran out of memory at the sharpest picture and the page was closed, the picture comes back one step coarser after the restart, and the game says so: the crash no longer repeats in a loop"],
   },
   711: {
-    ru: [
-      "🚸 Малышей в сад и школу больше не ведут с опозданием: если двоим детям из одной семьи нужно в одно место к разным часам, а дорога домой и обратно между ними не укладывается, второго ведёт другой взрослый",
-    ],
-    en: [
-      "🚸 Small children are no longer taken to nursery and school late: when two children of a family go to one place at different hours and the way home and back does not fit between them, another grown-up takes the second",
-    ],
+    ru: ["🚸 Малышей в сад и школу больше не ведут с опозданием: если двоим детям из одной семьи нужно в одно место к разным часам, а дорога домой и обратно между ними не укладывается, второго ведёт другой взрослый"],
+    en: ["🚸 Small children are no longer taken to nursery and school late: when two children of a family go to one place at different hours and the way home and back does not fit between them, another grown-up takes the second"],
   },
   710: {
-    ru: [
-      "🌳 Деревья на улицах и во дворах поселений больше не превращаются в кубы листвы, когда смотришь на них с высоты или издалека: они рисуются с настоящей кроной, как и деревья в лесу рядом",
-    ],
-    en: [
-      "🌳 The trees of streets and yards in settlements no longer turn into cubes of leaves when seen from the air or from afar: they keep a real crown, like the trees of the forest beside them",
-    ],
+    ru: ["🌳 Деревья на улицах и во дворах поселений больше не превращаются в кубы листвы, когда смотришь на них с высоты или издалека: они рисуются с настоящей кроной, как и деревья в лесу рядом"],
+    en: ["🌳 The trees of streets and yards in settlements no longer turn into cubes of leaves when seen from the air or from afar: they keep a real crown, like the trees of the forest beside them"],
   },
   709: {
-    ru: [
-      "🧪 Первая партия починки проверок игры: около пятидесяти тестов снова зелёные. По дороге нашлись три настоящие ошибки: коровы и другие травоядные снова с любопытством подходят к тебе, когда пасутся; уровень участков в новом генераторе теперь действительно регистрируется; память симуляции вернулась к задуманному размеру (вдвое меньше)",
-    ],
-    en: [
-      "🧪 The first batch of mended game checks: about fifty tests are green again. Three real errors turned up on the way: cows and other grazers come up to you out of curiosity again while they graze; the level of lots of the new generator is really registered now; the memory of the simulation is back to its intended size (half of what it took)",
-    ],
+    ru: ["🧪 Первая партия починки проверок игры: около пятидесяти тестов снова зелёные. По дороге нашлись три настоящие ошибки: коровы и другие травоядные снова с любопытством подходят к тебе, когда пасутся; уровень участков в новом генераторе теперь действительно регистрируется; память симуляции вернулась к задуманному размеру (вдвое меньше)"],
+    en: ["🧪 The first batch of mended game checks: about fifty tests are green again. Three real errors turned up on the way: cows and other grazers come up to you out of curiosity again while they graze; the level of lots of the new generator is really registered now; the memory of the simulation is back to its intended size (half of what it took)"],
   },
   708: {
-    ru: [
-      "🔭 Полная дальность обзора вернулась и на телефоны, теперь без дыр в земле: фоновый поток сначала строит землю рядом с тобой, а дальним плиткам отдаёт не больше четверти времени. В полёте земля под тобой строится в несколько раз быстрее",
-    ],
-    en: [
-      "🔭 The full view distance is back on phones too, this time without holes in the ground: the background thread makes the land near you first and gives the far tiles at most a quarter of its time. In flight the land under you is made several times faster",
-    ],
+    ru: ["🔭 Полная дальность обзора вернулась и на телефоны, теперь без дыр в земле: фоновый поток сначала строит землю рядом с тобой, а дальним плиткам отдаёт не больше четверти времени. В полёте земля под тобой строится в несколько раз быстрее"],
+    en: ["🔭 The full view distance is back on phones too, this time without holes in the ground: the background thread makes the land near you first and gives the far tiles at most a quarter of its time. In flight the land under you is made several times faster"],
   },
   707: {
-    ru: [
-      "🛋️ Мебель, двери и товары в магазинах теперь проявляются вместе со стенами своего дома, тем же плавным растворением, а не выскакивают целиком, пока стены ещё прорисовываются",
-    ],
-    en: [
-      "🛋️ Furniture, doors and shop goods now come into view together with the walls of their house, in the same smooth dissolve, instead of popping in whole while the walls are still arriving",
-    ],
+    ru: ["🛋️ Мебель, двери и товары в магазинах теперь проявляются вместе со стенами своего дома, тем же плавным растворением, а не выскакивают целиком, пока стены ещё прорисовываются"],
+    en: ["🛋️ Furniture, doors and shop goods now come into view together with the walls of their house, in the same smooth dissolve, instead of popping in whole while the walls are still arriving"],
   },
   706: {
-    ru: [
-      "🚶 Больше нет ошибки, которая в чужом городе останавливала картинку: люди, приехавшие туда на машине и вышедшие пройтись, искали землю по улице у твоего дома. Теперь они идут по земле того города, куда приехали, а не висят над ней и не тонут в ней",
-    ],
-    en: [
-      "🚶 Gone is the error that froze the picture in another town: people who drove there and got out for a walk looked for the ground by the street of your home. Now they walk on the ground of the town they came to, instead of hanging over it or sinking into it",
-    ],
+    ru: ["🚶 Больше нет ошибки, которая в чужом городе останавливала картинку: люди, приехавшие туда на машине и вышедшие пройтись, искали землю по улице у твоего дома. Теперь они идут по земле того города, куда приехали, а не висят над ней и не тонут в ней"],
+    en: ["🚶 Gone is the error that froze the picture in another town: people who drove there and got out for a walk looked for the ground by the street of your home. Now they walk on the ground of the town they came to, instead of hanging over it or sinking into it"],
   },
   705: {
-    ru: [
-      "🕳️ На телефонах больше нет дыр в земле, сквозь которые падали машины: игра снова сначала строит землю рядом с тобой и только потом смотрит вдаль",
-    ],
-    en: [
-      "🕳️ No more holes in the ground on phones, with cars falling through them: the game again makes the land near you first and only then looks far",
-    ],
+    ru: ["🕳️ На телефонах больше нет дыр в земле, сквозь которые падали машины: игра снова сначала строит землю рядом с тобой и только потом смотрит вдаль"],
+    en: ["🕳️ No more holes in the ground on phones, with cars falling through them: the game again makes the land near you first and only then looks far"],
   },
   704: {
-    ru: [
-      "🪟 Дома вдали больше не гладкие коробки: окна и свет в комнатах видны и там, где дом уже нарисован крупными кубами, так что на границе детализации он не «гаснет», а огни города видны издалека",
-    ],
-    en: [
-      "🪟 Houses in the distance are no longer plain boxes: their windows and the light in their rooms show where a house is already drawn in coarse cubes too, so it no longer goes blank at the limit of detail, and the lights of a town are seen from afar",
-    ],
+    ru: ["🪟 Дома вдали больше не гладкие коробки: окна и свет в комнатах видны и там, где дом уже нарисован крупными кубами, так что на границе детализации он не «гаснет», а огни города видны издалека"],
+    en: ["🪟 Houses in the distance are no longer plain boxes: their windows and the light in their rooms show where a house is already drawn in coarse cubes too, so it no longer goes blank at the limit of detail, and the lights of a town are seen from afar"],
   },
   703: {
-    ru: [
-      "🔭 Мир теперь всегда виден на полную дальность: игра больше не укорачивает обзор ради частоты кадров. Сколько кадров в секунду получится, решает один ползунок размера картинки в ☰, и только нехватка памяти может придержать дальность",
-    ],
-    en: [
-      "🔭 The world is now always shown to its full distance: the game no longer shortens the view for the sake of the frame rate. How many frames a second you get is decided by the one picture size slider in ☰, and only a lack of memory can hold the distance back",
-    ],
+    ru: ["🔭 Мир теперь всегда виден на полную дальность: игра больше не укорачивает обзор ради частоты кадров. Сколько кадров в секунду получится, решает один ползунок размера картинки в ☰, и только нехватка памяти может придержать дальность"],
+    en: ["🔭 The world is now always shown to its full distance: the game no longer shortens the view for the sake of the frame rate. How many frames a second you get is decided by the one picture size slider in ☰, and only a lack of memory can hold the distance back"],
   },
   702: {
-    ru: [
-      "🏙️ Высокие дома больше не превращаются в гладкие коробки, когда паришь рядом с верхними этажами: детали мира теперь зависят от расстояния до самого дома, а не от высоты над землёй. А мебель, двери и товары в магазинах рисуются только вместе со стенами своего дома",
-    ],
-    en: [
-      "🏙️ Tall buildings no longer turn into plain boxes while you hover beside their upper storeys: the detail of the world now follows the distance to the building itself, not the height over the ground. And furniture, doors and shop goods are drawn only together with the walls of their house",
-    ],
+    ru: ["🏙️ Высокие дома больше не превращаются в гладкие коробки, когда паришь рядом с верхними этажами: детали мира теперь зависят от расстояния до самого дома, а не от высоты над землёй. А мебель, двери и товары в магазинах рисуются только вместе со стенами своего дома"],
+    en: ["🏙️ Tall buildings no longer turn into plain boxes while you hover beside their upper storeys: the detail of the world now follows the distance to the building itself, not the height over the ground. And furniture, doors and shop goods are drawn only together with the walls of their house"],
   },
   701: {
-    ru: [
-      "🔍 Ползунок картинки стал понятнее: слева написан её размер, справа сколько кадров в секунду получается прямо сейчас. Отдельный ползунок «Держать FPS» убран: частоту теперь выбираешь одним движением, меняя размер картинки",
-    ],
-    en: [
-      "🔍 The picture slider reads at a glance: the size of the picture on its left, the frames a second you get right now on its right. The separate Hold FPS slider is gone: the frame rate is now chosen in one move, by the size of the picture",
-    ],
+    ru: ["🔍 Ползунок картинки стал понятнее: слева написан её размер, справа сколько кадров в секунду получается прямо сейчас. Отдельный ползунок «Держать FPS» убран: частоту теперь выбираешь одним движением, меняя размер картинки"],
+    en: ["🔍 The picture slider reads at a glance: the size of the picture on its left, the frames a second you get right now on its right. The separate Hold FPS slider is gone: the frame rate is now chosen in one move, by the size of the picture"],
   },
   700: {
-    ru: [
-      "🔍 Ползунок «Разрешение ↔ FPS» теперь слушается всегда: картинка ровно того размера, который выбран, игра больше не отказывает в шаге и не огрубляет её из-за памяти",
-    ],
-    en: [
-      "🔍 The Resolution ↔ FPS slider is always obeyed now: the picture is exactly the size chosen, the game no longer refuses a step or coarsens it for the sake of memory",
-    ],
+    ru: ["🔍 Ползунок «Разрешение ↔ FPS» теперь слушается всегда: картинка ровно того размера, который выбран, игра больше не отказывает в шаге и не огрубляет её из-за памяти"],
+    en: ["🔍 The Resolution ↔ FPS slider is always obeyed now: the picture is exactly the size chosen, the game no longer refuses a step or coarsens it for the sake of memory"],
   },
   699: {
-    ru: [
-      "🔍 Новый ползунок «Разрешение ↔ FPS» в ☰: чёткость картинки теперь выбираешь ты, от родных пикселей экрана до самой крупной сетки, и каждый шаг в сторону FPS рисует меньше пикселей. Игра больше не занижает разрешение сама: ради частоты кадров она меняет только дальность",
-    ],
-    en: [
-      "🔍 A new slider, Resolution ↔ FPS, in ☰: how sharp the picture is, is yours to choose now, from the screen's own pixels to the coarsest grid, and every step towards FPS draws fewer pixels. The game no longer lowers the resolution by itself: for the frame rate it changes the distance only",
-    ],
+    ru: ["🔍 Новый ползунок «Разрешение ↔ FPS» в ☰: чёткость картинки теперь выбираешь ты, от родных пикселей экрана до самой крупной сетки, и каждый шаг в сторону FPS рисует меньше пикселей. Игра больше не занижает разрешение сама: ради частоты кадров она меняет только дальность"],
+    en: ["🔍 A new slider, Resolution ↔ FPS, in ☰: how sharp the picture is, is yours to choose now, from the screen's own pixels to the coarsest grid, and every step towards FPS draws fewer pixels. The game no longer lowers the resolution by itself: for the frame rate it changes the distance only"],
   },
   698: {
-    ru: [
-      "🥾 На подъёмах просёлочных дорог под ногами больше не вырастают комки земли и травы: след на склоне дороги теперь только темнеет, а сам склон остаётся ровным, и по нему можно бежать без запинок",
-    ],
-    en: [
-      "🥾 No more lumps of earth and grass rising under your feet where a dirt road climbs: a footprint on the slope of a road only darkens it now, the slope stays smooth and you can run along it without stumbling",
-    ],
+    ru: ["🥾 На подъёмах просёлочных дорог под ногами больше не вырастают комки земли и травы: след на склоне дороги теперь только темнеет, а сам склон остаётся ровным, и по нему можно бежать без запинок"],
+    en: ["🥾 No more lumps of earth and grass rising under your feet where a dirt road climbs: a footprint on the slope of a road only darkens it now, the slope stays smooth and you can run along it without stumbling"],
   },
   697: {
-    ru: [
-      "🛡️ Игра вдвоём безопаснее: значок-зверёк, который присылает хозяин мира, проверяется так же строго, как всё, что приходит от других игроков",
-    ],
-    en: [
-      "🛡️ Playing together is safer: the animal badge the owner of a world sends is checked as strictly as everything else that comes from other players",
-    ],
+    ru: ["🛡️ Игра вдвоём безопаснее: значок-зверёк, который присылает хозяин мира, проверяется так же строго, как всё, что приходит от других игроков"],
+    en: ["🛡️ Playing together is safer: the animal badge the owner of a world sends is checked as strictly as everything else that comes from other players"],
   },
   696: {
-    ru: [
-      "🏙️ Въезд и подлёт к городу больше не подтормаживают из-за его плана: план города целиком строит фоновый поток и отдаёт игре готовым (раньше игра строила его сама, по кусочку в каждом кадре)",
-    ],
-    en: [
-      "🏙️ Driving and flying up to a town no longer stutters because of its plan: the whole plan of a town is made by a background thread and handed to the game ready (the game used to make it itself, a piece in every frame)",
-    ],
+    ru: ["🏙️ Въезд и подлёт к городу больше не подтормаживают из-за его плана: план города целиком строит фоновый поток и отдаёт игре готовым (раньше игра строила его сама, по кусочку в каждом кадре)"],
+    en: ["🏙️ Driving and flying up to a town no longer stutters because of its plan: the whole plan of a town is made by a background thread and handed to the game ready (the game used to make it itself, a piece in every frame)"],
   },
   695: {
-    ru: [
-      "🏡 Старт мира и первые минуты у дома идут ровнее: участок с домом теперь строят фоновые потоки, как и всю остальную землю (раньше каждую его колонку строила сама страница)",
-    ],
-    en: [
-      "🏡 The start of a world and the first minutes by the house are smoother: the lot with the house is now made by the background threads like all the other land (the page used to make every column of it itself)",
-    ],
+    ru: ["🏡 Старт мира и первые минуты у дома идут ровнее: участок с домом теперь строят фоновые потоки, как и всю остальную землю (раньше каждую его колонку строила сама страница)"],
+    en: ["🏡 The start of a world and the first minutes by the house are smoother: the lot with the house is now made by the background threads like all the other land (the page used to make every column of it itself)"],
   },
   694: {
-    ru: [
-      "🧵 Отчёт ?perf теперь называет всё, что игра строит в основном потоке вместо фоновых (где стоят посёлки, железные дороги, планы городов, дальние плитки, модели): это список, который будет только сокращаться, пока не опустеет",
-    ],
-    en: [
-      "🧵 The ?perf report now names everything the game builds on the main thread instead of the background ones (where the settlements stand, the railways, the plans of towns, the far tiles, the models): a list that only shrinks from now on, until it is empty",
-    ],
+    ru: ["🧵 Отчёт ?perf теперь называет всё, что игра строит в основном потоке вместо фоновых (где стоят посёлки, железные дороги, планы городов, дальние плитки, модели): это список, который будет только сокращаться, пока не опустеет"],
+    en: ["🧵 The ?perf report now names everything the game builds on the main thread instead of the background ones (where the settlements stand, the railways, the plans of towns, the far tiles, the models): a list that only shrinks from now on, until it is empty"],
   },
   693: {
-    ru: [
-      "🏙️ Подлёт и подъезд к городу идут ровнее: план города строится более мелкими шагами, самый длинный стал почти втрое короче и реже задерживает кадр",      "🦊 Звери, пчёлы и находки в лесу больше не подвешивают картинку в полёте: где норы, ульи и старые колодцы, теперь считает фоновый поток",      "🎪 Въезд в город и посёлок без рывка: праздник, спорт и цирк ждут, пока жители соберутся по шагам, а не достраивают их пути в одном кадре",
-    ],
-    en: [
-      "🏙️ Flying and driving up to a city is smoother: the plan of a city is made in finer steps, the longest is almost three times shorter and holds a frame back less often",      "🦊 Animals, bees and the odd finds of the woods no longer freeze the picture in flight: where the dens, the hives and the old wells are is worked out by a background thread now",      "🎪 Driving into a town or a village no longer jerks: the feast, the games and the circus wait while its people come in steps instead of finishing their ways in one frame",
-    ],
+    ru: ["🏙️ Подлёт и подъезд к городу идут ровнее: план города строится более мелкими шагами, самый длинный стал почти втрое короче и реже задерживает кадр",
+      "🦊 Звери, пчёлы и находки в лесу больше не подвешивают картинку в полёте: где норы, ульи и старые колодцы, теперь считает фоновый поток",
+      "🎪 Въезд в город и посёлок без рывка: праздник, спорт и цирк ждут, пока жители соберутся по шагам, а не достраивают их пути в одном кадре"],
+    en: ["🏙️ Flying and driving up to a city is smoother: the plan of a city is made in finer steps, the longest is almost three times shorter and holds a frame back less often",
+      "🦊 Animals, bees and the odd finds of the woods no longer freeze the picture in flight: where the dens, the hives and the old wells are is worked out by a background thread now",
+      "🎪 Driving into a town or a village no longer jerks: the feast, the games and the circus wait while its people come in steps instead of finishing their ways in one frame"],
   },
   692: {
-    ru: [
-      "💧 Новая игра больше не начинается с замирания на пару секунд, а в полёте картинка не подвисает у родников и водопадов: где бежит вода, теперь считает фоновый поток, а не кадр",
-    ],
-    en: [
-      "💧 A new game no longer begins with a freeze of a couple of seconds, and the picture does not hang near springs and waterfalls in flight: where water runs is worked out by a background thread now, not by the frame",
-    ],
+    ru: ["💧 Новая игра больше не начинается с замирания на пару секунд, а в полёте картинка не подвисает у родников и водопадов: где бежит вода, теперь считает фоновый поток, а не кадр"],
+    en: ["💧 A new game no longer begins with a freeze of a couple of seconds, and the picture does not hang near springs and waterfalls in flight: where water runs is worked out by a background thread now, not by the frame"],
   },
   691: {
-    ru: [
-      "🪺 Гнёзда и норы зверей больше не подвешивают картинку в полёте и при входе в мир: где им быть, теперь считает фоновый поток, а не кадр",
-    ],
-    en: [
-      "🪺 Nests and animal lairs no longer freeze the picture in flight and when a world opens: where they are is worked out by a background thread now, not by the frame",
-    ],
+    ru: ["🪺 Гнёзда и норы зверей больше не подвешивают картинку в полёте и при входе в мир: где им быть, теперь считает фоновый поток, а не кадр"],
+    en: ["🪺 Nests and animal lairs no longer freeze the picture in flight and when a world opens: where they are is worked out by a background thread now, not by the frame"],
   },
   690: {
-    ru: [
-      "🚗 Машины на дорогах больше не подвешивают картинку, когда выезжают навстречу: кузов каждой рисует фоновый поток, а машина появляется с готовым кузовом и экипажем",
-    ],
-    en: [
-      "🚗 Cars on the roads no longer freeze the picture when they come your way: a background thread draws the body of each, and the car appears with its body and crew ready",
-    ],
+    ru: ["🚗 Машины на дорогах больше не подвешивают картинку, когда выезжают навстречу: кузов каждой рисует фоновый поток, а машина появляется с готовым кузовом и экипажем"],
+    en: ["🚗 Cars on the roads no longer freeze the picture when they come your way: a background thread draws the body of each, and the car appears with its body and crew ready"],
   },
   689: {
-    ru: [
-      "⏱️ Замер по адресу ?perf больше не молчит: с первой секунды пишет, чего ждёт, а если страница перезапустилась посреди замера, говорит, на чём он оборвался, и не начинает его по кругу",
-      "🚧 Поезда больше не замирают на несколько секунд, когда к переезду подъезжаешь раньше, чем загрузилась его дорога: шлагбаумы ставятся, как только дорога пришла",
-    ],
-    en: [
-      "⏱️ A measurement asked for by ?perf is no longer silent: from the first second it says what it waits for, and if the page restarted in its middle it says where it broke off and does not begin it in a circle",
-      "🚧 Trains no longer stop for seconds when you come to a level crossing before its road has loaded: the barriers are put up as soon as the road is there",
-    ],
+    ru: ["⏱️ Замер по адресу ?perf больше не молчит: с первой секунды пишет, чего ждёт, а если страница перезапустилась посреди замера, говорит, на чём он оборвался, и не начинает его по кругу",
+      "🚧 Поезда больше не замирают на несколько секунд, когда к переезду подъезжаешь раньше, чем загрузилась его дорога: шлагбаумы ставятся, как только дорога пришла"],
+    en: ["⏱️ A measurement asked for by ?perf is no longer silent: from the first second it says what it waits for, and if the page restarted in its middle it says where it broke off and does not begin it in a circle",
+      "🚧 Trains no longer stop for seconds when you come to a level crossing before its road has loaded: the barriers are put up as soon as the road is there"],
   },
   688: {
-    ru: [
-      "🚆 Поезд, стая зверей или редкое существо больше не подвешивают картинку, когда появляются: их модели и облик каждого пассажира теперь рисует фоновый поток, а в мир они входят готовыми",
-    ],
-    en: [
-      "🚆 A train, a herd or a rare creature no longer freezes the picture when it appears: their models and the look of every passenger are drawn by a background thread now, and they enter the world ready",
-    ],
+    ru: ["🚆 Поезд, стая зверей или редкое существо больше не подвешивают картинку, когда появляются: их модели и облик каждого пассажира теперь рисует фоновый поток, а в мир они входят готовыми"],
+    en: ["🚆 A train, a herd or a rare creature no longer freezes the picture when it appears: their models and the look of every passenger are drawn by a background thread now, and they enter the world ready"],
   },
   687: {
-    ru: [
-      "🔭 Видно гораздо дальше: дальность больше не привязана к резкости. Резкость ближнего мира по-прежнему ограничена памятью устройства, а свободное время кадра теперь уходит в дальность, и на ходу тоже",
-      "🌫️ Тумана войны больше нет: в плоском мире даль не закрывает стена белых клубов на 60% обзора. Земля у самого края обзора просто уходит в цвет неба у горизонта, а все, что ближе, видно как есть",
-    ],
-    en: [
-      "🔭 The view goes much farther: the distance is no longer tied to the sharpness. The sharpness of the near world is still bound by the memory of the device, and the frames to spare now go into the distance, on the move too",
-      "🌫️ The fog of war is gone: in a flat world a wall of white billows no longer hides the distance at 60% of the view. The land at the very end of the view goes over into the colour of the sky at the horizon, and all that is nearer is seen as it is",
-    ],
+    ru: ["🔭 Видно гораздо дальше: дальность больше не привязана к резкости. Резкость ближнего мира по-прежнему ограничена памятью устройства, а свободное время кадра теперь уходит в дальность, и на ходу тоже",
+      "🌫️ Тумана войны больше нет: в плоском мире даль не закрывает стена белых клубов на 60% обзора. Земля у самого края обзора просто уходит в цвет неба у горизонта, а все, что ближе, видно как есть"],
+    en: ["🔭 The view goes much farther: the distance is no longer tied to the sharpness. The sharpness of the near world is still bound by the memory of the device, and the frames to spare now go into the distance, on the move too",
+      "🌫️ The fog of war is gone: in a flat world a wall of white billows no longer hides the distance at 60% of the view. The land at the very end of the view goes over into the colour of the sky at the horizon, and all that is nearer is seen as it is"],
   },
   686: {
-    ru: [
-      "🪜 На домах в три-шесть этажей без лифта появились пожарные лестницы: железные палубы на каждом этаже, марши между ними и дверь из комнаты. По ним можно ходить: со двора до самого верха и внутрь. Над тротуаром лестница висит, а её выдвижная лесенка поднята над головами (в новых мирах)",
-    ],
-    en: [
-      "🪜 Houses of three to six storeys without a lift carry fire escapes: iron decks at every storey, flights between them and a door from a room. They are real stairs: walk from the yard to the top and in. Over a pavement the escape hangs, its drop ladder raised over the heads below (in new worlds)",
-    ],
+    ru: ["🪜 На домах в три-шесть этажей без лифта появились пожарные лестницы: железные палубы на каждом этаже, марши между ними и дверь из комнаты. По ним можно ходить: со двора до самого верха и внутрь. Над тротуаром лестница висит, а её выдвижная лесенка поднята над головами (в новых мирах)"],
+    en: ["🪜 Houses of three to six storeys without a lift carry fire escapes: iron decks at every storey, flights between them and a door from a room. They are real stairs: walk from the yard to the top and in. Over a pavement the escape hangs, its drop ladder raised over the heads below (in new worlds)"],
   },
   685: {
-    ru: [
-      "🏙️ Город снова один и тот же внутри и снаружи: в части миров дома в блоках мира строились по одному плану, а мебель, лифты и жители ставились по другому, поэтому мебель верхних этажей висела в воздухе, а башен не было. Города у дома, железная дорога к ним и дорога от дома в город теперь совпадают везде",
-      "🗺️ Игра больше не забирает у картинки стартового экрана города, мельницы и аэропорты, сделанные наспех без дорог: после входа в игру мир тот же, что и после перезагрузки страницы",
-    ],
-    en: [
-      "🏙️ A town is one and the same inside and outside again: in some worlds the houses in the blocks of the world followed one plan while the furniture, the lifts and the residents followed another, so upper-storey furniture hung in the air and towers were missing. The towns near home, the railway to them and the road from home to town now agree everywhere",
-      "🗺️ The game no longer takes over towns, mills and airports made in haste without roads for the picture of the start screen: the world you enter is the world you get after reloading the page",
-    ],
+    ru: ["🏙️ Город снова один и тот же внутри и снаружи: в части миров дома в блоках мира строились по одному плану, а мебель, лифты и жители ставились по другому, поэтому мебель верхних этажей висела в воздухе, а башен не было. Города у дома, железная дорога к ним и дорога от дома в город теперь совпадают везде",
+      "🗺️ Игра больше не забирает у картинки стартового экрана города, мельницы и аэропорты, сделанные наспех без дорог: после входа в игру мир тот же, что и после перезагрузки страницы"],
+    en: ["🏙️ A town is one and the same inside and outside again: in some worlds the houses in the blocks of the world followed one plan while the furniture, the lifts and the residents followed another, so upper-storey furniture hung in the air and towers were missing. The towns near home, the railway to them and the road from home to town now agree everywhere",
+      "🗺️ The game no longer takes over towns, mills and airports made in haste without roads for the picture of the start screen: the world you enter is the world you get after reloading the page"],
   },
   684: {
-    ru: [
-      "🛗 В высоких домах появились лифты: встань в холле у двери, кабина приедет сама. Джойстик вперёд — вверх, назад — вниз; отпусти, и лифт встанет ровно на ближайшем этаже. Кабина настоящая: с противовесом, плавным разгоном и дверями, которые открываются только на этаже",
-      "🏢 Дом от пяти этажей теперь строится с шахтой лифта рядом с лестницей, а узкий дом без места для лифта не растёт выше, чем поднимаются пешком (в новых мирах)",
-    ],
-    en: [
-      "🛗 Tall buildings have lifts: stand in the lobby by the door and the car comes by itself. Stick forward goes up, back goes down; let go and the lift stops level with the next floor. The car is real: a counterweight, a smooth start and doors that open only at a floor",
-      "🏢 A building of five storeys or more is built with a lift shaft beside its stairs, and a narrow one with no room for a lift grows no higher than people climb on foot (in new worlds)",
-    ],
+    ru: ["🛗 В высоких домах появились лифты: встань в холле у двери, кабина приедет сама. Джойстик вперёд — вверх, назад — вниз; отпусти, и лифт встанет ровно на ближайшем этаже. Кабина настоящая: с противовесом, плавным разгоном и дверями, которые открываются только на этаже",
+      "🏢 Дом от пяти этажей теперь строится с шахтой лифта рядом с лестницей, а узкий дом без места для лифта не растёт выше, чем поднимаются пешком (в новых мирах)"],
+    en: ["🛗 Tall buildings have lifts: stand in the lobby by the door and the car comes by itself. Stick forward goes up, back goes down; let go and the lift stops level with the next floor. The car is real: a counterweight, a smooth start and doors that open only at a floor",
+      "🏢 A building of five storeys or more is built with a lift shaft beside its stairs, and a narrow one with no room for a lift grows no higher than people climb on foot (in new worlds)"],
   },
   683: {
-    ru: [
-      "☁️ Ушла белая стена на горизонте: на маленькой планете облака загибались вместе с землей и уже в километре опускались к горизонту, закрывая даль белым. Теперь у неба своя кривая, и облака стоят высоко при любом качестве картинки",
-    ],
-    en: [
-      "☁️ The white wall on the horizon is gone: on the little planet the clouds were bent with the land and came down to the horizon a kilometre away, hiding the distance in white. The sky has a curve of its own now, and the clouds stay high at every quality",
-    ],
+    ru: ["☁️ Ушла белая стена на горизонте: на маленькой планете облака загибались вместе с землей и уже в километре опускались к горизонту, закрывая даль белым. Теперь у неба своя кривая, и облака стоят высоко при любом качестве картинки"],
+    en: ["☁️ The white wall on the horizon is gone: on the little planet the clouds were bent with the land and came down to the horizon a kilometre away, hiding the distance in white. The sky has a curve of its own now, and the clouds stay high at every quality"],
   },
   682: {
-    ru: [
-      "💡 На слабых устройствах быстрая езда стала плавнее: свет для еще не построенных участков мира теперь считает фоновый поток, а не кадр",
-    ],
-    en: [
-      "💡 On slow devices a fast ride is smoother: the light of the parts of the world that are not built yet is made by a background thread now, not by the frame",
-    ],
+    ru: ["💡 На слабых устройствах быстрая езда стала плавнее: свет для еще не построенных участков мира теперь считает фоновый поток, а не кадр"],
+    en: ["💡 On slow devices a fast ride is smoother: the light of the parts of the world that are not built yet is made by a background thread now, not by the frame"],
   },
   681: {
-    ru: [
-      "🧾 Отчёт о падении теперь говорит, как начался визит: открыта страница заново или перезагружена, какая она по счёту в этой вкладке и через сколько секунд после прошлого визита и его конца. Это нужно, чтобы понять вылеты на телефоне в первые секунды после старта",
-    ],
-    en: [
-      "🧾 A crash report now says how its visit began: opened anew or reloaded, which page of its tab it is, and how many seconds after the visit before it and its end. This is to understand the visits a phone ends in the first seconds after the start",
-    ],
+    ru: ["🧾 Отчёт о падении теперь говорит, как начался визит: открыта страница заново или перезагружена, какая она по счёту в этой вкладке и через сколько секунд после прошлого визита и его конца. Это нужно, чтобы понять вылеты на телефоне в первые секунды после старта"],
+    en: ["🧾 A crash report now says how its visit began: opened anew or reloaded, which page of its tab it is, and how many seconds after the visit before it and its end. This is to understand the visits a phone ends in the first seconds after the start"],
   },
   680: {
-    ru: [
-      "🏛️ Дома теперь планируются не одним способом: у усадьбы, фермерского и мансардного дома бывает центральный холл от входной двери до лестницы и по комнате в каждом углу, а фасад на улицу зеркален относительно двери",
+    ru: ["🏛️ Дома теперь планируются не одним способом: у усадьбы, фермерского и мансардного дома бывает центральный холл от входной двери до лестницы и по комнате в каждом углу, а фасад на улицу зеркален относительно двери",
       "🛋️ Одноэтажный дом с залой: за прихожей гостиная на всю глубину до сада, с одной стороны кухня и столовая, с другой спальни вокруг своего маленького холла с ванной",
       "🚪 Узкий глубокий дом с боковым холлом, как голландские и викторианские: комнаты идут в ряд от улицы к саду, кухня и гостиная открыты друг в друга, наверху спальни вдоль коридора",
-      "🏘️ Соседи в новых мирах строят такие же дома; дома старых миров остаются прежними",
-    ],
-    en: [
-      "🏛️ Houses are no longer laid out in one way: a manor, a farmhouse or a mansard house may have a centre hall from the front door to the stairs with a room in each corner, and a street face mirrored about the door",
+      "🏘️ Соседи в новых мирах строят такие же дома; дома старых миров остаются прежними"],
+    en: ["🏛️ Houses are no longer laid out in one way: a manor, a farmhouse or a mansard house may have a centre hall from the front door to the stairs with a room in each corner, and a street face mirrored about the door",
       "🛋️ A one-storey house with a sala: past the entry the living room runs through to the garden, the kitchen and dining room on one side, the bedrooms on the other round a small lobby of their own with the bathroom",
       "🚪 A narrow deep house with a side hall, like Dutch and Victorian ones: the rooms stand in a row from the street to the garden, the kitchen and living room open into each other, bedrooms along the corridor upstairs",
-      "🏘️ Neighbours in new worlds build such houses too; the houses of old worlds stay as they were",
-    ],
+      "🏘️ Neighbours in new worlds build such houses too; the houses of old worlds stay as they were"],
   },
   679: {
-    ru: [
-      "☁️ Ближние облака сложены из мелких кубиков: вместо плит по 13 метров над улицей теперь округлые кучевые облака с кубиком около 3 метров, со скруглённым краем и выпуклым низом. Вдали облака те же",
-    ],
-    en: [
-      "☁️ Near clouds are built of small cubes: instead of slabs 13 metres wide over the street there are rounded cumulus clouds of cubes about 3 metres, with a rounded rim and a curved underside. Far clouds are the same",
-    ],
+    ru: ["☁️ Ближние облака сложены из мелких кубиков: вместо плит по 13 метров над улицей теперь округлые кучевые облака с кубиком около 3 метров, со скруглённым краем и выпуклым низом. Вдали облака те же"],
+    en: ["☁️ Near clouds are built of small cubes: instead of slabs 13 metres wide over the street there are rounded cumulus clouds of cubes about 3 metres, with a rounded rim and a curved underside. Far clouds are the same"],
   },
   678: {
-    ru: [
-      "🛤️ Просёлок теперь одна полоса: такси и все остальные едут по его середине, по колеям, а в сторону уходят только чтобы разъехаться со встречным, и потом возвращаются. Раньше навигатор вёл машину по краю, будто полос две",
-      "🚲 На домашней улице-просёлке поток тоже держит середину, а велосипедист едет по накатанной полосе, а не по траве сбоку",
-    ],
-    en: [
-      "🛤️ A dirt track is one lane now: the taxi and everybody else drive along its middle, in the ruts, and move over only to let one coming the other way by, then come back. Before, the navigator led a car along the edge as if there were two lanes",
-      "🚲 Where the home street is a dirt track the traffic keeps to the middle too, and a cyclist rides the worn strip, not the grass beside it",
-    ],
+    ru: ["🛤️ Просёлок теперь одна полоса: такси и все остальные едут по его середине, по колеям, а в сторону уходят только чтобы разъехаться со встречным, и потом возвращаются. Раньше навигатор вёл машину по краю, будто полос две",
+      "🚲 На домашней улице-просёлке поток тоже держит середину, а велосипедист едет по накатанной полосе, а не по траве сбоку"],
+    en: ["🛤️ A dirt track is one lane now: the taxi and everybody else drive along its middle, in the ruts, and move over only to let one coming the other way by, then come back. Before, the navigator led a car along the edge as if there were two lanes",
+      "🚲 Where the home street is a dirt track the traffic keeps to the middle too, and a cyclist rides the worn strip, not the grass beside it"],
   },
   677: {
-    ru: [
-      "⚽ Исправлена ошибка на спортивных площадках: при входе в город игра могла сообщить о сбое, и свободные мячи на площадках не появлялись, пока жители города ещё не были сосчитаны",
-    ],
-    en: [
-      "⚽ Fixed an error on sports grounds: on entering a town the game could report a failure, and no free balls lay on the grounds while the residents of the town were not yet counted",
-    ],
+    ru: ["⚽ Исправлена ошибка на спортивных площадках: при входе в город игра могла сообщить о сбое, и свободные мячи на площадках не появлялись, пока жители города ещё не были сосчитаны"],
+    en: ["⚽ Fixed an error on sports grounds: on entering a town the game could report a failure, and no free balls lay on the grounds while the residents of the town were not yet counted"],
   },
   676: {
-    ru: [
-      "⏱️ Замер по ссылке (?perf=…) больше не обрывается ошибкой, если при открытии страницы игра возвращает вас в сохраненный мир: замер ждет, пока игра запустится, и идет в открытом мире. Раньше на телефоне он начинался раньше, чем мир успевал открыться",
-    ],
-    en: [
-      "⏱️ A measuring run opened by a link (?perf=…) no longer ends with an error when the page takes you back into your saved world: the run waits for the game to start and goes on in the world that is open. On a phone it used to begin before the world had opened",
-    ],
+    ru: ["⏱️ Замер по ссылке (?perf=…) больше не обрывается ошибкой, если при открытии страницы игра возвращает вас в сохраненный мир: замер ждет, пока игра запустится, и идет в открытом мире. Раньше на телефоне он начинался раньше, чем мир успевал открыться"],
+    en: ["⏱️ A measuring run opened by a link (?perf=…) no longer ends with an error when the page takes you back into your saved world: the run waits for the game to start and goes on in the world that is open. On a phone it used to begin before the world had opened"],
   },
   675: {
-    ru: [
-      "✈️ Картинка больше не замирает на секунду, когда в поле зрения впервые появляется самолет или ветряная мельница: их модели теперь рисует фоновый поток, а не кадр",
-      "🧠 Игра занимает меньше памяти: каждая сетка мира и моделей раньше лежала дважды, на видеокарте и еще раз в памяти страницы. Теперь только на видеокарте; на телефоне это десятки мегабайт",
-    ],
-    en: [
-      "✈️ The picture no longer freezes for a second when an airliner or a windmill first comes into sight: a background thread draws their models now, not the frame",
-      "🧠 The game takes less memory: every mesh of the world and of the models used to be held twice, on the graphics card and once more in the page's memory. Now only the card holds it; on a phone that is tens of megabytes",
-    ],
+    ru: ["✈️ Картинка больше не замирает на секунду, когда в поле зрения впервые появляется самолет или ветряная мельница: их модели теперь рисует фоновый поток, а не кадр",
+      "🧠 Игра занимает меньше памяти: каждая сетка мира и моделей раньше лежала дважды, на видеокарте и еще раз в памяти страницы. Теперь только на видеокарте; на телефоне это десятки мегабайт"],
+    en: ["✈️ The picture no longer freezes for a second when an airliner or a windmill first comes into sight: a background thread draws their models now, not the frame",
+      "🧠 The game takes less memory: every mesh of the world and of the models used to be held twice, on the graphics card and once more in the page's memory. Now only the card holds it; on a phone that is tens of megabytes"],
   },
   674: {
-    ru: [
-      "📱 На телефоне игра больше не поднимает картинку до родных пикселей экрана, если на это не хватает памяти: шаг качества сначала взвешивается, и бюджет памяти теперь видит всё, что держит игра, вместе с JavaScript и фоновым потоком. Так заканчивались визиты на айфоне через полминуты после старта",
+    ru: ["📱 На телефоне игра больше не поднимает картинку до родных пикселей экрана, если на это не хватает памяти: шаг качества сначала взвешивается, и бюджет памяти теперь видит всё, что держит игра, вместе с JavaScript и фоновым потоком. Так заканчивались визиты на айфоне через полминуты после старта",
       "🪶 Картинка та же, памяти меньше: холст держит пиксели игры, а не экрана, и окно света на телефоне вдвое легче (минус 35 МБ)",
-      "🧾 В отчёте о падении теперь есть код мира: место из отчёта можно открыть снова",
-    ],
-    en: [
-      "📱 On a phone the game no longer raises the picture to the screen's own pixels when there is no memory for it: a step of the quality is weighed first, and the memory budget now sees everything the game holds, JavaScript and the background thread included. This is how visits on an iPhone ended half a minute after the start",
+      "🧾 В отчёте о падении теперь есть код мира: место из отчёта можно открыть снова"],
+    en: ["📱 On a phone the game no longer raises the picture to the screen's own pixels when there is no memory for it: a step of the quality is weighed first, and the memory budget now sees everything the game holds, JavaScript and the background thread included. This is how visits on an iPhone ended half a minute after the start",
       "🪶 The same picture in less memory: the canvas holds the game's pixels instead of the screen's, and the window of light is half as heavy on a phone (35 MB less)",
-      "🧾 A crash report now carries the code of its world, so the place of a report can be opened again",
-    ],
+      "🧾 A crash report now carries the code of its world, so the place of a report can be opened again"],
   },
   673: {
-    ru: [
-      "☁️ Облако закрывает солнце, луну и звёзды: раньше диск солнца просвечивал сквозь тучу, особенно на телефоне, а теперь он светит только в просветах между облаками",
-    ],
-    en: [
-      "☁️ A cloud hides the sun, the moon and the stars: the disc of the sun used to show through a cloud, most of all on a phone, and now it shines only in the gaps between the clouds",
-    ],
+    ru: ["☁️ Облако закрывает солнце, луну и звёзды: раньше диск солнца просвечивал сквозь тучу, особенно на телефоне, а теперь он светит только в просветах между облаками"],
+    en: ["☁️ A cloud hides the sun, the moon and the stars: the disc of the sun used to show through a cloud, most of all on a phone, and now it shines only in the gaps between the clouds"],
   },
   672: {
-    ru: [
-      "🚲 Исправлена ошибка рядом с жителем на велосипеде: игра сообщала о сбое, а кнопка «прокатиться» рядом с его велосипедом не появлялась",
-    ],
-    en: [
-      "🚲 Fixed an error beside a resident on a bicycle: the game reported a failure and the button to ride never showed beside that bicycle",
-    ],
+    ru: ["🚲 Исправлена ошибка рядом с жителем на велосипеде: игра сообщала о сбое, а кнопка «прокатиться» рядом с его велосипедом не появлялась"],
+    en: ["🚲 Fixed an error beside a resident on a bicycle: the game reported a failure and the button to ride never showed beside that bicycle"],
   },
   671: {
-    ru: [
-      "⛏️ На сенсорном экране кирка, блок, кисть и динамит действуют там, где показана метка у прицела, куда бы ни пришёлся палец. Раньше метка была в одном месте, а копалось под пальцем",
-    ],
-    en: [
-      "⛏️ On a touch screen the pickaxe, the block, the brush and dynamite now act where their mark is shown at the crosshair, wherever the finger lands. The mark used to be in one place while the digging went under the finger",
-    ],
+    ru: ["⛏️ На сенсорном экране кирка, блок, кисть и динамит действуют там, где показана метка у прицела, куда бы ни пришёлся палец. Раньше метка была в одном месте, а копалось под пальцем"],
+    en: ["⛏️ On a touch screen the pickaxe, the block, the brush and dynamite now act where their mark is shown at the crosshair, wherever the finger lands. The mark used to be in one place while the digging went under the finger"],
   },
   670: {
-    ru: [
-      "🚗 Исправлена ошибка, из-за которой на телефоне при нехватке памяти движение на дорогах между городами останавливалось с сообщением об ошибке: участок дорог, вернувшийся из фонового потока, приносил с собой испорченные рабочие данные потока машин",
-    ],
-    en: [
-      "🚗 Fixed an error that stopped the traffic on roads between towns on a phone short of memory: a piece of the road net that came back from a background thread brought broken working data of the stream of cars with it",
-    ],
+    ru: ["🚗 Исправлена ошибка, из-за которой на телефоне при нехватке памяти движение на дорогах между городами останавливалось с сообщением об ошибке: участок дорог, вернувшийся из фонового потока, приносил с собой испорченные рабочие данные потока машин"],
+    en: ["🚗 Fixed an error that stopped the traffic on roads between towns on a phone short of memory: a piece of the road net that came back from a background thread brought broken working data of the stream of cars with it"],
   },
   669: {
-    ru: [
-      "☁️ Облака стали настоящими воксельными телами: у каждого плоское основание, стены из кубиков и кучевые башенки сверху. Чем больше облако, тем оно выше, а грозовое поднимается башней",
+    ru: ["☁️ Облака стали настоящими воксельными телами: у каждого плоское основание, стены из кубиков и кучевые башенки сверху. Чем больше облако, тем оно выше, а грозовое поднимается башней",
       "🕊️ К облаку можно подлететь, облететь его, войти в туман внутри и подняться над облаками: земля видна в просветах, а горы и самолёты заходят за облака и выходят из-за них",
-      "🌇 Облака освещает солнце этого часа: светлые верхушки, тень одного облака на другом, тёмное основание у толстых туч, а на закате тёплые бока и фиолетовая тень",
-    ],
-    en: [
-      "☁️ Clouds are now real bodies of voxels: each has a flat base, walls of cubes and cumulus turrets on top. The bigger a cloud, the taller it stands, and a thundercloud rises as a tower",
+      "🌇 Облака освещает солнце этого часа: светлые верхушки, тень одного облака на другом, тёмное основание у толстых туч, а на закате тёплые бока и фиолетовая тень"],
+    en: ["☁️ Clouds are now real bodies of voxels: each has a flat base, walls of cubes and cumulus turrets on top. The bigger a cloud, the taller it stands, and a thundercloud rises as a tower",
       "🕊️ Fly up to a cloud, around it, into the mist inside and above the clouds: the land shows through the gaps, and hills and planes pass behind the clouds and come out again",
-      "🌇 The sun of the hour lights the clouds: bright tops, the shadow of one cloud on another, a dark base under thick clouds, and at sunset warm sides and violet shade",
-    ],
+      "🌇 The sun of the hour lights the clouds: bright tops, the shadow of one cloud on another, a dark base under thick clouds, and at sunset warm sides and violet shade"],
   },
   668: {
-    ru: [
-      "✈️ В полёте дальняя земля появляется заметно быстрее: город, который видно только издалека, больше не планируется целиком (деревья и подлесок в нём сажаются, когда к нему подходят), а место каждой мельницы и ветропарка игра ищет один раз, а не в каждом потоке",
-    ],
-    en: [
-      "✈️ In flight the far land comes in noticeably sooner: a town that is only seen from afar is no longer planned whole (its trees and undergrowth are planted when somebody comes close), and the place of every windmill and wind farm is searched for once, not in every thread",
-    ],
+    ru: ["✈️ В полёте дальняя земля появляется заметно быстрее: город, который видно только издалека, больше не планируется целиком (деревья и подлесок в нём сажаются, когда к нему подходят), а место каждой мельницы и ветропарка игра ищет один раз, а не в каждом потоке"],
+    en: ["✈️ In flight the far land comes in noticeably sooner: a town that is only seen from afar is no longer planned whole (its trees and undergrowth are planted when somebody comes close), and the place of every windmill and wind farm is searched for once, not in every thread"],
   },
   667: {
-    ru: [
-      "🏘️ Дома в поселениях теперь договариваются с соседями. Где два дома касаются, у них общая глухая стена, а окна выходят туда, где есть свет. Глухая стена, перед которой никого нет, получила окна. Участок сдвигается вдоль улицы так, чтобы между домами был либо двор, либо общая стена, а не щель",
-    ],
-    en: [
-      "🏘️ Houses now settle things with their neighbours. Where two houses touch they share a blind wall and their windows look where there is light. A blind wall with nobody before it got its windows. A lot slides along its street so that two houses have a yard or a shared wall between them, not a crack",
-    ],
+    ru: ["🏘️ Дома в поселениях теперь договариваются с соседями. Где два дома касаются, у них общая глухая стена, а окна выходят туда, где есть свет. Глухая стена, перед которой никого нет, получила окна. Участок сдвигается вдоль улицы так, чтобы между домами был либо двор, либо общая стена, а не щель"],
+    en: ["🏘️ Houses now settle things with their neighbours. Where two houses touch they share a blind wall and their windows look where there is light. A blind wall with nobody before it got its windows. A lot slides along its street so that two houses have a yard or a shared wall between them, not a crack"],
   },
   666: {
-    ru: [
-      "🛣️ Деревья у дорог, троп и рельсов больше не стоят с половиной кроны. Дерево теперь договаривается с дорогой: отступает на шаг, поднимает крону над полотном, как в аллее, или уступает место родичу своей земли",
-    ],
-    en: [
-      "🛣️ Trees by roads, paths and rails no longer stand with half a crown. A tree now settles it with the way: it steps aside, carries its crown over the way as in an avenue, or gives its place to a kin of its land",
-    ],
+    ru: ["🛣️ Деревья у дорог, троп и рельсов больше не стоят с половиной кроны. Дерево теперь договаривается с дорогой: отступает на шаг, поднимает крону над полотном, как в аллее, или уступает место родичу своей земли"],
+    en: ["🛣️ Trees by roads, paths and rails no longer stand with half a crown. A tree now settles it with the way: it steps aside, carries its crown over the way as in an avenue, or gives its place to a kin of its land"],
   },
   665: {
-    ru: [
-      "🌳 В новых мирах втрое больше видов деревьев: бук, каштан, ясень, тополь, рябина, вишня, кедр, тис, секвойя, манго, жакаранда, огненное дерево, магнолия, эвкалипт, олива, мангры и другие, всего 66",
+    ru: ["🌳 В новых мирах втрое больше видов деревьев: бук, каштан, ясень, тополь, рябина, вишня, кедр, тис, секвойя, манго, жакаранда, огненное дерево, магнолия, эвкалипт, олива, мангры и другие, всего 66",
       "🌴 Новая форма растений: розетка на стволе. Древовидные папоротники, бананы, саговники и юкки с цветоносом",
       "🌿 Кустов стало 78 видов вместо 20: сирень, бузина, гортензия, рододендрон, можжевельник, ежевика, шиповник, агава, алоэ, камелия, гибискус",
-      "🍇 Вьющиеся растения на деревьях: плющ, девичий виноград (краснеет в осенних краях), хмель, клематис, глициния с кистями цветов, лианы, бугенвиллея, кудзу",
-    ],
-    en: [
-      "🌳 New worlds grow three times as many tree species: beech, chestnut, ash, poplar, rowan, cherry, cedar, yew, sequoia, mango, jacaranda, flame tree, magnolia, gum tree, olive, mangrove and more, 66 in all",
+      "🍇 Вьющиеся растения на деревьях: плющ, девичий виноград (краснеет в осенних краях), хмель, клематис, глициния с кистями цветов, лианы, бугенвиллея, кудзу"],
+    en: ["🌳 New worlds grow three times as many tree species: beech, chestnut, ash, poplar, rowan, cherry, cedar, yew, sequoia, mango, jacaranda, flame tree, magnolia, gum tree, olive, mangrove and more, 66 in all",
       "🌴 A new plant form, a rosette on a stem: tree ferns, banana plants, cycads and yuccas with a flower spike",
       "🌿 78 kinds of bushes instead of 20: lilac, elder, hydrangea, rhododendron, juniper, bramble, dog rose, agave, aloe, camellia, hibiscus",
-      "🍇 Climbing plants on trees: ivy, Virginia creeper (red in autumn lands), hops, clematis, wisteria with hanging racemes, lianas, bougainvillea, kudzu",
-    ],
+      "🍇 Climbing plants on trees: ivy, Virginia creeper (red in autumn lands), hops, clematis, wisteria with hanging racemes, lianas, bougainvillea, kudzu"],
   },
   664: {
-    ru: [
-      "🚦 Каждый водитель теперь сам смотрит на людей и на чужой транспорт и считает, кто где окажется: держит дистанцию за тихоходом, пропускает помеху справа на перекрёстке, ждёт пешеходов. Правило одно для такси, автобусов, тракторов, пожарных и всех остальных",
-      "🎓 Автошкола для ИИ: полигон с пешеходами, тихоходами, перекрёстками и встречным движением, где числа вождения выводятся обучением и сдают экзамен на трассах, которых обучение не видело; в игру попадают только числа, сдавшие экзамен",
-    ],
-    en: [
-      "🚦 Every driver now watches people and other vehicles itself and works out who will be where: it keeps its distance behind a slow one, gives way to the one on the right at a junction, waits for people on foot. One rule for taxis, buses, tractors, fire engines and everybody else",
-      "🎓 A driving school for the AI: a proving ground with people on foot, slow vehicles, junctions and oncoming traffic, where the numbers of driving are bred and then examined on tracks the training never saw; only numbers that pass the exam enter the game",
-    ],
+    ru: ["🚦 Каждый водитель теперь сам смотрит на людей и на чужой транспорт и считает, кто где окажется: держит дистанцию за тихоходом, пропускает помеху справа на перекрёстке, ждёт пешеходов. Правило одно для такси, автобусов, тракторов, пожарных и всех остальных",
+      "🎓 Автошкола для ИИ: полигон с пешеходами, тихоходами, перекрёстками и встречным движением, где числа вождения выводятся обучением и сдают экзамен на трассах, которых обучение не видело; в игру попадают только числа, сдавшие экзамен"],
+    en: ["🚦 Every driver now watches people and other vehicles itself and works out who will be where: it keeps its distance behind a slow one, gives way to the one on the right at a junction, waits for people on foot. One rule for taxis, buses, tractors, fire engines and everybody else",
+      "🎓 A driving school for the AI: a proving ground with people on foot, slow vehicles, junctions and oncoming traffic, where the numbers of driving are bred and then examined on tracks the training never saw; only numbers that pass the exam enter the game"],
   },
   663: {
-    ru: [
-      "🌲 Там, где стена слишком близко для кроны одного дерева, теперь растёт его родич: другой вид той же земли, чья крона помещается целиком. Деревьев в городах ещё прибавилось, и ни одна крона не обрезана",
-    ],
-    en: [
-      "🌲 Where a wall is too near for the crown of one tree, its kin grows instead: another species of the same land whose whole crown has room. Towns gained more trees again, and no crown is cut",
-    ],
+    ru: ["🌲 Там, где стена слишком близко для кроны одного дерева, теперь растёт его родич: другой вид той же земли, чья крона помещается целиком. Деревьев в городах ещё прибавилось, и ни одна крона не обрезана"],
+    en: ["🌲 Where a wall is too near for the crown of one tree, its kin grows instead: another species of the same land whose whole crown has room. Towns gained more trees again, and no crown is cut"],
   },
   662: {
-    ru: [
-      "🌳 Города сажают свои деревья по-новому: точка посадки теперь предложение, а место и форму дерева игра подбирает так, чтобы были целы и двери, и дороги, и стены, и само дерево. Деревьев в городах стало заметно больше",
-      "🧱 Дерево на мощёном тротуаре или площади растёт в лунке, а крона над проходом поднята",
-    ],
-    en: [
-      "🌳 Towns plant their trees in a new way: a planting point is a proposal, and the game finds the spot and the form under which doors, ways, walls and the tree itself are all whole. Towns have noticeably more trees",
-      "🧱 A tree on a paved footway or a square grows in a pit, its crown lifted over the passers-by",
-    ],
+    ru: ["🌳 Города сажают свои деревья по-новому: точка посадки теперь предложение, а место и форму дерева игра подбирает так, чтобы были целы и двери, и дороги, и стены, и само дерево. Деревьев в городах стало заметно больше",
+      "🧱 Дерево на мощёном тротуаре или площади растёт в лунке, а крона над проходом поднята"],
+    en: ["🌳 Towns plant their trees in a new way: a planting point is a proposal, and the game finds the spot and the form under which doors, ways, walls and the tree itself are all whole. Towns have noticeably more trees",
+      "🧱 A tree on a paved footway or a square grows in a pit, its crown lifted over the passers-by"],
   },
   661: {
-    ru: [
-      "🤝 Генераторы мира теперь описаны интересами, а не занятыми клетками: на встрече двух генераторов игра ищет вариант, при котором никто ничего не теряет, а не выбирает из готового списка",
+    ru: ["🤝 Генераторы мира теперь описаны интересами, а не занятыми клетками: на встрече двух генераторов игра ищет вариант, при котором никто ничего не теряет, а не выбирает из готового списка",
       "🌳 Дерево над дорожкой больше не обрезается: его крона поднимается на чистом стволе над головами прохожих, как у уличных деревьев; дерево может встать в любом месте своего пятачка земли",
-      "📋 Встречи, для которых решения ещё нет, игра считает и называет по тому, чего не хватило: это список будущих приёмов",
-    ],
-    en: [
-      "🤝 The makers of the world are now described by what they care about, not by the cells they take: where two meet, the game searches for a variant under which nobody loses anything instead of picking from a list",
+      "📋 Встречи, для которых решения ещё нет, игра считает и называет по тому, чего не хватило: это список будущих приёмов"],
+    en: ["🤝 The makers of the world are now described by what they care about, not by the cells they take: where two meet, the game searches for a variant under which nobody loses anything instead of picking from a list",
       "🌳 A tree over a path is no longer cut: its crown is carried up on a clear stem over the walkers, as street trees grow; a tree may stand anywhere on its own patch of soil",
-      "📋 Meetings with no solution yet are counted and named by what was left short: the order book of patterns to come",
-    ],
+      "📋 Meetings with no solution yet are counted and named by what was left short: the order book of patterns to come"],
   },
   660: {
-    ru: [
-      "🌿 Природа входит в города: на городской земле между домами и во дворах растут трава, цветы, папоротники, кусты и деревья той самой земли, на которой стоит город (в лесу лесные, в степи степные)",
+    ru: ["🌿 Природа входит в города: на городской земле между домами и во дворах растут трава, цветы, папоротники, кусты и деревья той самой земли, на которой стоит город (в лесу лесные, в степи степные)",
       "🌳 Дерево у дома не исчезает, а находит форму: отступает на пару шагов, подбирает крону под место до стены или остаётся кустом; двери, дороги и тротуары остаются свободными",
-      "🚶 Над тротуаром кроны теперь свободны от высоты пешехода, а не автобуса: улицы зеленее",
-    ],
-    en: [
-      "🌿 Nature comes into towns: the ground between houses and the yards grow the grass, flowers, ferns, bushes and trees of the very land the town stands in (woodland ones in a wood, steppe ones in a steppe)",
+      "🚶 Над тротуаром кроны теперь свободны от высоты пешехода, а не автобуса: улицы зеленее"],
+    en: ["🌿 Nature comes into towns: the ground between houses and the yards grow the grass, flowers, ferns, bushes and trees of the very land the town stands in (woodland ones in a wood, steppe ones in a steppe)",
       "🌳 A tree by a house does not vanish, it finds a form: it steps aside, fits its crown to the room it has to the wall, or stays as a bush; doors, roads and footways stay clear",
-      "🚶 Over a footway crowns are free from a walker's height up, not a bus's: greener streets",
-    ],
+      "🚶 Over a footway crowns are free from a walker's height up, not a bus's: greener streets"],
   },
   659: {
     ru: ["🗺️ Точка на большой карте у конца домашней улицы больше не вызывает ошибку: маршрут и такси строятся и там, где дорожную сеть подготовил фоновый поток"],
     en: ["🗺️ Setting a point on the big map near the end of the home street no longer throws an error: the route and the taxi are planned there too, where a background thread prepared the road network"],
   },
   658: {
-    ru: [
-      "🚐 Прицепы-кемперы, дома на колёсах и лодочные прицепы уличных машин корректно восстанавливаются после перезагрузки мира без сбоев и дублирования на сцепке",
-      "⚡ Пчёлы и расписание аэропортов с гидропортами ждут готовности фоновых потоков и больше не вызывают секундные подвисания в первые секунды после входа в мир",
-    ],
-    en: [
-      "🚐 Caravans, teardrop campers, and boat trailers towed by street traffic restore cleanly across world reloads without errors or duplicate hitches",
-      "⚡ Bees and airport/seaplane dock timetables wait for background worker regions instead of causing multi-second freezes right after entering a world",
-    ],
+    ru: ["🚐 Прицепы-кемперы, дома на колёсах и лодочные прицепы уличных машин корректно восстанавливаются после перезагрузки мира без сбоев и дублирования на сцепке",
+      "⚡ Пчёлы и расписание аэропортов с гидропортами ждут готовности фоновых потоков и больше не вызывают секундные подвисания в первые секунды после входа в мир"],
+    en: ["🚐 Caravans, teardrop campers, and boat trailers towed by street traffic restore cleanly across world reloads without errors or duplicate hitches",
+      "⚡ Bees and airport/seaplane dock timetables wait for background worker regions instead of causing multi-second freezes right after entering a world"],
   },
   657: {
-    ru: [
-      "🚇 Дальний фокус в тоннелях: при взгляде вдоль автодорожного, железнодорожного или подземного тоннеля весь свод до выходного портала и залитый светом участок долины за ним (~270–350 м) сразу держатся в точных 20 см вокселях и квадродереве LOD0 без ложных бетонных заглушек и постоянной перестройки геометрии при приближении",
-    ],
-    en: [
-      "🚇 Far tunnel portal focus: when looking down a road, railway, or underground tunnel, the entire bore up to the exit portal and the sunlit landscape framed beyond it (~270–350 m) stay in exact 20 cm voxels and quadtree LOD0 with zero false portal walls or repeated LOD rebuilds as you approach",
-    ],
+    ru: ["🚇 Дальний фокус в тоннелях: при взгляде вдоль автодорожного, железнодорожного или подземного тоннеля весь свод до выходного портала и залитый светом участок долины за ним (~270–350 м) сразу держатся в точных 20 см вокселях и квадродереве LOD0 без ложных бетонных заглушек и постоянной перестройки геометрии при приближении"],
+    en: ["🚇 Far tunnel portal focus: when looking down a road, railway, or underground tunnel, the entire bore up to the exit portal and the sunlit landscape framed beyond it (~270–350 m) stay in exact 20 cm voxels and quadtree LOD0 with zero false portal walls or repeated LOD rebuilds as you approach"],
   },
   656: {
-    ru: [
-      "🌉 Мосты на средних и дальних дистанциях (40 см – 6.4 м LOD) больше не превращаются в сплошную непрозрачную бетонную стену до самого дна: настил висит на опорах над открытой водой, а деревянные мосты, мостки и крытые переправы сохраняют цвет и фактуру дерева",
-    ],
-    en: [
-      "🌉 Bridges at medium and far LOD distances (40 cm – 6.4 m) no longer turn into solid opaque concrete dam walls down to the riverbed: decks span cleanly on piers over open water, and wooden bridges, boardwalks, and covered spans keep their timber materials",
-    ],
+    ru: ["🌉 Мосты на средних и дальних дистанциях (40 см – 6.4 м LOD) больше не превращаются в сплошную непрозрачную бетонную стену до самого дна: настил висит на опорах над открытой водой, а деревянные мосты, мостки и крытые переправы сохраняют цвет и фактуру дерева"],
+    en: ["🌉 Bridges at medium and far LOD distances (40 cm – 6.4 m) no longer turn into solid opaque concrete dam walls down to the riverbed: decks span cleanly on piers over open water, and wooden bridges, boardwalks, and covered spans keep their timber materials"],
   },
   655: {
-    ru: [
-      "🎨 Классический проверенный WebGL2-рендерер (+ HDR) снова включён по умолчанию для эталонной картинки; экспериментальный WebGPU (+ стерео WebXR) доступен по кнопке «⚡ WebGPU» в меню ☰ или через ?wgpu=1",
-      "🛠️ В режиме WebGPU исправлено 12 Гц полноэкранное мерцание на улице из-за закадрового рендера телеэкрана жителя (Feed)",
-    ],
-    en: [
-      "🎨 The proven WebGL2 (+ HDR) renderer is enabled by default again for reference visual quality; the experimental WebGPU (+ stereo WebXR) renderer remains available opt-in via '⚡ WebGPU' in the ☰ menu or ?wgpu=1",
-      "🛠️ Fixed the 12 Hz fullscreen street flicker in WebGPU mode caused by the off-screen resident TV pass (Feed)",
-    ],
+    ru: ["🎨 Классический проверенный WebGL2-рендерер (+ HDR) снова включён по умолчанию для эталонной картинки; экспериментальный WebGPU (+ стерео WebXR) доступен по кнопке «⚡ WebGPU» в меню ☰ или через ?wgpu=1",
+      "🛠️ В режиме WebGPU исправлено 12 Гц полноэкранное мерцание на улице из-за закадрового рендера телеэкрана жителя (Feed)"],
+    en: ["🎨 The proven WebGL2 (+ HDR) renderer is enabled by default again for reference visual quality; the experimental WebGPU (+ stereo WebXR) renderer remains available opt-in via '⚡ WebGPU' in the ☰ menu or ?wgpu=1",
+      "🛠️ Fixed the 12 Hz fullscreen street flicker in WebGPU mode caused by the off-screen resident TV pass (Feed)"],
   },
   654: {
-    ru: [
-      "🌞 В нативный WebGPU-рендерер (и стерео WebXR) перенесена оригинальная художественная картинка игры 1-в-1: 4-каскадные мягкие тени (включая живую пятнистую тень листвы на ветру), объёмные солнечные лучи сквозь кроны и крыши, тени облаков и все 30 матовых процедурных воксельных фактур (кирпич, доски, трава с кромкой земли, черепица, листва, блики на воде) без лишнего пластикового блеска",
-    ],
-    en: [
-      "🌞 Full 1:1 visual parity in the native WebGPU & stereo WebXR renderer: 4-cascade soft PCSS shadows (with wind-drifting dappled leaf light), 16-step volumetric sun beams through crowns and roofs, moving cloud shadows, and all 30 matte procedural voxel textures (brick, planks, grass with soil edge, shingles, leaves, water sparkles) with zero plastic glare",
-    ],
+    ru: ["🌞 В нативный WebGPU-рендерер (и стерео WebXR) перенесена оригинальная художественная картинка игры 1-в-1: 4-каскадные мягкие тени (включая живую пятнистую тень листвы на ветру), объёмные солнечные лучи сквозь кроны и крыши, тени облаков и все 30 матовых процедурных воксельных фактур (кирпич, доски, трава с кромкой земли, черепица, листва, блики на воде) без лишнего пластикового блеска"],
+    en: ["🌞 Full 1:1 visual parity in the native WebGPU & stereo WebXR renderer: 4-cascade soft PCSS shadows (with wind-drifting dappled leaf light), 16-step volumetric sun beams through crowns and roofs, moving cloud shadows, and all 30 matte procedural voxel textures (brick, planks, grass with soil edge, shingles, leaves, water sparkles) with zero plastic glare"],
   },
   653: {
-    ru: [
-      "⚡ Мгновенный вход в новый и сохранённый мир (<80 мс): дом сразу рисуется в полной воксельной детализации и с мебелью на первом же кадре без 3–4 секунд ожидания «одного кирпича», а мир вокруг плавно достраивается в фоне без единого фриза",
+    ru: ["⚡ Мгновенный вход в новый и сохранённый мир (<80 мс): дом сразу рисуется в полной воксельной детализации и с мебелью на первом же кадре без 3–4 секунд ожидания «одного кирпича», а мир вокруг плавно достраивается в фоне без единого фриза",
       "🚀 Нативный рендерер WebGPU (WGSL + @compute-отсечение горизонта и пирамиды видимости) и стерео WebXR через XRGPUBinding с аппаратным буфером глубины depth24plus для Meta Quest и Apple Vision Pro — с чистым переключением на WebGL2 без хаков (переключатель ⚡ WebGPU в меню)",
       "🧠 Архитектура памяти и скорости v3: −50 % видеопамяти буферов в режиме WebGPU (ленивая синхронизация с WebGL2), упаковка холодных чанков и связывание ресурсов GPU без аллокаций, плоские SoA-массивы отсечения групп",
-      "🏛️ Новое качество и смыслы генераторов (дом 13, участок 13, мир 123): тории и кромлехи на видовых обрывах разворачиваются лицом к морю и долинам, портовые площади со старыми якорями строятся именно у большой воды, гостиные и столовые тянутся к солнечному саду, садовые постройки соединены каменными дорожками, а палитра интерьеров отвечает архитектурной традиции дома",
-    ],
-    en: [
-      "⚡ Instant entry into new and saved worlds (<80 ms): the full voxel house and exterior furnishings appear on Frame 1 with zero 3–4 s coarse-box delay, while infinite surroundings stream smoothly in the background with zero freezes",
+      "🏛️ Новое качество и смыслы генераторов (дом 13, участок 13, мир 123): тории и кромлехи на видовых обрывах разворачиваются лицом к морю и долинам, портовые площади со старыми якорями строятся именно у большой воды, гостиные и столовые тянутся к солнечному саду, садовые постройки соединены каменными дорожками, а палитра интерьеров отвечает архитектурной традиции дома"],
+    en: ["⚡ Instant entry into new and saved worlds (<80 ms): the full voxel house and exterior furnishings appear on Frame 1 with zero 3–4 s coarse-box delay, while infinite surroundings stream smoothly in the background with zero freezes",
       "🚀 Native WebGPU renderer (WGSL + @compute frustum and curved-planet culler) and stereo WebXR via XRGPUBinding with hardware depth24plus reprojection for Meta Quest and Apple Vision Pro — with a clean zero-hack fallback to WebGL2 (⚡ WebGPU toggle in menu)",
       "🧠 Performance & memory architecture v3: −50 % VBO VRAM in WebGPU mode via lazy WebGL2 sync, zero-allocation cold chunk packing and GPU bind-group caching, and flat SoA group frustum culling",
-      "🏛️ Next-level generator semantics (house 13, lot 13, world 123): scenic overlook shrines and stone circles orient toward sea and valley vistas, harbour squares form exclusively by navigable water, day rooms open onto the sunny back garden, stepping-stone paths link garden outbuildings, and interior colour palettes match each house's architectural tradition",
-    ],
+      "🏛️ Next-level generator semantics (house 13, lot 13, world 123): scenic overlook shrines and stone circles orient toward sea and valley vistas, harbour squares form exclusively by navigable water, day rooms open onto the sunny back garden, stepping-stone paths link garden outbuildings, and interior colour palettes match each house's architectural tradition"],
   },
   652: {
     ru: ["🌄 Превью мира на стартовом экране прорисовывается с максимальной воксельной детализацией и дальним горизонтом, плавно подгружаясь из фоновых потоков",
@@ -1403,6 +867,72 @@ export const NOTES = {
       "⚡ Lighter on workers and GPUs: stripped worker code (−54 %), Far-LOD greedy meshing (−49 % distant triangles), instanced batching, and instant first-kilobyte boot in a 2.45 MB HTML file",
       "🌍 All open world laws united: end-to-end lit tunnels, gust fronts and cloud shadows to the horizon, walk-out balconies, opening garages, single-runway airport timetables, and rollback netcode"],
   },
+  632: {
+    ru: ["🚉 Дорога не пересекает тупиковую станцию там, где стоит поезд: ни в уровне, ни мостом, ни под путями. У станций на кольце и на линии так было и раньше, теперь правило одно для всех станций. Раньше дорога могла пройти этажом выше прямо над перроном и вокзалом, и её насыпь обрывалась у площадки вокзала. В 49 мирах таких дорог было 15, не осталось ни одной",
+      "🔁 Кольцо, которое не может соблюсти высоты двух своих остановок сразу и которому нечего обойти, оставляет меньший из двух городов и строится заново. Раньше оно оставалось как было, со ступенью в 14 блоков между перроном одного города и окраиной другого",
+      "📐 Дорога, которая не может подойти к пути, стала опорной точкой его профиля: если дорогу держит её город или перекрёсток рядом, и она не может быть ни в уровне пути, ни этажом ниже, ни этажом выше, то сдвигается сам путь, ещё до того, как решается любое пересечение, и соседние пересечения решаются уже по новой линии. Опорные точки одного пути выбираются вместе, чтобы между ними хватало уклона. Раньше такой дороге назначалась высота, на которую она не могла попасть, и насыпь пути ложилась поперёк неё. В 49 мирах таких пересечений было 92, стало 67; у 43 из оставшихся пути некуда сдвинуться, это вопрос трассы",
+      "🌱 Правила действуют в новых мирах (версия мира 117); миры, созданные раньше, остаются как были",
+      "🧪 rail.mjs: ни одной дороги поперёк стоящего поезда в 21 мире, выбор опорных точек и города, который оставляет кольцо, проверены на сделанных примерах; railx.test держит по имени пересечение, с которого началось правило; rtrunk.test: магистрали без ступеней",
+      "🌾 Поле издалека там же, где вблизи: пригоден ли участок под пашню, мир решает один раз и теперь всегда по земле в полной детализации. Раньше решал тот, кто спросил первым, и если это была дальняя плитка грубого уровня, участок мог стать полем на месте луга (29 из 2401 участка одного мира). Это правка для всех миров: картинка дальних плиток меняется, блоки вблизи остаются"],
+    en: ["🚉 No road crosses a terminus where its train stands: not on the level, not on a bridge, not under the tracks. Stations on a loop and on a line had this before, now the rule is one for every station. A road could pass a storey up right over the platform and the hall, and its bank broke off at the hall's pad. In 49 worlds there were 15 such roads, none is left",
+      "🔁 A loop that cannot meet the heights of two of its stops together and has nothing to go round leaves the smaller of the two towns out and is planned again. It used to stay as it was, with a step of 14 blocks between the platform of one town and the skirt of the other",
+      "📐 A road that cannot come to a track is now a control point of the track's profile: where a road is held by its town or by a junction close by and can be neither level with the track, nor a storey under it, nor a storey over it, the track itself moves, before any crossing is decided, and the crossings close by are decided from the new line. The control points of one track are chosen together, so the grade between them is enough. Such a road used to be given a height it could not get to, and the bank of the track lay across it. In 49 worlds there were 92 such crossings, 67 are left; at 43 of those the track has no room to move, which is a matter of the route",
+      "🌱 The rules hold in new worlds (world version 117); worlds made before stay as they were",
+      "🧪 rail.mjs: no road across a standing train in 21 worlds, the choice of control points and the town a loop leaves out are checked on made cases; railx.test holds by name the crossing the rule began with; rtrunk.test: trunk lines without steps",
+      "🌾 A field from afar is where it is up close: whether a plot can be tilled is decided once, and now always from the land at full detail. It used to be decided by whoever asked first, and when that was a far tile of a coarse level a plot could be a field where a meadow is (29 of 2401 plots of one world). This fix is for every world: the picture of the far tiles changes, the blocks up close stay"],
+  },
+  631: {
+    ru: ["🏔️ Каменные башни с водой пропали. Уступ водопада был глыбой фиксированной высоты в 22–34 м, которую игра ставила где угодно, а за домом вообще без условий: на пологом склоне или у озера она торчала столбом, с вершины которого лилась вода. Теперь водопад это уступ самой горы: его верх не выше земли за ним, а вода приходит сверху по склону",
+      "⛰️ Водопады стоят в горах, там, где склон реально обрывается хотя бы на 5 м. Где такого обрыва нет, водопада нет, и за домом тоже. В русле на уступе больше не растут деревья и не лежат валуны, из-за которых оно пересыхало",
+      "🧊 С вечных снегов текут ручьи: у нижней кромки снега на высоких горах из-подо льда выходит талая вода и бежит вниз по тем же законам, что ручей родника, с порогами и каскадами. Лёд не иссякает, поэтому такой ручей есть у каждой горы, которая дотянулась до снегов",
+      "💧 Ручей больше не кончается каменной чашей с водой на крутом склоне и не заходит в выемку дороги: его последний пруд лежит там, где его держит земля",
+      "🌍 Меняются только новые миры: сохранённые остаются прежними",
+      "🧪 Новый тест falls: в 24 мирах ни один уступ не выше земли за собой, все водопады в горах; на прошлой версии тот же тест находит 73 башни из 74 водопадов"],
+    en: ["🏔️ The rock towers with water are gone. The ledge of a waterfall was a block of a fixed height of 22 to 34 m that the game put anywhere, and behind the house with no condition at all: on a gentle slope or by a lake it stood as a pillar with water running off its top. A waterfall is now a step of the mountain itself: its top is no higher than the land behind it, and the water comes down the slope from above",
+      "⛰️ Waterfalls stand in the mountains, where a slope really breaks off by 5 m at least. Where there is no such break there is no waterfall, behind the house too. No tree grows and no boulder lies in the channel on the ledge any more: they used to leave it dry",
+      "🧊 Streams run from the permanent snow: at the lower edge of the snow on high mountains melt water comes out from under the ice and runs down by the same laws as the brook of a spring, with rapids and cascades. The ice does not run out, so every mountain that reaches the snow has such a stream",
+      "💧 A brook no longer ends in a stone bowl of water on a steep slope and does not run into the cutting of a road: its last pond lies where the land holds it",
+      "🌍 Only new worlds change: saved ones stay as they were",
+      "🧪 A new test, falls: in 24 worlds no ledge stands over the land behind it and every waterfall is in the mountains; a version earlier the same test finds 73 towers of 74 waterfalls"],
+  },
+  630: {
+    ru: ["✈️ Самолёты больше не проходят друг сквозь друга на земле. У каждого аэропорта и причала гидросамолётов теперь одно общее расписание: рейс получает своё время так, чтобы его самолёты ни с кем не встретились на стоянках, рулёжке и полосе, а на полосе всегда только один самолёт",
+      "🧭 У аэродрома одно направление полосы, как в жизни: все взлетают и садятся в одну сторону, поэтому на рулёжке никто не едет навстречу. К своему городу самолёт поворачивает уже в воздухе, а после посадки сходит с полосы на ближайшем съезде за своей стоянкой",
+      "📏 В новых мирах (версия мира 117) полоса лежит в 30 м от рулёжки вместо 22: крылья по 28 м теперь расходятся, и по полосе и рулёжке можно ехать одновременно. В мирах, созданных раньше, поле остаётся прежним, там летает чуть меньше рейсов",
+      "🕐 Все рейсы ходят с одним периодом в 15 минут игрового времени, самолёт дольше стоит у выхода, так что успеть на посадку проще",
+      "🧪 Новый тест airground: аэропорты пяти миров, 182 самолёта, час расписания с шагом в четверть секунды: ни одного пересечения по настоящему контуру моделей (до правки в одном мире за два часа пересекались 138 пар)"],
+    en: ["✈️ Aircraft no longer pass through each other on the ground. Every airport and seaplane dock has one timetable now: a route gets its time so that its aircraft meet nobody at the stands, on the taxiway or on the runway, and the runway holds one aircraft at a time",
+      "🧭 A field has one runway in use, as in life: everybody takes off and lands the same way, so nobody comes the other way on the taxiway. An aircraft turns towards its town once in the air, and after landing it leaves the runway at the first connector beyond its stand",
+      "📏 In new worlds (world version 117) the runway lies 30 m from the taxiway instead of 22: the 28 m wings clear each other, so the runway and the taxiway are used at once. In worlds made before the field stays as it was, and a few routes fewer fly there",
+      "🕐 All routes go round in one period of 15 minutes of game time and an aircraft stands longer at its gate, so boarding is easier to make",
+      "🧪 A new test, airground: the airports of five worlds, 182 aircraft, an hour of the timetable a quarter of a second apart: not one overlap by the true outline of the models (before, 138 pairs overlapped in two hours of one world)"],
+  },
+  629: {
+    ru: ["🏠 Балконы стали настоящими. Большой балкон: настил на уровне пола, ограждение высотой 1,2 м по строительным нормам, дверь в стене на месте окна, через которую на него выходят, кресло и ящик с цветами. Глубина настила от 1,2 до 1,6 м. Такие балконы появляются у домов на участках, у вилл и у зданий городов и деревень",
+      "🌇 Малый декоративный балкон остаётся частью фасада: полка в один кубик и перила перед французским окном, без двери. Большой балкон строится только там, где помещается: за дверью есть комната, под настилом нет проезжей части, рядом нет дерева, вывески и соседней стены; где не помещается, окно получает малый",
+      "📐 Все балконы теперь делает один закон для каждого дома, какой бы генератор его ни построил (версия дома 12, версия мира 117); прежние миры остаются теми же блоками",
+      "🧪 Тесты balcony и balctown: бот от входной двери и бот с улицы поднимаются по лестнице и выходят на каждый большой балкон; ничего не висит в воздухе, ограждение замкнуто, малые балконы без дверей"],
+    en: ["🏠 Balconies are real now. A large balcony: a deck at the level of the floor, a guard 1.2 m high as the building codes ask, a door in the wall where the window was to step out through, a chair and a box of flowers. The deck is 1.2 to 1.6 m deep. Houses on lots, villas and the buildings of towns and villages get them",
+      "🌇 A small decorative balcony stays a part of the facade: a shelf one cube deep and a rail before a French window, no door. A large one is built only where it fits: a room behind its door, no carriageway under the deck, no tree, shop sign or neighbouring wall near; where it does not fit, the window gets a small one",
+      "📐 Every balcony is now made by one law for every house, whichever generator built it (house version 12, world version 117); earlier worlds stay the same blocks",
+      "🧪 The tests balcony and balctown: a bot from the front door and a bot from the street climb the stairs and step out onto every large balcony; nothing hangs in the air, the guard is closed, small balconies have no door"],
+  },
+  628: {
+    ru: ["🖼️ Превью мира на стартовом экране снова быстрое и не дёргает экран: мир вокруг участка теперь делают те же воркеры, что и в игре, а не сама страница. Тот же мир (город у озера и моря) стоил странице 6.1 с на сборке 357 и 10 с на сборке 609 с кадрами до 1.4 с; теперь 2.2 с и кадры до 0.3 с",
+      "👁️ Мир строится по взгляду: дальние тайлы и колонки в кадре делаются первыми, то, что за спиной, ждёт своей очереди. При повороте камеры порядок и сроки заданий у воркеров пересчитываются; набор кусков от взгляда не зависит, меняется только порядок",
+      "⏳ Колонка, которую делает сама страница (ряд участков), больше не строит сеть дорог в кадре: она ждёт клетку дорог из воркера и уступает очередь",
+      "🛣️ Игра больше не замирает на полсекунды или две, когда игрок впервые входит в новую клетку мира 320 на 320 метров: всю сеть её дорог, рельсов и троп с высотами и развязками страница строила сама в том кадре, где впервые читала там землю. Теперь клетки вокруг игрока заранее строит фоновый поток, а страница берёт готовую копию",
+      "🏘️ Так же заранее приходят записи о земле деревень и городов (где стоит поселение и как под него выровнена земля): раньше первый шаг в деревню стоил кадра до 0,85 с на телефоне",
+      "🧱 Проверка блоков вокруг игрока и машин стала дешевле: повторное чтение той же колонки больше не ищет её в таблице (в городе с движением это было 12% кадра)",
+      "🧪 Новые тесты preview, trycol, look, members, rdcell, grdfact и lookcol: 285 тысяч точек земли и колонки на дорогах, мостах и рельсах из готовых клеток совпадают с расчётом самой страницы блок в блок, и страница при этом не строит ни одной дороги"],
+    en: ["🖼️ The world preview on the start screen is quick again and no longer makes the screen stutter: the world around the lot is now made by the same workers as in the game, not by the page itself. One world (a town by a lake and the sea) cost the page 6.1 s at build 357 and 10 s at build 609 with frames of up to 1.4 s; now 2.2 s and frames of up to 0.3 s",
+      "👁️ The world is built by where you look: far tiles and columns in the picture are made first, what is behind you waits its turn. When the camera turns, the order and the deadlines of the jobs out at the workers are worked out anew; the set of pieces does not depend on the view, only their order",
+      "⏳ A column the page itself makes (the row of lots) no longer builds the road net in a frame: it waits for the road cell from a worker and steps aside",
+      "🛣️ The game no longer stalls for half a second or two when the player first comes into a new cell of the world, 320 by 320 metres: the page built the whole net of its roads, railways and footpaths with heights and junctions itself, in the frame that first read the ground there. A background thread builds the cells around the player ahead now, and the page takes a ready copy",
+      "🏘️ The ground records of villages and towns (where a place stands and how the land is levelled for it) come ahead the same way: the first step into a village used to cost a frame of up to 0.85 s on a phone",
+      "🧱 Checking the blocks around the player and the vehicles is cheaper: a second read of the same column no longer looks it up in the table (12% of a frame in a town with traffic)",
+      "🧪 New tests, preview, trycol, look, members, rdcell, grdfact and lookcol: 285 thousand points of the land and columns on roads, bridges and railways read from ready cells are the page's own answer block for block, and the page builds no road for them"],
+  },
   627: {
     ru: ["💨 Дым стал дымом: над кратером вулкана поднимаются полупрозрачные клубы, а не серые кубы, похожие на улетающие кирпичи. Клуб растёт, редеет и растворяется, а ветер мира сносит его в сторону",
       "🌋 При извержении столб пепла расширяется с высотой и клонится по ветру; лава и вулканические бомбы остались твёрдыми",
@@ -1413,55 +943,45 @@ export const NOTES = {
       "♨️ One law for everything that is a gas in the air: steam where lava meets water, the cloud of a blast, the smoke of a flamethrower's flame, smoke bubbles. Smoke does not pass through walls and ceilings, it spreads under them",
       "🧪 A new test, smoke: a puff never covers more than 62 % of what is behind it, never shrinks, thins as it grows and never goes with a pop; no source throws smoke as flying cubes any more"],
   },
-  619: {
-    ru: ["🌫️ Люди, машины, звери, птицы и всё, что движется, больше не выскакивают в кадр и не пропадают из него разом: каждое тело проявляется и растворяется пикселями за полсекунды. Раньше житель возникал в 34 метрах уже ростом в десятки пикселей, и глаз читал это как подгрузку мира",
-      "🏞️ Земля тоже не выскакивает: точные воксели участка (разметка, цветы, фонари, окна), который достроился уже в кадре, проявляются поверх дальних кубов за полсекунды тем же рисунком пикселей. Заметнее всего в полёте и на телефоне",
-      "📏 Дальность, с которой тело рисуется, теперь выводится из его размера и экрана одной формулой, той же, что у ландшафта: вещь видна, пока занимает хотя бы пиксель. Прежние пределы рисования пока остались как бюджет устройства и посчитаны: их число может только уменьшаться",
-      "🧪 Новые тесты vis и visfade: закон сверен с кольцами ландшафта, а в картинке машина, созданная в 16 метрах, не меняет ни пикселя в кадре своего появления и приходит шагами не больше трети себя за кадр"],
-    en: ["🌫️ People, cars, animals, birds and everything that moves no longer jump into the picture or drop out of it at once: every body comes and goes pixel by pixel over half a second. A townsman used to appear 34 m away already tens of pixels tall, and the eye read that as the world loading",
-      "🏞️ The land does not jump in either: the exact voxels of a place that is built while it is in the picture (road paint, flowers, lamp posts, windows) come over the far cubes in half a second by the same pattern of pixels. Seen most in flight and on a phone",
-      "📏 How far a body is drawn now follows from its size and the screen by one formula, the one the land uses: a thing is shown while it covers a pixel. The old limits of drawing stay for now as the budget of the device and are counted: their number can only go down",
-      "🧪 New tests, vis and visfade: the law is checked against the rings of the land, and in the picture a car made 16 m ahead changes no pixel in the frame it is made and comes by steps of at most a third of itself a frame"],
+  626: {
+    ru: ["☁️ Тень облаков теперь лежит на земле до самого горизонта. Раньше карта облаков доходила только на 1,6 км от игрока: дальше земля выглядела залитой солнцем, и только подлетев, можно было обнаружить над ней тучу и темноту",
+      "🌧️ Погода точки мира одна на любом расстоянии: далёкая земля под той же тучей так же темнеет, мокнет под дождём и скрывается за его пеленой, как ближняя. Дальний горизонт раньше вообще не знал о погоде и рисовался со светом ясного дня",
+      "🌤️ Свет места больше не зависит от тучи над самим игроком: стоя под облаком, вы видите вдали освещённую солнцем землю там, где небо чистое, а не всю картину потемневшей",
+      "🔭 Сами облака тоже видны дальше: карта облаков получила уровни, каждый вдвое крупнее, и их ровно столько, сколько нужно дальности обзора (на телефоне два, при обзоре 12 км пять)",
+      "⚡ Цена: дальние уровни строятся порциями, не дороже прежней карты в кадре; на телефоне прибавка около 0,05 мс на кадр в среднем",
+      "🧪 Новый тест wxfar: в 96 местах от 0,6 до 12 км погода издалека та же, что вблизи; выбранная погода стоит до края обзора; полёт на 250 м/с не обгоняет карту; каждый шейдер, освещающий мир, берёт погоду точки одной формулой"],
+    en: ["☁️ The shadow of the clouds now lies on the land all the way to the horizon. The map of the clouds used to reach only 1.6 km from the player: farther land looked sunlit, and only on flying up to it one found a cloud over it and everything dark",
+      "🌧️ The weather of a point of the world is the same at every distance: far land under the same cloud darkens, gets wet in the rain and hides behind its veil as near land does. The far horizon used to know nothing of the weather and was drawn in the light of a clear day",
+      "🌤️ The light of a place no longer depends on the cloud over the player: standing under a cloud you see sunlit land in the distance where the sky is clear, not the whole picture gone dark",
+      "🔭 The clouds themselves are seen farther too: the map of the clouds has levels, each twice as coarse, exactly as many as the view needs (two on a phone, five for a view of 12 km)",
+      "⚡ The price: the far levels are made in portions, no dearer in a frame than the old map; on a phone about 0.05 ms a frame more on the mean",
+      "🧪 A new test, wxfar: at 96 places from 0.6 to 12 km the weather seen from afar is the weather seen near; a chosen weather reaches the edge of the view; a flight at 250 m/s never outruns the map; every shader that lights the world takes the weather of the point by one formula"],
   },
-  618: {
-    ru: ["👷 Строители чинят руками: блоки носят охапками из завала или из кузова грузовика и ставят туда, куда дотягиваются руки. Кубики больше не летают по воздуху",
-      "🪜 До высокого строитель добирается по стремянке любой высоты: она вырастает ровно под работу, а на уступ по дороге он поднимается по ней же. Стремянка появилась и в каталоге предметов",
-      "🧱 Починка растёт от целого: стена поднимается от основания, настил моста идёт от опор к середине, крыша от стен. Ни один блок не ставится в воздух",
-      "⏱️ Починка длится столько, сколько нужно рукам; где никто не смотрит или рукам не достать, блок ставят часы стройки, как раньше",
-      "🧪 Новые тесты fixgrow (порядок роста: стена, мост, башня, дом, 300 случайных тел) и fixhand (в игре: стена дома высотой 7 метров)",
-      "🗄️ Новая вещь каталога появляется только в мирах своей версии: старые участки, магазины и дома остаются какими были (версия участка 12, мира 117)",
-      "🛤️ Ремонтники расчищают и чинят все дорожки посёлков, в том числе земляные тропинки и тротуары у дорог: построенный грунт отличается от дикого самим типом блока"],
-    en: ["👷 The builders mend with their hands: they carry blocks by the armful from the heap or from the bed of the truck and set them where their hands reach. Cubes no longer fly through the air",
-      "🪜 What is high a builder gets to by a stepladder of any height: it is as tall as the work needs, and a ledge on his way he takes by the same ladder. The stepladder is in the catalog of items too",
-      "🧱 A repair grows from what stands: a wall rises from its foot, a bridge deck runs from the piers to the middle, a roof from the walls. No block is set in the air",
-      "⏱️ A repair takes as long as hands need; where nobody watches or hands cannot get to, the clock of the site sets the block as before",
-      "🧪 New tests: fixgrow (the order of growth: a wall, a bridge, a tower, a house, 300 random bodies) and fixhand (in the game: a house wall 7 metres high)",
-      "🗄️ A thing added to the catalog is found only in worlds of its version: older lots, shops and homes stay as they were (lot version 12, world version 117)",
-      "🛤️ The builders clear and mend every way of a settlement, the earth lanes and the footpaths by the roads too: made ground differs from the wild by the type of the block itself"],
+  625: {
+    ru: ["🚇 В тоннеле теперь видно далеко вперёд, до самого выхода: свод, стены, дорога и лампы нарисованы и освещены на всю длину, днём и ночью. Раньше свет ламп кончался в 16 метрах от игрока, сам тоннель в 30–80 метрах, а дальше сквозь гору было видно небо",
+      "🚗 Машины, люди и поезда в тоннеле освещены его лампами на любом расстоянии, а не дневным светом или ночной темнотой снаружи. Снаружи вход в тоннель виден издалека открытым и освещённым",
+      "🛤️ Одно правило для дорожных и железнодорожных тоннелей, в старых и новых мирах. Тесты cover и coverpage: ночью стена в 24, 40 и 50 метрах впереди так же светла, как в 8 метрах (было в 3–5 раз темнее)"],
+    en: ["🚇 In a tunnel you now see far ahead, all the way to the exit: the crown, the walls, the road and the lamps are drawn and lit along its whole length, day and night. The light of the lamps used to end 16 metres from the player, the tunnel itself 30 to 80 metres off, and past that the sky showed through the mountain",
+      "🚗 Cars, people and trains in a tunnel are lit by its lamps at any distance, not by the daylight or the dark of the night outside. From outside the mouth of a tunnel is seen open and lit from afar",
+      "🛤️ One rule for road and railway tunnels, in old and new worlds. The tests cover and coverpage: at night the wall 24, 40 and 50 metres ahead is as bright as the wall 8 metres ahead (it was 3 to 5 times darker)"],
   },
-  617: {
-    ru: ["⚓ Вода несёт корабль, который по ней ходит: на всём пути рейса и у причала глубина не меньше 1,1 осадки именно этого судна. Раньше рейс проверялся на одну клетку воды под корпусом, каким бы ни было судно, и ледокол мог ходить по бухте вдвое мельче своей осадки, килем сквозь дно",
-      "🚤 Мелкую бухту теперь обслуживает судно с малой осадкой (катер на воздушной подушке, яхта, траулер), глубокую по-прежнему танкер или контейнеровоз. Ни один порт от этого не остался без рейса",
-      "🧭 Исправлен редкий мир, который не строился вовсе (один из сотни горных): порт спрашивал у дорог проложенные линии пешеходных троп, а те через перекрёстки и железную дорогу спрашивали порт. Теперь порту достаточно плана тропы: откуда и куда она идёт",
-      "🌱 В новых мирах (версия мира 117); миры, созданные раньше, остаются как были",
-      "🧪 Тест voyage сам считает нужную глубину по каталогу судов и ведёт каждый корпус по его пути; два мира до правила, где суда идут по дну, оставлены в тесте как доказательство, что он это видит. Критик моря меряет фарватер шириной и осадкой того судна, которое по нему ходит"],
-    en: ["⚓ The water carries the ship that sails it: along the whole track of a voyage and at the berth the depth is at least 1.1 draughts of that very ship. A voyage used to be checked for one cell of water under the hull whatever the ship, and an icebreaker could sail a bay half as deep as it draws, its keel through the bed",
-      "🚤 A shallow bay is now served by a ship of little draught (a hovercraft, a yacht, a trawler), a deep one by a tanker or a container ship as before. No port lost its voyage for it",
-      "🧭 A rare world that did not build at all is mended (one mountain world in a hundred): the port asked the roads for the laid lines of the footpaths, and those asked the port back through the junctions and the railway. The plan of a footpath is enough for a port now: where it goes from and to",
-      "🌱 In new worlds (world version 117); worlds made earlier stay as they were",
-      "🧪 The test voyage works the needed depth out of the catalog of ships by itself and follows every hull along its track; two worlds from before the rule, where ships go along the bed, stay in the test as the proof that it sees them. The critic of the sea measures a lane with the beam and the keel of the ship that sails it"],
+  624: {
+    ru: ["🌬️ Ветер теперь одно поле мира: его сила и направление в каждом месте вычисляются из зерна мира и мировых часов. Он одинаков у всех игроков, при любой частоте кадров, после паузы и перезагрузки: ничего не копится по кадрам",
+      "🌳 Время от времени по миру проходят фронты порывов: широкая изогнутая полоса идёт по ветру со скоростью 9–20 м/с, резко налетает, наклоняет кроны, укладывает траву и камыш и за несколько секунд стихает. В одном месте сильный порыв бывает примерно раз в шесть минут, а вокруг их видно чаще",
+      "🪁 Всё, что двигает ветер, читает это поле в своём месте: растения, воздушные змеи, пузыри, флюгеры и флаги, дождь, следы самолётов, шум в ушах. Море отвечает на устойчивый ветер, а не на порыв",
+      "🧪 Новый тест wind: порядок запросов, частота кадров 1, 8 и 64 в секунду, устройство после сна, частота и форма фронтов, совпадение шейдера с полем"],
+    en: ["🌬️ The wind is now one field of the world: its strength and heading at every place come from the world seed and the world clock. It is the same for every player, at any frame rate, after a pause and after a reload: nothing is summed over frames",
+      "🌳 Now and then gust fronts cross the world: a wide curved band travels downwind at 9–20 m/s, comes in sharply, bends the crowns, lays grass and reeds down and dies away within seconds. A place meets a strong gust about every six minutes, and more of them are seen around",
+      "🪁 Everything the wind moves reads this field at its own place: plants, kites, bubbles, vanes and flags, rain, contrails, the sound in the ears. The sea answers the sustained wind, not a gust",
+      "🧪 A new test, wind: the order of asking, frame rates of 1, 8 and 64 a second, a device that slept, how often fronts come and their shape, the shader against the field"],
   },
-  616: {
-    ru: ["📱 Телефон реже закрывает игру из-за памяти. Поток, который строит дальнюю землю, держал всё, что прочёл для всего обзора: на телефоне с обзором 12 км до 161 МБ по счёту игры (по счёту браузера 200–500 МБ). Теперь он держит только то, чем пользовался последним, в пределах своей доли общего бюджета памяти (43 МБ вместо 81 в проверочном мире), отдаёт память, когда строить нечего, а бюджет почти полон, и отдыхает, пока игра свёрнута. Земля байт в байт прежняя",
-      "🌋 Ядро лавы (23 МБ) живёт, только пока лава течёт: раньше оно оставалось в памяти всё время, пока рядом вулкан"],
-    en: ["📱 A phone closes the game for memory less often. The thread that builds the far land kept everything it had read for the whole view: on a phone with a 12 km view up to 161 MB by the game's count (200–500 MB by the browser's). Now it keeps only what it used last, inside its share of the one memory budget (43 MB instead of 81 in the test world), gives the memory back when there is nothing to build and the budget is nearly full, and rests while the game is in the background. The land is byte for byte the same",
-      "🌋 The lava kernel (23 MB) lives only while the lava flows: it used to stay in memory for as long as a volcano was near"],
-  },
-  615: {
-    ru: ["💡 Свет вокруг игрока больше не пересчитывается целиком при каждом шаге окна. Окно света сдвигается вместе с тем, что в нём уже посчитано, и досчитывается только полоса, которая в него вошла; правка мира пересчитывает только своё место с запасом на дальность света, а на видеокарту уходят только изменившиеся клетки (в поездке в 10 раз меньше данных). Свет при этом тот же, клетка в клетку",
-      "🧱 Колонна мира, которой ещё нет, для света стоит стеной и показывается открытым небом: когда она приходит, свет вокруг может только прибавиться, и досчитывается только её место"],
-    en: ["💡 The light around the player is no longer made whole at every step of its window. The window moves with what it already holds and only the slab that came in is lit; an edit of the world relights only its own place with the reach of the light around it, and the graphics card takes only the cells that changed (ten times less data on a drive). The light is the same, cell for cell",
-      "🧱 A column of the world that is not there yet stands as a wall for the light and is shown as open sky: when it comes, the light around it can only grow, and only its own place is lit"],
+  623: {
+    ru: ["🔦 Свет фар больше не проходит сквозь машины: ночью фары задней машины освещали переднюю со всех сторон и дорогу за ней, будто её нет. Теперь свет останавливается на первом теле на пути, и за машиной, человеком или животным в луче лежит тень",
+      "🚗 Закон один для всех, кто движется (люди, животные, машины, автобусы, поезда, лодки, самолёты, тарелки, сам игрок), и для всех движущихся огней: фар, стоп-сигналов, мигалок, налобных фонариков, посадочных огней, пламени огнемёта и луча тарелки",
+      "🧪 Новый тест lampshade: за машиной в луче дорога тёмная, перед ней и сбоку светлая; то же для человека, животного, автобуса поперёк улицы и машины на склоне"],
+    en: ["🔦 Head lights no longer shine through cars: at night the head lights of the car behind lit the car ahead on every side and the road beyond it, as if it were not there. Now the light stops at the first body in its way, and a car, a person or an animal in a beam has a shadow behind it",
+      "🚗 One law for everything that moves (people, animals, cars, buses, trains, boats, planes, saucers, the player) and for every moving light: head lights, brake lamps, beacons, head torches, landing lights, the flame of a flamethrower and the beam of a saucer",
+      "🧪 A new test, lampshade: the road behind a car in a beam is dark, before it and beside it lit; the same for a person, an animal, a bus across the street and a car on a slope"],
   },
   622: {
     ru: ["🕳️ Житель у воронки больше не прыгает вверх-вниз каждый кадр. Высоту его телу в одном кадре давали трое: день спрашивал землю не там, где тело стояло, реакция на взрыв ставила тело на уровень города, даже над ямой, а правило стен роняло его к настоящему полу и тут же возвращало плану, снова в воздух. В игре это 275 прыжков за 25 секунд у одного человека",
@@ -1519,111 +1039,55 @@ export const NOTES = {
       "⏳ A car leaves when everybody who rides in it is there: the driver waits for whoever is still on the way home, and the hours of the drive to the big shopping and back are taken for both, whoever asks. Before, somebody who was late found themselves in a car that had left without them",
       "🏪 Over a shop of any kind the residents get to their stairs: the shelves along the wall of a vet's ended right at the way to them, and a storey of flats could not be reached. And the strip of garden between two drives to garages is no longer shut in (world version 117)"],
   },
-  623: {
-    ru: ["🔦 Свет фар больше не проходит сквозь машины: ночью фары задней машины освещали переднюю со всех сторон и дорогу за ней, будто её нет. Теперь свет останавливается на первом теле на пути, и за машиной, человеком или животным в луче лежит тень",
-      "🚗 Закон один для всех, кто движется (люди, животные, машины, автобусы, поезда, лодки, самолёты, тарелки, сам игрок), и для всех движущихся огней: фар, стоп-сигналов, мигалок, налобных фонариков, посадочных огней, пламени огнемёта и луча тарелки",
-      "🧪 Новый тест lampshade: за машиной в луче дорога тёмная, перед ней и сбоку светлая; то же для человека, животного, автобуса поперёк улицы и машины на склоне"],
-    en: ["🔦 Head lights no longer shine through cars: at night the head lights of the car behind lit the car ahead on every side and the road beyond it, as if it were not there. Now the light stops at the first body in its way, and a car, a person or an animal in a beam has a shadow behind it",
-      "🚗 One law for everything that moves (people, animals, cars, buses, trains, boats, planes, saucers, the player) and for every moving light: head lights, brake lamps, beacons, head torches, landing lights, the flame of a flamethrower and the beam of a saucer",
-      "🧪 A new test, lampshade: the road behind a car in a beam is dark, before it and beside it lit; the same for a person, an animal, a bus across the street and a car on a slope"],
+  619: {
+    ru: ["🌫️ Люди, машины, звери, птицы и всё, что движется, больше не выскакивают в кадр и не пропадают из него разом: каждое тело проявляется и растворяется пикселями за полсекунды. Раньше житель возникал в 34 метрах уже ростом в десятки пикселей, и глаз читал это как подгрузку мира",
+      "🏞️ Земля тоже не выскакивает: точные воксели участка (разметка, цветы, фонари, окна), который достроился уже в кадре, проявляются поверх дальних кубов за полсекунды тем же рисунком пикселей. Заметнее всего в полёте и на телефоне",
+      "📏 Дальность, с которой тело рисуется, теперь выводится из его размера и экрана одной формулой, той же, что у ландшафта: вещь видна, пока занимает хотя бы пиксель. Прежние пределы рисования пока остались как бюджет устройства и посчитаны: их число может только уменьшаться",
+      "🧪 Новые тесты vis и visfade: закон сверен с кольцами ландшафта, а в картинке машина, созданная в 16 метрах, не меняет ни пикселя в кадре своего появления и приходит шагами не больше трети себя за кадр"],
+    en: ["🌫️ People, cars, animals, birds and everything that moves no longer jump into the picture or drop out of it at once: every body comes and goes pixel by pixel over half a second. A townsman used to appear 34 m away already tens of pixels tall, and the eye read that as the world loading",
+      "🏞️ The land does not jump in either: the exact voxels of a place that is built while it is in the picture (road paint, flowers, lamp posts, windows) come over the far cubes in half a second by the same pattern of pixels. Seen most in flight and on a phone",
+      "📏 How far a body is drawn now follows from its size and the screen by one formula, the one the land uses: a thing is shown while it covers a pixel. The old limits of drawing stay for now as the budget of the device and are counted: their number can only go down",
+      "🧪 New tests, vis and visfade: the law is checked against the rings of the land, and in the picture a car made 16 m ahead changes no pixel in the frame it is made and comes by steps of at most a third of itself a frame"],
   },
-  624: {
-    ru: ["🌬️ Ветер теперь одно поле мира: его сила и направление в каждом месте вычисляются из зерна мира и мировых часов. Он одинаков у всех игроков, при любой частоте кадров, после паузы и перезагрузки: ничего не копится по кадрам",
-      "🌳 Время от времени по миру проходят фронты порывов: широкая изогнутая полоса идёт по ветру со скоростью 9–20 м/с, резко налетает, наклоняет кроны, укладывает траву и камыш и за несколько секунд стихает. В одном месте сильный порыв бывает примерно раз в шесть минут, а вокруг их видно чаще",
-      "🪁 Всё, что двигает ветер, читает это поле в своём месте: растения, воздушные змеи, пузыри, флюгеры и флаги, дождь, следы самолётов, шум в ушах. Море отвечает на устойчивый ветер, а не на порыв",
-      "🧪 Новый тест wind: порядок запросов, частота кадров 1, 8 и 64 в секунду, устройство после сна, частота и форма фронтов, совпадение шейдера с полем"],
-    en: ["🌬️ The wind is now one field of the world: its strength and heading at every place come from the world seed and the world clock. It is the same for every player, at any frame rate, after a pause and after a reload: nothing is summed over frames",
-      "🌳 Now and then gust fronts cross the world: a wide curved band travels downwind at 9–20 m/s, comes in sharply, bends the crowns, lays grass and reeds down and dies away within seconds. A place meets a strong gust about every six minutes, and more of them are seen around",
-      "🪁 Everything the wind moves reads this field at its own place: plants, kites, bubbles, vanes and flags, rain, contrails, the sound in the ears. The sea answers the sustained wind, not a gust",
-      "🧪 A new test, wind: the order of asking, frame rates of 1, 8 and 64 a second, a device that slept, how often fronts come and their shape, the shader against the field"],
+  618: {
+    ru: ["👷 Строители чинят руками: блоки носят охапками из завала или из кузова грузовика и ставят туда, куда дотягиваются руки. Кубики больше не летают по воздуху",
+      "🪜 До высокого строитель добирается по стремянке любой высоты: она вырастает ровно под работу, а на уступ по дороге он поднимается по ней же. Стремянка появилась и в каталоге предметов",
+      "🧱 Починка растёт от целого: стена поднимается от основания, настил моста идёт от опор к середине, крыша от стен. Ни один блок не ставится в воздух",
+      "⏱️ Починка длится столько, сколько нужно рукам; где никто не смотрит или рукам не достать, блок ставят часы стройки, как раньше",
+      "🧪 Новые тесты fixgrow (порядок роста: стена, мост, башня, дом, 300 случайных тел) и fixhand (в игре: стена дома высотой 7 метров)",
+      "🗄️ Новая вещь каталога появляется только в мирах своей версии: старые участки, магазины и дома остаются какими были (версия участка 12, мира 117)",
+      "🛤️ Ремонтники расчищают и чинят все дорожки посёлков, в том числе земляные тропинки и тротуары у дорог: построенный грунт отличается от дикого самим типом блока"],
+    en: ["👷 The builders mend with their hands: they carry blocks by the armful from the heap or from the bed of the truck and set them where their hands reach. Cubes no longer fly through the air",
+      "🪜 What is high a builder gets to by a stepladder of any height: it is as tall as the work needs, and a ledge on his way he takes by the same ladder. The stepladder is in the catalog of items too",
+      "🧱 A repair grows from what stands: a wall rises from its foot, a bridge deck runs from the piers to the middle, a roof from the walls. No block is set in the air",
+      "⏱️ A repair takes as long as hands need; where nobody watches or hands cannot get to, the clock of the site sets the block as before",
+      "🧪 New tests: fixgrow (the order of growth: a wall, a bridge, a tower, a house, 300 random bodies) and fixhand (in the game: a house wall 7 metres high)",
+      "🗄️ A thing added to the catalog is found only in worlds of its version: older lots, shops and homes stay as they were (lot version 12, world version 117)",
+      "🛤️ The builders clear and mend every way of a settlement, the earth lanes and the footpaths by the roads too: made ground differs from the wild by the type of the block itself"],
   },
-  625: {
-    ru: ["🚇 В тоннеле теперь видно далеко вперёд, до самого выхода: свод, стены, дорога и лампы нарисованы и освещены на всю длину, днём и ночью. Раньше свет ламп кончался в 16 метрах от игрока, сам тоннель в 30–80 метрах, а дальше сквозь гору было видно небо",
-      "🚗 Машины, люди и поезда в тоннеле освещены его лампами на любом расстоянии, а не дневным светом или ночной темнотой снаружи. Снаружи вход в тоннель виден издалека открытым и освещённым",
-      "🛤️ Одно правило для дорожных и железнодорожных тоннелей, в старых и новых мирах. Тесты cover и coverpage: ночью стена в 24, 40 и 50 метрах впереди так же светла, как в 8 метрах (было в 3–5 раз темнее)"],
-    en: ["🚇 In a tunnel you now see far ahead, all the way to the exit: the crown, the walls, the road and the lamps are drawn and lit along its whole length, day and night. The light of the lamps used to end 16 metres from the player, the tunnel itself 30 to 80 metres off, and past that the sky showed through the mountain",
-      "🚗 Cars, people and trains in a tunnel are lit by its lamps at any distance, not by the daylight or the dark of the night outside. From outside the mouth of a tunnel is seen open and lit from afar",
-      "🛤️ One rule for road and railway tunnels, in old and new worlds. The tests cover and coverpage: at night the wall 24, 40 and 50 metres ahead is as bright as the wall 8 metres ahead (it was 3 to 5 times darker)"],
+  617: {
+    ru: ["⚓ Вода несёт корабль, который по ней ходит: на всём пути рейса и у причала глубина не меньше 1,1 осадки именно этого судна. Раньше рейс проверялся на одну клетку воды под корпусом, каким бы ни было судно, и ледокол мог ходить по бухте вдвое мельче своей осадки, килем сквозь дно",
+      "🚤 Мелкую бухту теперь обслуживает судно с малой осадкой (катер на воздушной подушке, яхта, траулер), глубокую по-прежнему танкер или контейнеровоз. Ни один порт от этого не остался без рейса",
+      "🧭 Исправлен редкий мир, который не строился вовсе (один из сотни горных): порт спрашивал у дорог проложенные линии пешеходных троп, а те через перекрёстки и железную дорогу спрашивали порт. Теперь порту достаточно плана тропы: откуда и куда она идёт",
+      "🌱 В новых мирах (версия мира 117); миры, созданные раньше, остаются как были",
+      "🧪 Тест voyage сам считает нужную глубину по каталогу судов и ведёт каждый корпус по его пути; два мира до правила, где суда идут по дну, оставлены в тесте как доказательство, что он это видит. Критик моря меряет фарватер шириной и осадкой того судна, которое по нему ходит"],
+    en: ["⚓ The water carries the ship that sails it: along the whole track of a voyage and at the berth the depth is at least 1.1 draughts of that very ship. A voyage used to be checked for one cell of water under the hull whatever the ship, and an icebreaker could sail a bay half as deep as it draws, its keel through the bed",
+      "🚤 A shallow bay is now served by a ship of little draught (a hovercraft, a yacht, a trawler), a deep one by a tanker or a container ship as before. No port lost its voyage for it",
+      "🧭 A rare world that did not build at all is mended (one mountain world in a hundred): the port asked the roads for the laid lines of the footpaths, and those asked the port back through the junctions and the railway. The plan of a footpath is enough for a port now: where it goes from and to",
+      "🌱 In new worlds (world version 117); worlds made earlier stay as they were",
+      "🧪 The test voyage works the needed depth out of the catalog of ships by itself and follows every hull along its track; two worlds from before the rule, where ships go along the bed, stay in the test as the proof that it sees them. The critic of the sea measures a lane with the beam and the keel of the ship that sails it"],
   },
-  626: {
-    ru: ["☁️ Тень облаков теперь лежит на земле до самого горизонта. Раньше карта облаков доходила только на 1,6 км от игрока: дальше земля выглядела залитой солнцем, и только подлетев, можно было обнаружить над ней тучу и темноту",
-      "🌧️ Погода точки мира одна на любом расстоянии: далёкая земля под той же тучей так же темнеет, мокнет под дождём и скрывается за его пеленой, как ближняя. Дальний горизонт раньше вообще не знал о погоде и рисовался со светом ясного дня",
-      "🌤️ Свет места больше не зависит от тучи над самим игроком: стоя под облаком, вы видите вдали освещённую солнцем землю там, где небо чистое, а не всю картину потемневшей",
-      "🔭 Сами облака тоже видны дальше: карта облаков получила уровни, каждый вдвое крупнее, и их ровно столько, сколько нужно дальности обзора (на телефоне два, при обзоре 12 км пять)",
-      "⚡ Цена: дальние уровни строятся порциями, не дороже прежней карты в кадре; на телефоне прибавка около 0,05 мс на кадр в среднем",
-      "🧪 Новый тест wxfar: в 96 местах от 0,6 до 12 км погода издалека та же, что вблизи; выбранная погода стоит до края обзора; полёт на 250 м/с не обгоняет карту; каждый шейдер, освещающий мир, берёт погоду точки одной формулой"],
-    en: ["☁️ The shadow of the clouds now lies on the land all the way to the horizon. The map of the clouds used to reach only 1.6 km from the player: farther land looked sunlit, and only on flying up to it one found a cloud over it and everything dark",
-      "🌧️ The weather of a point of the world is the same at every distance: far land under the same cloud darkens, gets wet in the rain and hides behind its veil as near land does. The far horizon used to know nothing of the weather and was drawn in the light of a clear day",
-      "🌤️ The light of a place no longer depends on the cloud over the player: standing under a cloud you see sunlit land in the distance where the sky is clear, not the whole picture gone dark",
-      "🔭 The clouds themselves are seen farther too: the map of the clouds has levels, each twice as coarse, exactly as many as the view needs (two on a phone, five for a view of 12 km)",
-      "⚡ The price: the far levels are made in portions, no dearer in a frame than the old map; on a phone about 0.05 ms a frame more on the mean",
-      "🧪 A new test, wxfar: at 96 places from 0.6 to 12 km the weather seen from afar is the weather seen near; a chosen weather reaches the edge of the view; a flight at 250 m/s never outruns the map; every shader that lights the world takes the weather of the point by one formula"],
+  616: {
+    ru: ["📱 Телефон реже закрывает игру из-за памяти. Поток, который строит дальнюю землю, держал всё, что прочёл для всего обзора: на телефоне с обзором 12 км до 161 МБ по счёту игры (по счёту браузера 200–500 МБ). Теперь он держит только то, чем пользовался последним, в пределах своей доли общего бюджета памяти (43 МБ вместо 81 в проверочном мире), отдаёт память, когда строить нечего, а бюджет почти полон, и отдыхает, пока игра свёрнута. Земля байт в байт прежняя",
+      "🌋 Ядро лавы (23 МБ) живёт, только пока лава течёт: раньше оно оставалось в памяти всё время, пока рядом вулкан"],
+    en: ["📱 A phone closes the game for memory less often. The thread that builds the far land kept everything it had read for the whole view: on a phone with a 12 km view up to 161 MB by the game's count (200–500 MB by the browser's). Now it keeps only what it used last, inside its share of the one memory budget (43 MB instead of 81 in the test world), gives the memory back when there is nothing to build and the budget is nearly full, and rests while the game is in the background. The land is byte for byte the same",
+      "🌋 The lava kernel (23 MB) lives only while the lava flows: it used to stay in memory for as long as a volcano was near"],
   },
-  628: {
-    ru: ["🖼️ Превью мира на стартовом экране снова быстрое и не дёргает экран: мир вокруг участка теперь делают те же воркеры, что и в игре, а не сама страница. Тот же мир (город у озера и моря) стоил странице 6.1 с на сборке 357 и 10 с на сборке 609 с кадрами до 1.4 с; теперь 2.2 с и кадры до 0.3 с",
-      "👁️ Мир строится по взгляду: дальние тайлы и колонки в кадре делаются первыми, то, что за спиной, ждёт своей очереди. При повороте камеры порядок и сроки заданий у воркеров пересчитываются; набор кусков от взгляда не зависит, меняется только порядок",
-      "⏳ Колонка, которую делает сама страница (ряд участков), больше не строит сеть дорог в кадре: она ждёт клетку дорог из воркера и уступает очередь",
-      "🛣️ Игра больше не замирает на полсекунды или две, когда игрок впервые входит в новую клетку мира 320 на 320 метров: всю сеть её дорог, рельсов и троп с высотами и развязками страница строила сама в том кадре, где впервые читала там землю. Теперь клетки вокруг игрока заранее строит фоновый поток, а страница берёт готовую копию",
-      "🏘️ Так же заранее приходят записи о земле деревень и городов (где стоит поселение и как под него выровнена земля): раньше первый шаг в деревню стоил кадра до 0,85 с на телефоне",
-      "🧱 Проверка блоков вокруг игрока и машин стала дешевле: повторное чтение той же колонки больше не ищет её в таблице (в городе с движением это было 12% кадра)",
-      "🧪 Новые тесты preview, trycol, look, members, rdcell, grdfact и lookcol: 285 тысяч точек земли и колонки на дорогах, мостах и рельсах из готовых клеток совпадают с расчётом самой страницы блок в блок, и страница при этом не строит ни одной дороги"],
-    en: ["🖼️ The world preview on the start screen is quick again and no longer makes the screen stutter: the world around the lot is now made by the same workers as in the game, not by the page itself. One world (a town by a lake and the sea) cost the page 6.1 s at build 357 and 10 s at build 609 with frames of up to 1.4 s; now 2.2 s and frames of up to 0.3 s",
-      "👁️ The world is built by where you look: far tiles and columns in the picture are made first, what is behind you waits its turn. When the camera turns, the order and the deadlines of the jobs out at the workers are worked out anew; the set of pieces does not depend on the view, only their order",
-      "⏳ A column the page itself makes (the row of lots) no longer builds the road net in a frame: it waits for the road cell from a worker and steps aside",
-      "🛣️ The game no longer stalls for half a second or two when the player first comes into a new cell of the world, 320 by 320 metres: the page built the whole net of its roads, railways and footpaths with heights and junctions itself, in the frame that first read the ground there. A background thread builds the cells around the player ahead now, and the page takes a ready copy",
-      "🏘️ The ground records of villages and towns (where a place stands and how the land is levelled for it) come ahead the same way: the first step into a village used to cost a frame of up to 0.85 s on a phone",
-      "🧱 Checking the blocks around the player and the vehicles is cheaper: a second read of the same column no longer looks it up in the table (12% of a frame in a town with traffic)",
-      "🧪 New tests, preview, trycol, look, members, rdcell, grdfact and lookcol: 285 thousand points of the land and columns on roads, bridges and railways read from ready cells are the page's own answer block for block, and the page builds no road for them"],
-  },
-  629: {
-    ru: ["🏠 Балконы стали настоящими. Большой балкон: настил на уровне пола, ограждение высотой 1,2 м по строительным нормам, дверь в стене на месте окна, через которую на него выходят, кресло и ящик с цветами. Глубина настила от 1,2 до 1,6 м. Такие балконы появляются у домов на участках, у вилл и у зданий городов и деревень",
-      "🌇 Малый декоративный балкон остаётся частью фасада: полка в один кубик и перила перед французским окном, без двери. Большой балкон строится только там, где помещается: за дверью есть комната, под настилом нет проезжей части, рядом нет дерева, вывески и соседней стены; где не помещается, окно получает малый",
-      "📐 Все балконы теперь делает один закон для каждого дома, какой бы генератор его ни построил (версия дома 12, версия мира 117); прежние миры остаются теми же блоками",
-      "🧪 Тесты balcony и balctown: бот от входной двери и бот с улицы поднимаются по лестнице и выходят на каждый большой балкон; ничего не висит в воздухе, ограждение замкнуто, малые балконы без дверей"],
-    en: ["🏠 Balconies are real now. A large balcony: a deck at the level of the floor, a guard 1.2 m high as the building codes ask, a door in the wall where the window was to step out through, a chair and a box of flowers. The deck is 1.2 to 1.6 m deep. Houses on lots, villas and the buildings of towns and villages get them",
-      "🌇 A small decorative balcony stays a part of the facade: a shelf one cube deep and a rail before a French window, no door. A large one is built only where it fits: a room behind its door, no carriageway under the deck, no tree, shop sign or neighbouring wall near; where it does not fit, the window gets a small one",
-      "📐 Every balcony is now made by one law for every house, whichever generator built it (house version 12, world version 117); earlier worlds stay the same blocks",
-      "🧪 The tests balcony and balctown: a bot from the front door and a bot from the street climb the stairs and step out onto every large balcony; nothing hangs in the air, the guard is closed, small balconies have no door"],
-  },
-  630: {
-    ru: ["✈️ Самолёты больше не проходят друг сквозь друга на земле. У каждого аэропорта и причала гидросамолётов теперь одно общее расписание: рейс получает своё время так, чтобы его самолёты ни с кем не встретились на стоянках, рулёжке и полосе, а на полосе всегда только один самолёт",
-      "🧭 У аэродрома одно направление полосы, как в жизни: все взлетают и садятся в одну сторону, поэтому на рулёжке никто не едет навстречу. К своему городу самолёт поворачивает уже в воздухе, а после посадки сходит с полосы на ближайшем съезде за своей стоянкой",
-      "📏 В новых мирах (версия мира 117) полоса лежит в 30 м от рулёжки вместо 22: крылья по 28 м теперь расходятся, и по полосе и рулёжке можно ехать одновременно. В мирах, созданных раньше, поле остаётся прежним, там летает чуть меньше рейсов",
-      "🕐 Все рейсы ходят с одним периодом в 15 минут игрового времени, самолёт дольше стоит у выхода, так что успеть на посадку проще",
-      "🧪 Новый тест airground: аэропорты пяти миров, 182 самолёта, час расписания с шагом в четверть секунды: ни одного пересечения по настоящему контуру моделей (до правки в одном мире за два часа пересекались 138 пар)"],
-    en: ["✈️ Aircraft no longer pass through each other on the ground. Every airport and seaplane dock has one timetable now: a route gets its time so that its aircraft meet nobody at the stands, on the taxiway or on the runway, and the runway holds one aircraft at a time",
-      "🧭 A field has one runway in use, as in life: everybody takes off and lands the same way, so nobody comes the other way on the taxiway. An aircraft turns towards its town once in the air, and after landing it leaves the runway at the first connector beyond its stand",
-      "📏 In new worlds (world version 117) the runway lies 30 m from the taxiway instead of 22: the 28 m wings clear each other, so the runway and the taxiway are used at once. In worlds made before the field stays as it was, and a few routes fewer fly there",
-      "🕐 All routes go round in one period of 15 minutes of game time and an aircraft stands longer at its gate, so boarding is easier to make",
-      "🧪 A new test, airground: the airports of five worlds, 182 aircraft, an hour of the timetable a quarter of a second apart: not one overlap by the true outline of the models (before, 138 pairs overlapped in two hours of one world)"],
-  },
-  631: {
-    ru: ["🏔️ Каменные башни с водой пропали. Уступ водопада был глыбой фиксированной высоты в 22–34 м, которую игра ставила где угодно, а за домом вообще без условий: на пологом склоне или у озера она торчала столбом, с вершины которого лилась вода. Теперь водопад это уступ самой горы: его верх не выше земли за ним, а вода приходит сверху по склону",
-      "⛰️ Водопады стоят в горах, там, где склон реально обрывается хотя бы на 5 м. Где такого обрыва нет, водопада нет, и за домом тоже. В русле на уступе больше не растут деревья и не лежат валуны, из-за которых оно пересыхало",
-      "🧊 С вечных снегов текут ручьи: у нижней кромки снега на высоких горах из-подо льда выходит талая вода и бежит вниз по тем же законам, что ручей родника, с порогами и каскадами. Лёд не иссякает, поэтому такой ручей есть у каждой горы, которая дотянулась до снегов",
-      "💧 Ручей больше не кончается каменной чашей с водой на крутом склоне и не заходит в выемку дороги: его последний пруд лежит там, где его держит земля",
-      "🌍 Меняются только новые миры: сохранённые остаются прежними",
-      "🧪 Новый тест falls: в 24 мирах ни один уступ не выше земли за собой, все водопады в горах; на прошлой версии тот же тест находит 73 башни из 74 водопадов"],
-    en: ["🏔️ The rock towers with water are gone. The ledge of a waterfall was a block of a fixed height of 22 to 34 m that the game put anywhere, and behind the house with no condition at all: on a gentle slope or by a lake it stood as a pillar with water running off its top. A waterfall is now a step of the mountain itself: its top is no higher than the land behind it, and the water comes down the slope from above",
-      "⛰️ Waterfalls stand in the mountains, where a slope really breaks off by 5 m at least. Where there is no such break there is no waterfall, behind the house too. No tree grows and no boulder lies in the channel on the ledge any more: they used to leave it dry",
-      "🧊 Streams run from the permanent snow: at the lower edge of the snow on high mountains melt water comes out from under the ice and runs down by the same laws as the brook of a spring, with rapids and cascades. The ice does not run out, so every mountain that reaches the snow has such a stream",
-      "💧 A brook no longer ends in a stone bowl of water on a steep slope and does not run into the cutting of a road: its last pond lies where the land holds it",
-      "🌍 Only new worlds change: saved ones stay as they were",
-      "🧪 A new test, falls: in 24 worlds no ledge stands over the land behind it and every waterfall is in the mountains; a version earlier the same test finds 73 towers of 74 waterfalls"],
-  },
-  632: {
-    ru: ["🚉 Дорога не пересекает тупиковую станцию там, где стоит поезд: ни в уровне, ни мостом, ни под путями. У станций на кольце и на линии так было и раньше, теперь правило одно для всех станций. Раньше дорога могла пройти этажом выше прямо над перроном и вокзалом, и её насыпь обрывалась у площадки вокзала. В 49 мирах таких дорог было 15, не осталось ни одной",
-      "🔁 Кольцо, которое не может соблюсти высоты двух своих остановок сразу и которому нечего обойти, оставляет меньший из двух городов и строится заново. Раньше оно оставалось как было, со ступенью в 14 блоков между перроном одного города и окраиной другого",
-      "📐 Дорога, которая не может подойти к пути, стала опорной точкой его профиля: если дорогу держит её город или перекрёсток рядом, и она не может быть ни в уровне пути, ни этажом ниже, ни этажом выше, то сдвигается сам путь, ещё до того, как решается любое пересечение, и соседние пересечения решаются уже по новой линии. Опорные точки одного пути выбираются вместе, чтобы между ними хватало уклона. Раньше такой дороге назначалась высота, на которую она не могла попасть, и насыпь пути ложилась поперёк неё. В 49 мирах таких пересечений было 92, стало 67; у 43 из оставшихся пути некуда сдвинуться, это вопрос трассы",
-      "🌱 Правила действуют в новых мирах (версия мира 117); миры, созданные раньше, остаются как были",
-      "🧪 rail.mjs: ни одной дороги поперёк стоящего поезда в 21 мире, выбор опорных точек и города, который оставляет кольцо, проверены на сделанных примерах; railx.test держит по имени пересечение, с которого началось правило; rtrunk.test: магистрали без ступеней",
-      "🌾 Поле издалека там же, где вблизи: пригоден ли участок под пашню, мир решает один раз и теперь всегда по земле в полной детализации. Раньше решал тот, кто спросил первым, и если это была дальняя плитка грубого уровня, участок мог стать полем на месте луга (29 из 2401 участка одного мира). Это правка для всех миров: картинка дальних плиток меняется, блоки вблизи остаются"],
-    en: ["🚉 No road crosses a terminus where its train stands: not on the level, not on a bridge, not under the tracks. Stations on a loop and on a line had this before, now the rule is one for every station. A road could pass a storey up right over the platform and the hall, and its bank broke off at the hall's pad. In 49 worlds there were 15 such roads, none is left",
-      "🔁 A loop that cannot meet the heights of two of its stops together and has nothing to go round leaves the smaller of the two towns out and is planned again. It used to stay as it was, with a step of 14 blocks between the platform of one town and the skirt of the other",
-      "📐 A road that cannot come to a track is now a control point of the track's profile: where a road is held by its town or by a junction close by and can be neither level with the track, nor a storey under it, nor a storey over it, the track itself moves, before any crossing is decided, and the crossings close by are decided from the new line. The control points of one track are chosen together, so the grade between them is enough. Such a road used to be given a height it could not get to, and the bank of the track lay across it. In 49 worlds there were 92 such crossings, 67 are left; at 43 of those the track has no room to move, which is a matter of the route",
-      "🌱 The rules hold in new worlds (world version 117); worlds made before stay as they were",
-      "🧪 rail.mjs: no road across a standing train in 21 worlds, the choice of control points and the town a loop leaves out are checked on made cases; railx.test holds by name the crossing the rule began with; rtrunk.test: trunk lines without steps",
-      "🌾 A field from afar is where it is up close: whether a plot can be tilled is decided once, and now always from the land at full detail. It used to be decided by whoever asked first, and when that was a far tile of a coarse level a plot could be a field where a meadow is (29 of 2401 plots of one world). This fix is for every world: the picture of the far tiles changes, the blocks up close stay"],
+  615: {
+    ru: ["💡 Свет вокруг игрока больше не пересчитывается целиком при каждом шаге окна. Окно света сдвигается вместе с тем, что в нём уже посчитано, и досчитывается только полоса, которая в него вошла; правка мира пересчитывает только своё место с запасом на дальность света, а на видеокарту уходят только изменившиеся клетки (в поездке в 10 раз меньше данных). Свет при этом тот же, клетка в клетку",
+      "🧱 Колонна мира, которой ещё нет, для света стоит стеной и показывается открытым небом: когда она приходит, свет вокруг может только прибавиться, и досчитывается только её место"],
+    en: ["💡 The light around the player is no longer made whole at every step of its window. The window moves with what it already holds and only the slab that came in is lit; an edit of the world relights only its own place with the reach of the light around it, and the graphics card takes only the cells that changed (ten times less data on a drive). The light is the same, cell for cell",
+      "🧱 A column of the world that is not there yet stands as a wall for the light and is shown as open sky: when it comes, the light around it can only grow, and only its own place is lit"],
   },
   612: {
     ru: ["🛠️ Исправлено падение рядом с портами: игра выдавала одну и ту же ошибку в каждом кадре (1331 раз за 70 секунд в мире 7084201, то же в мире 4242). Перекрёсток дорог ждал высоту железной дороги, та ждала морской путь, путь ждал свой порт, а порт читал тропинки, которые обходят острова того же самого перекрёстка: перекрёсток спрашивали, пока он ещё строился",

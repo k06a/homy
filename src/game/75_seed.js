@@ -70,7 +70,8 @@
 // gw 154: roads are marked where they meet (35_marks.js RD_MARK_GW): the greater road keeps its lines, the lesser one gives way at a line
 // gw 155: no verge of a way runs over the island of a roundabout (31_ecotone.js VERGE_ISL_GW); a line being laid asks for no sea lane and crosses itself nowhere (35_track_net.js RL_PLAN_GW); every road into a town hangs on its one network (34_weave.js WV_LINK_GW);
 // crags (31_terrcrag.js CRAG_GW): on a calm plain a lone mountain stands up (a dome, a peak, a butte, stone towers) or slabs of tilted rock stand out of the ground, with room under their fronts
-const GENV = { gh: 14, gl: 13, gw: 155 };
+// gw 156: a road, a track and a bridge turn white once, along one line: their snow asks the plain biome (31_ecotone.js WAY_SNOW_GW)
+const GENV = { gh: 14, gl: 13, gw: 156 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 12, gl: 12, gw: 122 };
 const Seed = {

@@ -169,6 +169,8 @@ export const WORLDS = [
   { seed: 20261129, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 154 },
   // gw 155: crags (31_terrcrag.js CRAG_GW): a dome and two ranks of slabs within 2000 cells of the home
   { seed: 4310, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 155 },
+  // gw 156: a way turns white once (31_ecotone.js WAY_SNOW_GW)
+  { seed: 777, type: 'cottage', site: ['town', 'river'], biome: 'snow', gh: 14, gl: 13, gw: 156 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

@@ -6,11 +6,12 @@
 //           none of the other; the plain biome (what towns, fields and ice are decided by) is what it was in the version before;
 //   order — the cover of a point and the plants are the same whatever was asked before, and a coarse caller sees what the fine one does;
 //   face  — an earthwork joins the land and the level exactly, stays between them, a low one is the plain skirt, a high one is benched;
-//   ways  — the verge of a paved way is mostly gravel; bushes grow on skirts and none within ECO.bush of a carriageway; no field has a hole.
+//   ways  — the verge of a paved way is mostly gravel; bushes grow on skirts and none within ECO.bush of a carriageway; no field has a hole;
+//           the snow of a way begins once along it, where the plain biome does, while the land beside it goes over in patches.
 import { game } from './gen/load.mjs';
 import { seeds, land } from './gen/lib.mjs';
 import { GW } from './genv.mjs';
-const W = await game(), { Terr, Eco, ECO, ECO_GW } = W, PART = process.env.PART || '', V = process.env.V;
+const W = await game(), { Terr, Eco, ECO, ECO_GW, WAY_SNOW_GW } = W, PART = process.env.PART || '', V = process.env.V;
 let bad = 0; const fail = m => { bad++; if (bad <= 40) console.log('✗ ' + m); }, pass = m => console.log('✓ ' + m);
 const S = [...seeds(+process.env.SEEDS || 3)], mk = (s, gw = GW) => new Terr(s, 150, 150, { gw, site: 'meadow' });
 // points of land where the plain biome changes within a few cells, away from the lot
@@ -105,6 +106,18 @@ function ways() {
     if (holes) fail(`ways: seed ${s}: ${holes} of ${crops} cells of the fields lost their crop to a seam`);
     if (V) console.log(`  ${s}: verge ${vg}/${vn} gravel, ${bush} plants on skirts, ${holes}/${crops} holes in fields`);
   }
+  // the snow of a way is a cell high: across a border of the snow it begins or ends once, in the version before it did so in patches
+  let lines = 0, once = 0, land1 = 0, old = 0;
+  for (const s of S) {
+    const T = mk(s), T0 = mk(s, WAY_SNOW_GW - 1), flips = f => { let n = 0, p = null; for (let i = -130; i <= 130; i++) { const v = f(i); if (p !== null && v !== p) n++; p = v; } return n; };
+    for (const p of borders(T, 400).filter(p => (p.a === 1) !== (p.b === 1)).slice(0, 25)) {
+      const ask = (T, x) => { T.at(x, p.z); return Eco.snowy(T, x, p.z); }, plain = flips(i => Eco.plain(T, p.x + i, p.z) === 1);
+      lines++; if (flips(i => ask(T, p.x + i)) === plain) once++; old += flips(i => ask(T0, p.x + i)) > plain ? 1 : 0; land1 += flips(i => { T.at(p.x + i, p.z); return Eco.of(T, p.x + i, p.z) === 1; }) > plain ? 1 : 0;
+    }
+  }
+  if (lines < 10) fail(`ways: only ${lines} borders of the snow found`); else if (once < lines) fail(`ways: on ${lines - once} of ${lines} borders of the snow a way turns white more than once`);
+  if (land1 < lines * .8 || old < lines * .8) fail(`ways: the land beside goes over in patches on ${land1} of ${lines} borders, the ways of the version before on ${old}`);
+  if (V) console.log(`  snow: ${lines} borders, a way turns once on ${once} (before: in patches on ${old}), the land in patches on ${land1}`);
   if (!bad) pass('ways: verges of gravel, bushes on the skirts and off the carriageways, fields whole');
 }
 for (const [k, f] of Object.entries({ band, order, face, ways })) if (!PART || PART.split(',').includes(k)) f();
