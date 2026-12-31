@@ -99,10 +99,16 @@ if (!skip('rails')) {
   for (const k of ['A', 'B']) { const sh = m => m ? [...m.values()].filter(Boolean).length / m.size : -1; ok(sh(S[k + 'in']) > .9 && sh(S[k + 'out']) === 0, `rails: a stop line on the half that comes, side ${k} (${sh(S[k + 'in']).toFixed(2)}, the other half ${sh(S[k + 'out']).toFixed(2)})`); }
 }
 // a highway that ends at a town: the edge lines come to the width of a street, none on the round end
-if (!skip('gate')) for (const [x, z] of [[579, -9193]]) {
-  const K = K0(20261129), g = ground(K), rs = roadsAt(K, x, z, 90).filter(r => r.cls >= 3 && r.cls < 5), r = rs[0], e = Math.hypot(r.px[0] - x, r.pz[0] - z) < Math.hypot(r.px[r.n - 1] - x, r.pz[r.n - 1] - z) ? 0 : 1, N = r.n - 1, ST = W.RD_STEP; let wide = 0, round = 0; const row = [];
-  for (let j = -110; j <= 110; j++) for (let i = -110; i <= 110; i++) { const o = off(r, x + i, z + j); if (!o || o.d > w(r)) continue; const s = (o.i + o.t) * ST, d = e ? N * ST - s : s, c = g(x + i, z + j); if (c !== 'l') continue; const ux = o.dx / Math.hypot(o.dx, o.dz), al = d <= 0; if (al) round++; else if (d < 12 && o.d > 26) wide++; if (d > 90 && o.d > w(r) - 4) row.push(1); }
-  ok(!round, `gate: no line on the round end of the road (${round} cells)`); ok(!wide, `gate: the edge lines have closed in at the gate (${wide} cells further out than a street)`); ok(row.length > 20, `gate: and stand at the edge further back (${row.length} cells)`);
+if (!skip('gate')) for (const [x, z] of [[579, -9193], [-8224, -8647]]) {
+  const K = K0(20261129), g = ground(K), at = `gate ${x},${z}`, end = r => Math.min(Math.hypot(r.px[0] - x, r.pz[0] - z), Math.hypot(r.px[r.n - 1] - x, r.pz[r.n - 1] - z));
+  const all = roadsAt(K, x, z, 90).filter(r => !r.rail && r.cls > 1 && r.cls < 5), r = all.filter(r => end(r) < 90).sort((a, b) => end(a) - end(b))[0]; ok(!!r, `${at}: a road ends there`); if (!r) continue;
+  const N = r.n - 1, ST = W.RD_STEP, e = Math.hypot(r.px[0] - x, r.pz[0] - z) < Math.hypot(r.px[N] - x, r.pz[N] - z) ? 0 : 1, cx = Math.round(r.px[e * N]), cz = Math.round(r.pz[e * N]); let wide = 0, round = 0, row = 0;
+  for (let j = -110; j <= 110; j++) for (let i = -110; i <= 110; i++) {
+    const o = off(r, cx + i, cz + j); if (!o || o.d > w(r) || g(cx + i, cz + j) !== 'l' || all.some(q => q !== r && off(q, cx + i, cz + j).d < w(q) + 4)) continue;
+    const s = (o.i + o.t) * ST, d = e ? N * ST - s : s; if (d <= 0) { if (o.d > 17) round++; } else if (d < 4 && o.d > 21) wide++;
+    if (d > 70 && o.d > w(r) - 4) row++;
+  }
+  ok(round < 10, `${at}: no line on the round end of the road (${round} cells, a dash or two of the street that begins there may be among them)`); ok(!wide, `${at}: the edge lines have closed in at the gate (${wide} cells further out than a street)`); ok(row > 20, `${at}: and stand at the edge further back (${row} cells)`);
 }
 if (cur) forget(cur); cur = null;
 

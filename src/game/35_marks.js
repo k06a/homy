@@ -113,7 +113,7 @@ const Mark = {
     if (n === 1 && _mkO[0].r.key === r.key && this.paved(r) && this.plain(T, r, _mkO[0].i)) return Roads.surf(r.cls, l, t, x, z, px);
     for (let k = 0; k < n; k++) {
       const o = _mkO[k], q = o.r; if (q.rail) { if (!rail || o.d - o.w < rail.d - rail.w) rail = o; continue; }
-      o.m = q.rnd ? o.c : Roads.px(q, (o.i + o.t) * RD_STEP); o.u = o.l / o.m; o.E = this.half(q, o, 0) / o.m; o.k = o.d <= o.w ? this.edge(o.u, o.E, o.f ? Math.abs(this.half(q, o, 1) / o.m - o.E) : 0) : -1;
+      o.m = q.rnd ? o.c : Roads.px(q, (o.i + o.t) * RD_STEP); o.u = o.l / o.m; o.E = this.half(q, o, 0) / o.m; o.k = o.d <= o.w ? this.edge(o.u, o.E, o.f && o.E > 0 ? Math.abs(this.half(q, o, 1) / o.m - o.E) : 0) : -1;
       if (o.k < 0 || !this.paved(q)) continue;
       if (!a || this.over(q, a.r)) a = o;
       if (o.k === 2 && (!in1 || this.over(q, in1.r))) in1 = o;
@@ -136,12 +136,12 @@ const Mark = {
     return this.inner(T, in1, give, rail, n);
   },
   // half the width between the edge lines of road r at the record o: the carriageway less its shoulders, closing in to a street before a settlement
-  // (ds: asked so many cells further along; o.f: the record lies where it closes in)
+  // (ds: asked so many cells further along; o.f: the record lies where it closes in; past the end there is no line: less than nothing)
   half(r, o, ds) {
     const W = o.w; let h = W; if (!ds) o.f = 0;
     if (r.cls >= 2 && r.cls <= 4 && W > MARK.end) for (let e = 0; e < 2; e++) {
       const s = (o.i + o.t) * RD_STEP + ds, d = e ? (r.n - 1) * RD_STEP - s : s, F = (W - MARK.end) * MARK.fun; if (d >= F || !this.gate(r, e)) continue;
-      h = Math.min(h, d <= 0 ? -9 : MARK.end + (W - MARK.end) * sstep(0, F, d)); if (!ds) o.f = 1;
+      h = Math.min(h, d <= 0 ? ds ? MARK.end : -9 : MARK.end + (W - MARK.end) * sstep(0, F, d)); if (!ds) o.f = 1;
     }
     return h - 1.2;
   },
