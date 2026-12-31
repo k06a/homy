@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  786: {
+    ru: [
+      "🗿 Посреди ровной земли теперь вырастают одинокие горы: гладкие каменные купола, острые пики, столовые скалы и группы каменных башен. Они редкие, видны издалека и стоят там, где гор не ждёшь",
+      "🪨 Из земли торчат огромные наклонные плиты: по спине можно взойти на гребень, а под нависающим краем спрятаться. Лес у подножия расступается, а новые города встают рядом, а не поверх",
+    ],
+    en: [
+      "🗿 Lone mountains now rise from level land: smooth rock domes, sharp peaks, buttes and groups of stone towers. They are rare, seen from far away and stand where no mountain is expected",
+      "🪨 Huge tilted slabs stick out of the ground: walk up the back to the crest, or shelter under the overhanging edge. The wood parts at their foot, and new towns stand beside them, not on top",
+    ],
+  },
   785: {
     ru: [
       "↩️ На остром углу встречные машины больше не запирают друг друга: первый проезжает, второй ждёт до перекрёстка, а если пришлось разъезжаться, назад сдаёт тот, кому ближе. Поток идёт через угол колонной и почти вдвое быстрее",

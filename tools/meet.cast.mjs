@@ -10,7 +10,7 @@
 //   node tools/meet.cast.mjs            the table of meetings by how they are settled
 //   node tools/meet.cast.mjs <maker>    one maker: its interests, its patterns, its meetings
 export const MAKERS = {
-  land: { files: ['31_terrain', '31_terrforms', '31_terrgeo', '31_terrkarst'], is: 'the relief, the waters and the rock: the level everything else reads',
+  land: { files: ['31_terrain', '31_terrcrag', '31_terrforms', '31_terrgeo', '31_terrkarst'], is: 'the relief, the waters and the rock: the level everything else reads',
     wants: { 'its slopes run on unbroken': 'Terr.at', 'water finds its way down': 'Terr.river', 'a cave keeps its roof': 'Terr.cavOpen', 'the shore keeps its line': 'Terr.coast' },
     moves: { terrace: 'a slope is stepped instead of levelled', culvert: 'water passes under what crosses it', 'cut and fill': 'earth moved along a line balances' } },
   trees: { files: ['31_terrlife', '33_species', '33_flora'], is: 'the trees, the giants, the undergrowth and the ground cover of the land',

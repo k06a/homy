@@ -944,7 +944,7 @@ class Terr {
     // asks the world at other points, and what those leave in the flags is theirs (cleared before the lookups, the first ask of a point
     // off every way came back with the road class of the last point a search for a sea port had sampled; tools/gen/determinism.mjs)
     this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rdo = 0; this.rrl = 99; this.rtn = 0; this.tn = 0; this.tnc = 0;
-    let h = this.nat(x, z), wl = this.wl; const hn = h;
+    let h = this.nat(x, z), wl = this.wl; const hn = h, so = this.so, sb = this.sb, su = this.su, st = this.st, sj = this.sj, cr = this.cr, bare = this.bare;   // (the lookups below may ask other points)
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.run = 0; this.rk = this.crk;   // run: the water of this point runs (Terr.bed): its level steps down along the stream
     if (fl > 0) { h = fl > .999 ? LG : h + (LG - h) * fl;   // level means level: the street (Land: flat > .999) lies at LG, not a cell lower where deep water is under the ramp
       if (fl > .97 && !(this.beach && z > 2)) this.sand = 0; if (fl > .5) { this.lf = 0; this.lq = 0; this.cl = 0; } }
@@ -990,6 +990,7 @@ class Terr {
       if (way || this.flat >= .99 && hd >= wl && (fp < .99 || hp < wl)) wl = wl > WLB && h >= WLB ? WLB : 0;
       else if (hd >= wl) h = Math.min(hd, wl + 1);
     }
+    this.so = so && this.flat <= 0 && Math.abs(h - sb - su) < .01 ? so : null; this.sb = sb; this.su = su; this.st = st; this.sj = sj; this.cr = cr; this.bare = bare;   // a slab of rock is here while nothing changed its height
     this.wl = wl; WL = wl; this.h = h; return h;
   }
 }

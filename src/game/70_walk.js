@@ -128,7 +128,9 @@ const Walk = {
       || (sl ? (sl.shop ? SHOPS[sl.shop].e + ' ' + SHOPS[sl.shop].n : PLACE_UI.nb)
         : p.z >= ROAD.side0 && p.z <= ROAD.side1 + 1 && T.flat > .9 ? PLACE_UI.street
         : T.pool || T.h < WL ? PLACE_UI.water
+        : T.cr === 'slab' ? CRAG_UI.slab.join(' ')
         : p.y < T.h - 5 && T.wl ? RELIEF_UI.cave.join(' ')
+        : T.cr ? CRAG_UI[T.cr].join(' ')
         : T.vo ? RELIEF_UI.volcano.join(' ') : T.dry ? RELIEF_UI.rift.join(' ') : T.snk ? RELIEF_UI.sink.join(' ')
         : T.lf === 1 ? RELIEF_UI.canyon.join(' ')
         : T.m > .3 ? (p.y > LG + 230 ? PLACE_UI.summit : PLACE_UI.mount)

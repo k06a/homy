@@ -1408,6 +1408,38 @@ needs one.
 each kind in its nature; the land with the rule against the land without it (only raised, only within a form); in voxels no cell of
 the land hangs in the air, a hoodoo has a cap wider than its neck, the window of an arch is open for a person right through the wall
 with rock over it; every kind occurs.
+### A surprise of the land is a contrast, and it has a place of its own
+
+**Rule.** What is unexpected is not a size but a contrast: a peak in a range is one of many, and the same peak on a plain is seen for a
+kilometre and leads a walker to it. So a landform made to surprise (a crag: a lone mountain, a group of tilted slabs) follows three laws.
+1. *Calm around it.* It stands only where the land about it is a plain without it: no range, no table land, no sea, no river, no other
+   landform within its reach (`Terr.calm`, `Terr.cragMake`).
+2. *Rare among its own.* Two of a kind never stand in neighbouring cells of the sparse grid, for two would be the start of a range: of
+   the cells that could hold one, the highest roll among its neighbours has it (`Terr.crag`, Luby's rule, so no order of asking).
+3. *Seen.* The wood stops short of it and comes back over `CRAG.WOOD` cells (`T.bare`); no giant tree stands over it; the far tiles show
+   the body and the room under it as the voxels do. It has a name on the find card and in the book of finds (`CRAG_UI`).
+
+A kind stands in the nature that makes it (`CRAG_BY`): domes, horns, buttes and karst towers, none in a swamp.
+
+**A slab is a plate of rock, not a wedge.** The hard bed of tilted strata outlives the soft one under it: its back is a slope a person
+can walk up, its front hangs over the ground. The height holds the back, so every scale agrees on it; the room under the front is left
+out by whoever draws the land (`Land._genSlabs`, `lodData`). The room is cut only while the plate stands whole as the rule made it
+(`Terr.slabOpen`): where a road, a town or a spring changed any column of it, the slab stays solid, for a plate that lost its foot
+would hang in the air. The question is put to the rule, column by column, and never to a list of what might have changed it.
+
+**What hangs over the land is asked in one place.** `Terr.over(x, z, r)`: the deck of the bridge by the lot or a slab within r. Trees,
+undergrowth, lairs, props, odds and mills ask it, so nothing grows through a slab, is dug into it or is built on its crest. (A
+burrow on a crest cut the slab open; the voxel test found it.) A settlement is founded beside a crag (`Terr.cragBy` in `Settle.look`), because levelled
+ground would cut it down.
+
+**Applies to** every further landform whose point is to be come upon (a natural bridge, a sea stack, a balanced rock on a plain), and
+to every further maker that puts something on the open land.
+
+**Test.** `tools/crag.test.mjs`. `PART=law`: the same crags and heights in a fresh game asked in another order; the rise of a crag
+against the relief of a ring around it, measured on the land without the rule; no two of a kind side by side; none by the home, on
+the street, in a swamp or under a settlement; none in a world older than `CRAG_GW`; every kind occurs. `PART=voxels`: a flood
+through the rock from the ground reaches every cell of a slab, its back has no hole, a person can stand under its front, the
+far tile keeps that room; the wood at the foot is under half as thick as beside it; no giant over a crag, no lair in a slab.
 ### A crossing is decided inside what holds its roads
 
 **Rule.** A crossing of two roads is decided at heights both roads can have there. What holds a road at a point (a crossing decided

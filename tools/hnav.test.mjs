@@ -14,7 +14,7 @@ const Life = { T: 12, h: 12 };
 const townStub = { cars: [], ppl: [], loaded: () => false, ready: () => true };
 const lodPoolStub = { ok: false, use: () => false };
 const X = load([
-  '31_terrforms', '31_terrgeo', '32_vox', '35_roads', '35_span',
+  '31_terrcrag', '31_terrforms', '31_terrgeo', '32_vox', '35_roads', '35_span',
   '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel',
   '38_air', '38_port', '38_seaway', '39_edge', '47_vplan', '71_ground', '71_nav',
   '71_occ', '71_sim', '73_hnav', '73_navi', '77_folk', '77_folk_cars', '77_folk_fam',
