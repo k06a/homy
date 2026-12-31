@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  786: {
+    ru: [
+      "🌾 Трава больше не из кубиков: луга, рожь с колосьями, лаванда, камыш и цветы стали тонкими гнутыми травинками. Блоками остались земля, деревья и дома",
+      "🌱 У травы своя высота для каждого места: мох в лесу, стриженый газон у дома, луг с кочками, степь, осока у воды и рожь по пояс. По ней идут волны ветра, а где прошли, остаётся тропа",
+    ],
+    en: [
+      "🌾 Grass is no longer made of cubes: meadows, rye with its ears, lavender, reeds and flowers are thin curved blades now. The ground, the trees and the houses are still blocks",
+      "🌱 Every place grows grass of its own height: moss in the woods, a mown lawn by the house, a tussocky meadow, steppe, sedge by the water and waist-high rye. The wind runs over it in waves, and whoever walks through leaves a trail",
+    ],
+  },
   785: {
     ru: [
       "↩️ На остром углу встречные машины больше не запирают друг друга: первый проезжает, второй ждёт до перекрёстка, а если пришлось разъезжаться, назад сдаёт тот, кому ближе. Поток идёт через угол колонной и почти вдвое быстрее",

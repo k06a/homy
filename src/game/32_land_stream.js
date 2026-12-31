@@ -137,7 +137,7 @@ const LandStream = Object.assign(Land.prototype, {
       };
       this.groups.set(gk, g);
     }
-    const d = { nq: no, nt, sbuf, ns };
+    const d = { nq: no, nt, sbuf, ns }; if (Blade.live()) Object.assign(d, Blade.group(this, gx, gz));
     if (old) {
       const parts = []; let run = null;
       for (let t = 0; t < 2; t++) for (const m of list) {

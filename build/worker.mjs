@@ -26,7 +26,7 @@ export const WK_KEEP = new Set([
 // Identifiers declared in stripped client-only modules that appear inside page-only methods of WK_KEEP modules.
 // Reserved from Terser mangling and bound to `hole` on globalThis when `self._wk` is set in a stripped worker.
 export const WK_EXT = [
-  'gl', 'canvas', 'compile', 'Stats', 'FS_MAIN', 'FOG_GLSL', 'PM', 'M_BLOCK', 'Mesh', 'QMesh', 'Camera', 'Render',
+  'gl', 'canvas', 'Blade', 'compile', 'Stats', 'FS_MAIN', 'FOG_GLSL', 'PM', 'M_BLOCK', 'Mesh', 'QMesh', 'Camera', 'Render',
   'Horizon', 'Sky', 'Shadow', 'Splash', 'Smoke', 'SMOKE', 'Shade', 'SHADE', 'Vis', 'VIS', 'SimState', 'Sfx', 'SFX_FURN', 'Music', 'Babble', 'LightVol', 'LIGHT_GAP',
   'Quality', 'Mouse', 'Walk', 'PW', 'Build', 'Drop', 'Lock', 'Dm', 'Nav', 'Occ', 'Sim', 'Spawn',
   'Aqua', 'Etho', 'Fauna', 'FAUNA_SAY', 'Flock', 'FLOCK_DT', 'FLOCK_DOG', '_turnF', 'Legend', 'Nest', 'Night',

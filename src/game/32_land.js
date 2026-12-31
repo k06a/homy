@@ -575,7 +575,7 @@ class Land {
     if (!(col.mod & 1 << cy) && Grass.byCol.size) Grass.lift(this, col, cy);
     const A = this._arr(col, cy), ai = (y & 15) << 8 | o2, o = A[ai];
     A[ai] = id; Vox.touchCell(col, o2, y, id);
-    col.sv = (col.sv | 0) + 1;
+    col.sv = (col.sv | 0) + 1; col.tf = null;   // (its plants are read again too: Blade.scan)
     if (!col.mod) this.modMark(x >> 4, z >> 4);
     col.mod |= 1 << cy;
     this.markEditCol(col);
@@ -1077,6 +1077,7 @@ class Land {
     } catch (e) { if (!mine || again > 2) throw e; Core.views(); if (P === Core.pad) throw e; }
     if (mine) Core.views(); if (!mine || P === Core.pad || again > 2) break; P = Core.pad; }
     const ax = (cx & 1) * 16 - 1, ay = y0 - PADB, az = (cz & 1) * 16 - 1;
+    if (Blade.live()) Blade.strip(this, P, [cx * 16 - 1, ay, cz * 16 - 1]);   // the low plants are drawn as blades (23_blade.js)
     if (this.nshp) {
       const sv = Shape.cut(this, P, ax, ay, az);
       if (sv || col.sm) (col.sm || (col.sm = new Array(LNCY).fill(null)))[cy] = sv;
@@ -1269,7 +1270,7 @@ class Land {
       }
     }
   }
-  drawOpaque(cam) { this.drawPass(cam, 0); }
+  drawOpaque(cam) { this.drawPass(cam, 0); Blade.draw(this, cam); }
   drawTransp(cam) {
     const uw = Render.lo && Render.lo.uw;
     if (!uw && !Render.ug && this.layer !== 2) Sea.draw(cam, this);

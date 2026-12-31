@@ -1,0 +1,75 @@
+// Grass as blades (src/game/23_blade.js):  node tools/blade.test.mjs   (plain node, no build; PART=1..5)
+//  1. one picture of a plant: the mesher leaves out exactly the cells the blades draw. In a real land every plant cell with a root is out of the
+//     padded copy (Blade.strip) and stands in a record (Blade.scan) that is as tall as the stack; what hangs in the air stays a cube, whole;
+//  2. a glowing flower on a pale stem is a plant, a mushroom with a glow under its cap is not;
+//  3. the height of the turf comes from the ground and the place alone: moss < a lawn < a meadow < sedge < standing rye, and no jump between
+//     two cells of one ground;
+//  4. a blade keeps its length however far it leans (arc of the shader, run here as it is written), and its foot stays;
+//  5. far off there are fewer blades and each is wider: the number falls continuously, and never to nothing.
+import fs from 'node:fs';
+import { game } from './gen/load.mjs';
+import { land } from './gen/lib.mjs';
+let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('✗ ' + m); } };
+const on = n => !process.env.PART || process.env.PART.split(',').includes(String(n));
+const W = await game(), { MAT, PADB, PADN, LNCY, Cold } = W;
+const src = fs.readFileSync(new URL('../src/game/23_blade.js', import.meta.url), 'utf8');
+const Grass = { L: null, tint: new Map() }, env = { MAT, PADB, LNCY, Cold, vnoise: W.vnoise, clamp: W.clamp, ckey: W.ckey, WAVE: W.WAVE, WIND_GLSL: '', FS_MAIN: '#version 300 es', Grass };
+const { Blade, BLADE, BLADE_K, BLADE_ID, VS_BLADE } = new Function(...Object.keys(env), src + '\nreturn { Blade, BLADE, BLADE_K, BLADE_ID, VS_BLADE };')(...Object.values(env));
+const KN = Object.keys(BLADE_K), rec = (a, i) => ({ x: a[i] & 15, z: a[i] >>> 5 & 15, y: a[i] >>> 10 & 511, k: KN[a[i] >>> 19 & 15], h: (a[i] >>> 23) / BLADE.q });
+// the padded copy of a chunk, made the way Land.meshChunk makes it, all of it from the cells
+const pad = (L, cx, cy, cz) => { const P = new Uint16Array(PADN); for (let y = 0, o = 0; o < PADN; y++) for (let z = 0; z < 18; z++) for (let x = 0; x < 18; x++) { const Y = cy * 16 - PADB + y; P[o++] = Y < 0 ? L.B.stone : L.get(cx * 16 - 1 + x, Y, cz * 16 - 1 + z); } return P; };
+
+if (on(1)) for (const [seed, biome] of [[323441721, 'meadow'], [7, 'swamp'], [11, 'mushroom']]) {
+  const { L } = land(W, { seed, site: [], biome, trees: 1 }), pl = L.plant; let stacks = 0, turf = 0, cells = 0, hung = 0, bad = { left: 0, gone: 0, tall: 0, bare: 0, float: 0 };
+  for (let cz = -6; cz < 6; cz += 2) for (let cx = 14; cx < 22; cx += 2) {
+    const col = L.col(cx, cz), r = Blade.scan(L, col), at = new Map(); ok(Blade.scan(L, col) === r, 'the records of a column are not kept');
+    for (let i = 0; i < r.p.length; i += 2) { const q = rec(r.p, i); let n = 0; while (pl[L.get(cx * 16 + q.x, q.y + n, cz * 16 + q.z)] || L.get(cx * 16 + q.x, q.y + n, cz * 16 + q.z) === L.B.dot) n++; at.set(q.x + q.z * 16 + q.y * 256, n); stacks++; if (Math.abs(q.h - Math.min(n, BLADE.up)) > .3) bad.tall++; }
+    for (let i = 0; i < r.t.length; i += 2) { const q = rec(r.t, i), g = L.get(cx * 16 + q.x, q.y - 1, cz * 16 + q.z); turf++; if (L.pm[g] !== MAT.grass) bad.bare++; if (!(q.h > 0)) bad.bare++; }
+    let y0 = 0; for (let cy = 0; cy < LNCY; cy++) {
+      const c = (col.ch || col.z)[cy]; if (c === 0) continue; const A = pad(L, cx, cy, cz), P = A.slice(); Blade.strip(L, P, [cx * 16 - 1, cy * 16 - PADB, cz * 16 - 1]);
+      for (let y = 0; y < 16; y++) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) {
+        const o = ((y + PADB) * 18 + z + 1) * 18 + x + 1, id = A[o], Y = cy * 16 + y; if (P[o] !== id && !pl[id] && id !== L.B.dot) bad.gone++;
+        if (P[o] === 65535) bad.gone++; if (!pl[id]) continue; cells++;
+        let f = Y; while (f > 0 && (pl[L.get(cx * 16 + x, f, cz * 16 + z)] || L.get(cx * 16 + x, f, cz * 16 + z) === L.B.dot && at.has(x + z * 16 + f * 256) === false && f > 0 && at.has(x + z * 16 + (f - 1) * 256))) f--; f++;
+        const drawn = at.has(x + z * 16 + f * 256) || at.has(x + z * 16 + (f - 1) * 256);
+        if (P[o] === id) { if (drawn) bad.left++; else hung++; }   // drawn twice, or a plant that hangs in the air: a cube
+      }
+    }
+  }
+  console.log(`  ${biome}: ${stacks} plants, ${turf} cells of turf, ${cells} plant cells, ${hung} of them hang and stay cubes`);
+  ok(stacks > 300 && turf > 1000, `${biome}: too little grew to tell`); ok(!bad.gone, `${biome}: ${bad.gone} cells that are no plants left the mesh`);
+  ok(!bad.left, `${biome}: ${bad.left} plant cells are drawn twice`); ok(!bad.tall, `${biome}: ${bad.tall} plants are not as tall as their stacks`); ok(!bad.bare, `${biome}: ${bad.bare} cells of turf on no grass`);
+}
+if (on(2)) {
+  const { L } = land(W, { seed: 7, site: [], biome: 'meadow', trees: 0 }), B = L.B, bio = B.bio[1], put = (P, x, y, z, id) => { P[((y + PADB) * 18 + z) * 18 + x] = id; };
+  const P = new Uint16Array(PADN), at = (x, y) => P[((y + PADB) * 18 + 5) * 18 + x]; for (let z = 0; z < 18; z++) for (let x = 0; x < 18; x++) put(P, x, 0, z, B.grass);
+  put(P, 3, 1, 5, B.dot); put(P, 3, 2, 5, B.dot); put(P, 3, 3, 5, bio);                                          // a flower
+  put(P, 8, 1, 5, B.dot); put(P, 8, 2, 5, B.dot); put(P, 8, 3, 5, bio); put(P, 8, 4, 5, B.cap); put(P, 7, 3, 5, bio); put(P, 7, 4, 5, B.cap);   // a mushroom with a glow under its cap
+  put(P, 13, 1, 5, B.dot); put(P, 13, 2, 5, B.cap);                                                               // a small mushroom
+  put(P, 15, 6, 5, bio);                                                                                             // hangs in the air
+  Blade.strip(L, P); ok(!at(3, 1) && !at(3, 2) && !at(3, 3), 'the pale stem of a glowing flower stays a cube');
+  ok(at(8, 1) === B.dot && at(8, 2) === B.dot && at(8, 3) === bio && at(7, 3) === bio && at(8, 4) === B.cap, 'a mushroom lost its stem or the glow under its cap');
+  ok(at(13, 1) === B.dot && at(13, 2) === B.cap, 'a small mushroom was taken for a flower'); ok(at(15, 6) === bio, 'a plant in the air is gone');
+}
+if (on(3)) {
+  const { L } = land(W, { seed: 7, site: [], biome: 'meadow', trees: 0 }), mean = g => { let s = 0, n = 0, j = 0, p = null; for (let z = 400; z < 520; z++) for (let x = 400; x < 520; x++) { const [k, h] = Blade.turf(L, g, x, z); s += h; n++; if (p && x > 400 && p[0] === k) j = Math.max(j, Math.abs(p[1] - h)); p = [k, h]; } return [s / n, j]; };
+  let moss = 0, mn = 0; for (let z = 400; z < 520; z++) for (let x = 400; x < 520; x++) { const [k, h] = Blade.turf(L, 3, x, z); if (k === BLADE_ID.moss) { moss += h; mn++; } } moss /= mn;
+  const lawn = mean(1)[0], mead = mean(2)[0], steppe = mean(4)[0], sedge = mean(5)[0]; console.log(`  heights, cells of 20 cm: moss ${moss.toFixed(2)}, a lawn ${lawn.toFixed(2)}, a meadow ${mead.toFixed(2)}, the steppe ${steppe.toFixed(2)}, sedge ${sedge.toFixed(2)}, rye 6`);
+  ok(mn > 500 && moss < lawn && lawn < mead && mead < steppe && steppe < sedge && sedge < 5, 'the heights are not in order');
+  for (const g of [1, 2, 3, 4, 5, 6, 7]) ok(mean(g)[1] < .75, `the turf of ground ${g} jumps by ${mean(g)[1].toFixed(2)} cells between neighbours`);
+  const a = Blade.turf(L, 2, 450, 450).slice(); Blade.turf(L, 4, 1, 1); ok(Blade.turf(L, 2, 450, 450).every((v, i) => v === a[i]), 'the height depends on what was asked before');
+  Grass.L = L; Grass.tint.set(-9999, 1); Grass.L = null;
+}
+if (on(4)) {   // arc() of the shader as it is written: vectors in the plane of U and D as pairs
+  const body = VS_BLADE.match(/vec3 arc\(vec3 U, vec3 D, float L, float a, float b, float st, float t\)\{([\s\S]*?)\n\}/)[1].replace(/float /g, 'let ').replace(/return \(D\*x \+ U\*y\)\*L;/, 'return [x*L, y*L];').replace(/(\d)\.(?!\d)/g, '$1.0');
+  const arc = new Function('L', 'a', 'b', 'st', 't', 'const { min, abs, max, sin, cos } = Math;' + body); let worst = 0;
+  for (const a of [0, .3, .4]) for (const b of [0, 1e-4, .4, 1.1]) for (const st of [0, .3, .8]) { let s = 0, p = arc(6, a, b, st, 0); ok(!p[0] && !p[1], 'the foot moved'); for (let i = 1; i <= 400; i++) { const q = arc(6, a, b, st, i / 400); s += Math.hypot(q[0] - p[0], q[1] - p[1]); p = q; } worst = Math.max(worst, Math.abs(s - 6)); }
+  ok(worst < .01, `a blade of 6 cells changes its length by ${worst.toFixed(3)} as it leans`);
+}
+if (on(5)) {
+  const n = (d, A) => Math.min(A, Math.max(A * Math.min(1, Math.pow(BLADE.full / Math.max(d, 1), BLADE.pow)), BLADE.least)), A = BLADE_K.turf.n; let p = n(0, A);
+  ok(p === A, 'not all the blades at the feet'); for (let d = .5; d < 400; d += .5) { const q = n(d, A); ok(q <= p + 1e-9 && p - q < .3, `the blades jump at ${d}`); p = q; } ok(p >= 1, 'the grass thins out to nothing');
+  ok(/clamp\(pow\(26\.0\/max\(d, 1\.\), 1\.15\), 0\., 1\.\)/.test(VS_BLADE), 'the shader counts the blades by another law'); for (let q = 0; q < 5; q++) ok(BLADE.dens(q) < BLADE.dens(q + 1) && BLADE.dens(q) >= .5, 'the density does not follow the quality');
+  ok(BLADE.seg.every((s, i) => !i || s[0] > BLADE.seg[i - 1][0] && s[1] < BLADE.seg[i - 1][1]), 'the pieces of a blade do not fall with the distance');
+}
+console.log(fails ? `blade.test: ${fails} failed` : 'blade.test ok'); process.exit(fails ? 1 : 0);
