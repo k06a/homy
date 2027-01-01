@@ -17,7 +17,10 @@
   "slip": 1,
   "hoistride": 2,
   "ledge": 1,
-  "keepright:20261139": 1
+  "keepright:20261139": 1,
+  "bridge": 1,
+  "keepright:20261140": 1,
+  "ridelook": 1
  },
  "log": [
   {
@@ -226,6 +229,16 @@
     "keepright:20261139"
    ],
    "fixed": []
+  },
+  {
+   "t": "2027-01-01T19:07:14.490Z",
+   "blind": [
+    "job:2/18"
+   ],
+   "train": [
+    825
+   ],
+   "run": "https://github.com/k06a/homy/actions/runs/53168902550"
   }
  ]
 }
