@@ -3438,6 +3438,10 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   drives on along it as a car of that road (`rdGoOn`), and stands for the next one its stream would send (`P.got`). What the stream sends
   beside them is made no nearer to the player than `RD_NEAR` and comes in dissolving. A road shorter than `RD_STUB` has no traffic of its
   own: a piece between two crossings is a part of the ways through it. Nobody is put on the road where somebody stands (`rdClear`).
+  **A way another device drives can be begun at any place of it.** A row tells where a car is, and the way is worked out from there: what
+  a search over the net of streets cannot answer (from a street to that same street, from the first cells of the road itself) has an
+  answer of its own (`Town.leaving`), or the car a friend drives out of a town is nobody's here for its last 45 cells in it. Known limit:
+  a limousine in the middle of a corner at the very start of its way. Test: part 3 of `tools/rdend.test.mjs`.
   Tests: `tools/rdstream.test.mjs`, `tools/roadin.test.mjs`, `tools/rdfar.test.mjs`.
   The same holds for a line of buses and for the errands of the residents: a route that lies in the circle as a whole sends its vehicles
   off at the start of its legs (`Town.starts`), or with a far sight no bus came at all: two of 496 vehicles where one in twenty is the

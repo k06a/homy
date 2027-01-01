@@ -71,13 +71,15 @@ const one = await page.evaluate(() => {
   // (only the places inside the circle the cars are made in: a car that is on its way out lives on for a while beyond it, to the circle
   // it is taken away at, and a device coming in does not make it there: beyond the circle a car is its far look, rdfar.test.mjs)
   const eye = G.Sim.eye(W.p), Rm = G.Sim.E ? G.Sim.E.r : G.Sim.visR(10, 44), far = c => { const i = Math.max(0, Math.min(c.n - 1, c.at | 0)); return Math.hypot(c.rk.x[i] - eye.x, c.rk.z[i] - eye.z); };
-  const A = cars().filter(c => c.lane).map(c => Object.assign(c, { at: at(c) })).map(c => Object.assign(c, { far: far(c) })), Ain = A.filter(c => c.at < c.n - 80 && Math.abs(c.at - c.s) < 150 && c.far <= Rm - 4 && !A.some(o => o !== c && o.rk === c.rk && Math.abs(o.at - c.at) < 60));   // (two at one place of the stream, a quick one behind a slow one: a device coming in makes the one and the other waits for room)
+  const A = cars().filter(c => c.lane).map(c => Object.assign(c, { at: at(c) })).map(c => Object.assign(c, { far: far(c) })), In = A.filter(c => c.at < c.n - 80 && Math.abs(c.at - c.s) < 150 && c.far <= Rm - 4 && !A.some(o => o !== c && o.rk === c.rk && Math.abs(o.at - c.at) < 60));   // (two at one place of the stream, a quick one behind a slow one: a device coming in makes the one and the other waits for room)
   // …and a device that comes in at that moment: twice, with different numbers drawn from its own random stream in between
-  fresh(); T.rdTraffic(G.Sim.eye(W.p)); const B = cars(), bs = new Map(B.map(c => [c.seed, c]));
+  // (a place where somebody who is not of the stream is driving, a motorcyclist of the town 40 cells off: the car of the stream waits there
+  // for room on every device, Town.rdClear. Asked with the cars of the stream away, so that they are never an excuse for each other)
+  fresh(); const Ain = In.filter(c => T.rdClear(c.rk, c.at)), busy = In.length - Ain.length; T.rdTraffic(G.Sim.eye(W.p)); const B = cars(), bs = new Map(B.map(c => [c.seed, c]));
   fresh(); for (let i = 0, n = 1 + (Date.now() % 97); i < n; i++) T.R(); T.rdTraffic(G.Sim.eye(W.p)); const B2 = cars();
   const key = L => L.map(c => c.seed + c.kind + Math.round(c.s)).sort().join(), same = key(B) === key(B2);
   const both = Ain.filter(c => bs.has(c.seed)), kinds = both.filter(c => bs.get(c.seed).kind === c.kind).length;
-  return { B: B.length, same, dt: +dt.toFixed(1), A: A.length, Ain: Ain.length, both: both.length, kinds, early,
+  return { B: B.length, same, dt: +dt.toFixed(1), A: A.length, Ain: Ain.length, busy, both: both.length, kinds, early,
     held: A.filter(c => c.at - c.s >= 150 && c.at < c.n - 150 && !(stood.get(c.seed) > 3)).map(c => [c.kind, Math.round(c.s), Math.round(c.at)]), stood: A.filter(c => stood.get(c.seed) > 3).length, miss: Ain.filter(c => !bs.has(c.seed)).map(c => [c.kind, Math.round(c.s), Math.round(c.at), c.n, Math.round(c.far)]), out: A.filter(c => c.far > Rm - 4).map(c => [c.kind, Math.round(c.at), Math.round(c.far)]), Rm: Math.round(Rm),
     gaps: both.map(c => Math.round(Math.abs(bs.get(c.seed).s - c.s))).sort((x, y) => x - y), off: A.map(c => Math.round(c.at - c.s)).sort((x, y) => x - y) };
 });
