@@ -218,6 +218,26 @@ if (!ONLY || ONLY.includes('3')) {
     // (fwd, side: how far ahead of and beside the place it had, by its own heading; s2: where on its new way it starts; turn: how far the way turns there from the heading)
     return Object.assign(o, { kind: c.kind, len: c.len, v: +(+c.v).toFixed(1), was: c.route.rev || (c.route.path.rv ? 'rv' : ''), fwd: +((d.x - c.x) * fx + (d.z - c.z) * fz).toFixed(1), side: +((d.x - c.x) * fz - (d.z - c.z) * fx).toFixed(1), s2, turn: +(Math.atan2(W.x[Math.min(W.n - 1, s2 + 6)] - W.x[s2], W.z[Math.min(W.n - 1, s2 + 6)] - W.z[s2]) - c.yaw).toFixed(2), same: d.seed === c.seed && d.kind === c.kind, leg2: d.route.rm, off: +Math.hypot(d.x - c.x, d.z - c.z).toFixed(1), rt2: T.rtOf(d), keep: T.rdSame(d, a[9]) });
   }));
+  // …and all along the end of its way out of the town: on the street the road begins at and on the first cells of the road itself. There is no way
+  // over the net of the streets from a street to that same street: for its last 45 cells in a town a car was not made again, and the one
+  // above failed when it happened to be there
+  const exit = await page.evaluate(() => {
+    const W = G.Walk, T = G.Town, N = G.Net, o = { cars: 0, n: 0, off: 0, bad: [] }, seen = new Set();
+    for (let f = 0; f < 30 * 40 && o.cars < 4; f++) {
+      W.update(1 / 30); const c = T.cars.find(c => c.rj != null && c.route && c.route.out && !c.route.os && c.rk && !seen.has(c.route.rm)); if (!c) continue;
+      seen.add(c.route.rm); o.cars++; const P = c.route.path, a0 = N.trRow(c, 0); T.cars.splice(T.cars.indexOf(c), 1);
+      for (let b = 4; b <= 76; b += 6) {
+        const i = P.n - 1 - b, a = a0.slice(), yaw = Math.atan2(P.x[i + 3] - P.x[i - 3], P.z[i + 3] - P.z[i - 3]); a[2] = P.x[i]; a[4] = P.z[i]; a[5] = yaw; a[8] = i + 1; c.rk.made.delete(c.rj);
+        const d = T.rdRevive(c.seed >>> 0, a); o.n++; if (!d || !d.route) { o.bad.push([c.kind, b, 'not made again']); if (d) T.cars.splice(T.cars.indexOf(d), 1); continue; }
+        T.placeRoute(d, 0); const off = Math.hypot(d.x - a[2], d.z - a[4]), R = d.route, L = R.out, e = R.path.n - 1, j = R.os || 34, gap = L ? Math.hypot(R.path.x[e] - L.x[j], R.path.z[e] - L.z[j]) : 1e9; o.off = Math.max(o.off, +off.toFixed(1));
+        if (T.rtOf(d) !== a0[9] || off > 6 || gap > 3 || Math.cos(d.yaw - yaw) < .8) o.bad.push([c.kind, b, `as ${T.rtOf(d)} for ${a0[9]}, ${off.toFixed(1)} cells off, its way ends ${gap.toFixed(1)} from the road`]);
+        T.cars.splice(T.cars.indexOf(d), 1);
+      }
+      T.cars.push(c); c.rk.made.add(c.rj);
+    }
+    return o; });
+  console.log(`3. on the last cells of the way out of a town: ${exit.cars} cars made again from ${exit.n} places, at most ${exit.off} cells off`);
+  if (!exit.cars) fails.push('3: no car on its way out of a town'); if (exit.bad.length) fails.push(`3: on the last cells of the way out of a town ${exit.bad.length} of ${exit.n}: ${exit.bad.slice(0, 6).map(q => q.join(' ')).join('; ')}`);
   console.log('3. over the net: on along the streets ' + JSON.stringify(on) + ', turned back ' + JSON.stringify(r.back));
   if (r.twice && r.twice.rt !== (r.twice.own ? -1 : -1e6)) fails.push('3: a car that turned back twice is told as one that turned back once ' + JSON.stringify(r.twice));
   if (!on) fails.push('3: no car on its way along the streets to send');

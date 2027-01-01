@@ -476,18 +476,34 @@ Object.assign(Town, {
   leave(c, at, code) {
     const F = this.rdFrom(c, at); if (!F || c.units.length > 1) return null; const { P, net, g } = F;
     const X = this.rdExits(F.s).filter(e => code == null ? (e.f = this.rdTakes(e.L)) < 2 : e.k === code); if (!X.length) return this.roadNo = 'no road out', null;
-    if (code == null) this.rdBy(c.seed, 3311, X).sort((a, b) => (a.r === F.via) - (b.r === F.via) || a.f - b.f); const f = []; let own = null, os = 0;   // (own: a way the row of another device names, sharp as it is)
+    if (code == null) this.rdBy(c.seed, 3311, X).sort((a, b) => (a.r === F.via) - (b.r === F.via) || a.f - b.f); const f = []; let own = null, os = 0, tight = null;   // (own: a way the row of another device names, sharp as it is)
     for (const { k, L } of X.slice(0, 4)) {
       const l = Math.hypot(L.x[8] - L.x[0], L.z[8] - L.z[0]) || 1, t = Urban.gate(P, net, L.x[0], L.z[0], (L.x[0] - L.x[8]) / l, (L.z[0] - L.z[8]) / l); if (!t) continue;
+      if (code != null && at && at.own) { const leg = this.leaving(F, c, at, k, L, t); if (leg) return leg; }
       for (let any = 0, was = null; any < 2; any++) {
         const pts = this.rmTo(f[any] || (f[any] = this.rmField(P, net, g, any)), t), nm = pts && pts.map(q => q[0] + ' ' + q[1]).join(); if (!pts || nm === was) continue; was = nm;   // (the same streets once more)
         const r = Urban.lane(pts, null, null, P); if (!r) continue;
         const V = this.rdJoin(F, r.p); V.push(L.x[0], L.z[0], L.x[18], L.z[18], L.x[RM_ON], L.z[RM_ON]);
-        const W = this.legOf(V, F, c, 0, W => !Urban.blocked(P, W.x, W.z, W.n, c.wid / 2 - .5) && !((W.sh = this.rmSharp(W, c)) && own && W.sh >= os)); if (!W) continue; const sharp = W.sh;
+        const W = this.legOf(V, F, c, 0, W => !Urban.blocked(P, W.x, W.z, W.n, c.wid / 2 - .5) && !((W.sh = this.rmSharp(W, c)) && own && W.sh >= os)); if (!W) { if (at && at.own && !tight) tight = { V, k, L }; continue; } const sharp = W.sh;
         const leg = { path: W, s: this.rdS0(W, F), lead: F.lead, stops: [], i: 0, wait: 0, at: 0, rm: k, out: L }; if (!sharp) return leg; own = leg; os = sharp;
       }
     }
-    if (own && code != null) return own; this.lvS = own && { c, path: c.route.path, leg: own }; return this.roadNo = 'no way out along the streets', null;
+    if (own && code != null) return own;
+    // (a long car that another device has on this way, in the middle of a corner: from here the body would touch something, and it is there all the same)
+    if (tight && code != null) { const W = this.legOf(tight.V, F, c, 0); if (W) return { path: W, s: this.rdS0(W, F), lead: F.lead, stops: [], i: 0, wait: 0, at: 0, rm: tight.k, out: tight.L }; }
+    this.lvS = own && { c, path: c.route.path, leg: own }; return this.roadNo = 'no way out along the streets', null;
+  },
+  // the end of such a way, for a car another device has on it at `at`: on the street the road begins at, or on the first cells of the road itself.
+  // There is no way over the net from a street to that same street, so a car a player rode out of a town was nobody's on the other device for
+  // its last 45 cells in it, and gone if that device met it there. null: not there yet
+  leaving(F, c, at, k, L, t) {
+    const fx = Math.sin(at.yaw), fz = Math.cos(at.yaw), ahead = (x, z) => (x - at.x) * fx + (z - at.z) * fz; let on = -1, bd = 12;
+    for (let i = 0; i <= Math.min(L.n - 12, RM_ON + 12); i++) { const d = Math.hypot(L.x[i] - at.x, L.z[i] - at.z); if (d < bd) { bd = d; on = i; } }
+    if (on < 1) on = -1; const l = Math.max(0, on), by = fx * (L.x[l + 8] - L.x[l]) + fz * (L.z[l + 8] - L.z[l]) > 0, d0 = Math.hypot(L.x[0] - at.x, L.z[0] - at.z), gate = on > 0 || d0 < 30;
+    if (gate ? !by : t.e !== F.g.e || ahead(L.x[0], L.z[0]) < 0) return null;   // (between the last corner of the streets and the road: straight on to it)
+    const e = F.net.E[t.e], r = !gate && Urban.lane([[F.g.x, F.g.z, e.w, e.p], [t.x, t.z, e.w, e.p]], null, null, F.P), V = r ? this.rdJoin(F, r.p) : F.V.slice(), os = clamp(Math.ceil(on + F.hn + 8), RM_ON, L.n - 2);
+    for (const i of [0, 18, os]) if (i === os || i < os - 8 && ahead(L.x[i], L.z[i]) > F.hn + 4) V.push(L.x[i], L.z[i]);
+    const W = this.legOf(V, F, c, 0); return W && { path: W, s: this.rdS0(W, F), lead: F.lead, stops: [], i: 0, wait: 0, at: 0, rm: k, out: L, os };
   },
   // on the road out: a car of the road from here on, as one that leaves the home street (Town.rdOut); the stream of the lane sends one less
   rdGoOn(c, L, s = RM_ON) { L.got = Math.min(3, (L.got || 0) + 1); c.rj = null; c.rk = null; c.rdn = 1; c.route = { path: L, s, stops: [], i: 0, wait: 0, at: 0 }; c.ps = s; return true; },
