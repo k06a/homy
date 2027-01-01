@@ -81,30 +81,42 @@ const WGSL_BLOOM = `
 @group(0) @binding(1) var smp: sampler;
 struct BV { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
 @vertex fn vs(@builtin(vertex_index) vi: u32) -> BV { let p = vec2f(f32((vi << 1u) & 2u), f32(vi & 2u)); return BV(vec4f(p * 2.0 - 1.0, 0.0, 1.0), vec2f(p.x, 1.0 - p.y)); }
-fn S(uv: vec2f) -> vec3f { let c = textureSampleLevel(tA, smp, uv, 0.0).rgb; let pk = max(c.r, max(c.g, c.b)); let l = pk * pk; return c * c * (max(l - 1.0, 0.0) / max(l, 1e-4)); }
-fn kw(c: vec3f) -> f32 { return 1.0 / (1.0 + max(c.r, max(c.g, c.b))); }
+@group(0) @binding(2) var tDep: texture_depth_2d;
+@group(0) @binding(3) var tOld: texture_2d<f32>;
+@group(0) @binding(4) var<uniform> halo: array<vec4f, 16>;   // Halo.pack (20_hdr.js)
 @fragment fn first(in: BV) -> @location(0) vec4f {
-  let d = 1.0 / vec2f(textureDimensions(tA)); let uv = in.uv;
-  let a = S(uv + d * vec2f(-2.0, -2.0)); let b = S(uv + d * vec2f(0.0, -2.0)); let c = S(uv + d * vec2f(2.0, -2.0));
-  let e = S(uv - d); let f = S(uv + d * vec2f(1.0, -1.0)); let g = S(uv + d * vec2f(-2.0, 0.0)); let h = S(uv); let i = S(uv + d * vec2f(2.0, 0.0));
-  let j = S(uv + d * vec2f(-1.0, 1.0)); let k = S(uv + d); let l = S(uv + d * vec2f(-2.0, 2.0)); let m = S(uv + d * vec2f(0.0, 2.0)); let n = S(uv + d * 2.0);
-  let b0 = (e + f + j + k) * 0.25; let b1 = (a + b + g + h) * 0.25; let b2 = (b + c + h + i) * 0.25; let b3 = (g + h + l + m) * 0.25; let b4 = (h + i + m + n) * 0.25;
-  let w0 = 0.5 * kw(b0); let w1 = 0.125 * kw(b1); let w2 = 0.125 * kw(b2); let w3 = 0.125 * kw(b3); let w4 = 0.125 * kw(b4);
-  return vec4f((b0 * w0 + b1 * w1 + b2 * w2 + b3 * w3 + b4 * w4) / (w0 + w1 + w2 + w3 + w4), 1.0);
+  let b = vec2i(in.pos.xy) * 2 - vec2i(1); let top = vec2i(textureDimensions(tA)) - vec2i(1); var r = vec3f(0.0); var k = 0.0;
+  for (var y = 0; y < 4; y++) { for (var x = 0; x < 4; x++) {
+    let c = textureLoad(tA, clamp(b + vec2i(x, y), vec2i(0), top), 0).rgb; let m = max(c.r, max(c.g, c.b)); let l = m * m; let e = max(l - 1.0, 0.0);
+    let w = select(3.0, 1.0, x == 0 || x == 3) * select(3.0, 1.0, y == 0 || y == 3) / (1.0 + e * ${GLOW.calm.toFixed(3)}); k += w; if (e > 0.0) { r += c * c * (e / l) * w; }
+  } }
+  r /= k; if (!(r.r + r.g + r.b < 1e4)) { r = vec3f(0.0); }
+  // the same place of the world on the picture before (FS_BDOWN); rows come top first here, the rectangles of the views from the bottom
+  let px = in.pos.xy * 2.0; let hi = vec2i(textureDimensions(tDep)) - vec2i(1); let H = f32(hi.y + 1); let q = vec2f(px.x, H - px.y);
+  let v = select(0, 8, halo[11].w > 0.0 && q.x >= halo[8].x && q.y >= halo[8].y); let keep = halo[v + 3].w;
+  if (keep > 0.0) {
+    let R = halo[v]; var z = 1.0;
+    for (var y = -1; y < 1; y++) { for (var x = -1; x < 1; x++) { z = min(z, textureLoad(tDep, clamp(vec2i(px) + vec2i(x, y), vec2i(0), hi), 0)); } }
+    let s = (q - R.xy) / R.zw * 2.0 - 1.0; let D = halo[v + 1].xyz + s.x * halo[v + 2].xyz + s.y * halo[v + 3].xyz; let far = halo[v + 2].w / (z * 2.0 - 1.0 + halo[v + 1].w);
+    let M = mat4x4f(halo[v + 4], halo[v + 5], halo[v + 6], halo[v + 7]); let w = M * select(vec4f(D * far, 1.0), vec4f(D, 0.0), z >= 1.0 || far < 0.0);
+    let n = w.xy / max(w.w, 1e-6); let u = R.xy + (n * 0.5 + 0.5) * R.zw;
+    if (w.w > 0.0 && max(abs(n.x), abs(n.y)) < 1.0) { r = mix(r, textureSampleLevel(tOld, smp, vec2f(u.x, H - u.y) * 0.5 / vec2f(textureDimensions(tOld)), 0.0).rgb, keep); }
+  }
+  return vec4f(r, 1.0);
 }
 @fragment fn down(in: BV) -> @location(0) vec4f { return vec4f(textureSampleLevel(tA, smp, in.uv, 0.0).rgb, 1.0); }`;
 const WgpuAir = {
-  dev: null, w: 0, h: 0, bw: 0, bh: 0, live: 0, n: 0, tA: [null, null], air: [null, null], tB: null, blm: null, lv: [], smp: null, col: null, u: new Float32Array(52), zu: new Float32Array(4),
+  dev: null, w: 0, h: 0, bw: 0, bh: 0, live: 0, n: 0, tA: [null, null], air: [null, null], tB: null, tO: null, blm: null, lv: [], smp: null, col: null, u: new Float32Array(52), zu: new Float32Array(4),
   gain() { return this.n ? (Wgpu.hdr ? GLOW.bloomHdr : GLOW.bloom) / this.n : 0; },
   // the targets of this frame and what of it there is to draw
   ready(w, h) {
-    const dev = Wgpu.dev; if (this.dev !== dev) { this.dev = dev; this.w = 0; this.P = null; this.tA = [null, null]; this.tB = null; }
+    const dev = Wgpu.dev; if (this.dev !== dev) { this.dev = dev; this.w = 0; this.P = null; this.tA = [null, null]; this.tB = this.tO = null; Halo.cut(); }
     if (!this.P) this.make(dev);
     if (w !== this.w || h !== this.h) {
-      for (const t of [...this.tA, this.tB]) Wgpu.gone(t);
+      for (const t of [...this.tA, this.tB, this.tO]) Wgpu.gone(t); Halo.cut();
       this.w = w; this.h = h; const bw = this.bw = w + 1 >> 1, bh = this.bh = h + 1 >> 1, U = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING; let n = 1; while (n < GLOW.mips && Math.min(bw, bh) >> n >= 2) n++;
       for (let i = 0; i < 2; i++) { this.tA[i] = dev.createTexture({ size: [bw, bh], format: 'rgba16float', usage: U }); this.air[i] = this.tA[i].createView(); }
-      this.tB = dev.createTexture({ size: [bw, bh], format: 'rgba16float', usage: U, mipLevelCount: n }); this.blm = this.tB.createView(); this.lv = [];
+      this.tB = dev.createTexture({ size: [bw, bh], format: 'rgba16float', usage: U | GPUTextureUsage.COPY_SRC, mipLevelCount: n }); this.tO = dev.createTexture({ size: [bw, bh], format: 'rgba16float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST }); this.blm = this.tB.createView(); this.lv = [];
       for (let i = 0; i < n; i++) this.lv.push(this.tB.createView({ baseMipLevel: i, mipLevelCount: 1 }));
       this.bg = null; Wgpu.postBG = null;
     }
@@ -115,12 +127,12 @@ const WgpuAir = {
     const f = [{ format: 'rgba16float' }], mk = (code, layout, fs) => { const m = typeof code === 'string' ? dev.createShaderModule({ code }) : code; return dev.createRenderPipeline({ layout, vertex: { module: m, entryPoint: 'vs' }, fragment: { module: m, entryPoint: fs, targets: f }, primitive: { topology: 'triangle-list' } }); };
     const F = GPUShaderStage.FRAGMENT, L = this.L = dev.createBindGroupLayout({ entries: [{ binding: 0, visibility: F, texture: { sampleType: 'depth' } }, { binding: 1, visibility: F, buffer: { type: 'uniform' } }] }), mb = dev.createShaderModule({ code: WGSL_BLOOM });
     this.P = { a: mk(WGSL_AIR(), dev.createPipelineLayout({ bindGroupLayouts: [Wgpu.scBGL, L] }), 'fs'), m: mk(WGSL_AIRM, 'auto', 'fs'), f: mk(mb, 'auto', 'first'), d: mk(mb, 'auto', 'down') };
-    const U = GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST; this.ub = dev.createBuffer({ size: this.u.byteLength, usage: U }); this.zb = dev.createBuffer({ size: 16, usage: U });
+    const U = GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST; this.ub = dev.createBuffer({ size: this.u.byteLength, usage: U }); this.zb = dev.createBuffer({ size: 16, usage: U }); this.hb = dev.createBuffer({ size: 256, usage: U });
     this.smp = dev.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'nearest' }); this.bg = null; this.w = 0;
   },
   groups() {
     const dev = this.dev, P = this.P, g = (p, r) => dev.createBindGroup({ layout: p.getBindGroupLayout(0), entries: r.map((resource, binding) => ({ binding, resource })) }), dep = Wgpu.depView; this.col = Wgpu.colView;
-    this.bg = { a: dev.createBindGroup({ layout: this.L, entries: [{ binding: 0, resource: dep }, { binding: 1, resource: { buffer: this.ub } }] }), m: g(P.m, [this.air[0], dep, { buffer: this.zb }]), f: g(P.f, [Wgpu.colView, this.smp]), d: this.lv.slice(1).map((_, i) => g(P.d, [this.lv[i], this.smp])) };
+    this.bg = { a: dev.createBindGroup({ layout: this.L, entries: [{ binding: 0, resource: dep }, { binding: 1, resource: { buffer: this.ub } }] }), m: g(P.m, [this.air[0], dep, { buffer: this.zb }]), f: g(P.f, [Wgpu.colView, this.smp, dep, this.tO.createView(), { buffer: this.hb }]), d: this.lv.slice(1).map((_, i) => g(P.d, [this.lv[i], this.smp])) };
   },
   encode(enc) {
     const q = this.dev.queue, P = this.P; if (!this.bg) this.groups(); const B = this.bg;
@@ -136,6 +148,8 @@ const WgpuAir = {
       }
       r.end(); r = pass(this.air[1]); r.setPipeline(P.m); r.setBindGroup(0, B.m); r.draw(3); r.end();
     }
+    if (this.n) q.writeBuffer(this.hb, 0, Halo.pack(this.w, this.h, Render.dt || 0)); else Halo.cut();
     for (let i = 0; i < this.n; i++) { const r = pass(this.lv[i]); r.setPipeline(i ? P.d : P.f); r.setBindGroup(0, i ? B.d[i - 1] : B.f); r.draw(3); r.end(); }
+    if (this.n) enc.copyTextureToTexture({ texture: this.tB }, { texture: this.tO }, [this.bw, this.bh]);   // kept for the mean of the next frame
   },
 };

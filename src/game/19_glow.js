@@ -29,6 +29,8 @@ const GLOW = {
   wmax: .75,
   bloom: 1, bloomHdr: .25,   // the bloom on an ordinary screen and on an HDR one (there the light itself is bright; a little glare stays)
   mips: 5,
+  calm: .3,         // how much less a pixel counts in the bloom for being bright (the Karis average): per unit of its excess over white
+  hold: .2, leap: 40,       // s the bloom is gathered over, so that the halo of a small lamp does not flicker as the eye moves; cells of a step of the eye that is a cut
   hdrLost: 20,     // s after HDR came on within which a lost picture (or a lost WebGPU device) is put down to it
   hdrMs: 4, hdrShare: .2,   // what the HDR hand-over should take of the main thread per frame at most (an average): ms, or this share of the
                             // frame of the rate to hold if that is more. Over it the other way of handing over is tried and the cheaper kept;

@@ -1,12 +1,17 @@
 // ---------- what is brighter than white: the bloom on an ordinary screen, the light itself on an HDR one ----------
 // The picture before the post pass keeps the lights of 19_glow.js over white (a float target). Two ways to show them:
-// Glare (bloom) — what is over white spills into its surroundings the way it does in an eye or a lens. The prefilter of Jimenez,
-//   "Next Generation Post Processing in Call of Duty: Advanced Warfare" (SIGGRAPH 2014): one draw to half size with a 13-tap filter
-//   (four 2×2 boxes around the centre one, weighted .5 / .125), only what is over white, taken and added as light (squares of the picture values: a halo shows in the dark and not on a lit wall), and a Karis average (each box weighted by
-//   1 / (1 + its brightness): one bright pixel cannot flicker the whole halo). The wider levels are the texture's own mip chain
+// Glare (bloom) — what is over white spills into its surroundings the way it does in an eye or a lens. After Jimenez,
+//   "Next Generation Post Processing in Call of Duty: Advanced Warfare" (SIGGRAPH 2014): one draw to half size with a tent of 4×4
+//   pixels, only what is over white, taken and added as light (squares of the picture values: a halo shows in the dark and not on a lit wall),
+//   each pixel weighted by 1 / (1 + GLOW.calm · its excess), the Karis average: one bright pixel cannot blow up the whole halo. The wider levels are the texture's own mip chain
 //   (generateMipmap: no draw calls), and the post pass sums them, each read with four bilinear taps half a texel apart (a tent),
 //   the "mip bloom" of many engines. One draw in all; it runs at the low resolution of the picture and comes out in pixels like
 //   everything else (the post pass dithers it into the same 48 levels).
+//   The halo of a lamp does not flicker as the eye moves (Halo): the picture has no anti-aliasing, so a lamp a pixel or two wide is one
+//   pixel in this frame and two in the next, and its whole halo would jump with it (by 30% from frame to frame, seen from a walk at
+//   night). What is over white is gathered over GLOW.hold seconds: the same exponential mean as in temporal anti-aliasing (B. Karis,
+//   "High Quality Temporal Supersampling", SIGGRAPH 2014), each texel looking up where its place in the world was on the picture
+//   before, so that a halo stays on its lamp when the eye turns or walks. Nothing is kept over a cut (another size, other views, a leap, no time passed).
 // Hdr — on a screen that can show more than white (matchMedia '(dynamic-range: high)'), a WebGPU canvas over the WebGL one in
 //   'extended' tone mapping (rgba16float, Chrome 129+: developer.chrome.com/blog/new-in-webgpu-129) shows the values themselves.
 //   The two APIs share no textures, so the post pass also writes the HDR picture into a second target as 8-bit codes (value / E),
@@ -31,46 +36,73 @@
 //   says why (Hdr.lit, Hdr.why, Hdr.onoff): the switch shows what the screen shows.
 const FS_BDOWN = `#version 300 es
 precision highp float;
-uniform sampler2D uT; uniform vec2 uPx; out vec4 o;   // what is over white, as light (the square of a picture value), not as the value
-vec3 S(vec2 uv){ vec3 c = texture(uT, uv).rgb; float pk = max(c.r, max(c.g, c.b)), l = pk*pk; return c*c*(max(l - 1., 0.)/max(l, 1e-4)); }
-float kw(vec3 c){ return 1./(1. + max(c.r, max(c.g, c.b))); }
-void main(){
-  vec2 uv = gl_FragCoord.xy*2.*uPx, d = uPx;
-  vec3 a = S(uv + d*vec2(-2., -2.)), b = S(uv + d*vec2(0., -2.)), c = S(uv + d*vec2(2., -2.));
-  vec3 e = S(uv + d*vec2(-1., -1.)), f = S(uv + d*vec2(1., -1.)), g = S(uv + d*vec2(-2., 0.)), h = S(uv), i = S(uv + d*vec2(2., 0.));
-  vec3 j = S(uv + d*vec2(-1., 1.)), k = S(uv + d*vec2(1., 1.)), l = S(uv + d*vec2(-2., 2.)), m = S(uv + d*vec2(0., 2.)), n = S(uv + d*vec2(2., 2.));
-  vec3 b0 = (e + f + j + k)*.25, b1 = (a + b + g + h)*.25, b2 = (b + c + h + i)*.25, b3 = (g + h + l + m)*.25, b4 = (h + i + m + n)*.25;
-  float w0 = .5*kw(b0), w1 = .125*kw(b1), w2 = .125*kw(b2), w3 = .125*kw(b3), w4 = .125*kw(b4);
-  o = vec4((b0*w0 + b1*w1 + b2*w2 + b3*w3 + b4*w4)/(w0 + w1 + w2 + w3 + w4), 1.);
+uniform sampler2D uT, uOld; uniform highp sampler2D uDep; uniform vec4 uHalo[16]; out vec4 o;
+void main(){   // what is over white, as light (the square of a picture value), pixel by pixel: a mean taken before the cut would lose a lamp of one pixel in one frame and find it in the next
+  ivec2 b = ivec2(gl_FragCoord.xy)*2 - 1, hi = textureSize(uT, 0) - 1; vec3 r = vec3(0.); float k = 0.;
+  for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) {
+    vec3 c = texelFetch(uT, clamp(b + ivec2(x, y), ivec2(0), hi), 0).rgb; float m = max(c.r, max(c.g, c.b)), l = m*m, e = max(l - 1., 0.);
+    float w = (x == 0 || x == 3 ? 1. : 3.)*(y == 0 || y == 3 ? 1. : 3.)/(1. + e*${GLOW.calm.toFixed(3)}); k += w; if (e > 0.) r += c*c*(e/l)*w; }
+  r /= k; if (!(r.r + r.g + r.b < 1e4)) r = vec3(0.);   // (a broken value would stay in the mean for good)
+  // the same place of the world on the picture before (Halo.pack: a row of eight for each view)
+  vec2 q = gl_FragCoord.xy*2.; int v = uHalo[11].w > 0. && q.x >= uHalo[8].x && q.y >= uHalo[8].y ? 8 : 0; float keep = uHalo[v + 3].w;
+  if (keep > 0.) {
+    vec4 R = uHalo[v]; ivec2 p = ivec2(q), hi = textureSize(uDep, 0) - 1; float z = 1.;
+    for (int y = -1; y < 1; y++) for (int x = -1; x < 1; x++) z = min(z, texelFetch(uDep, clamp(p + ivec2(x, y), ivec2(0), hi), 0).r);   // the nearest of the four
+    vec2 s = (q - R.xy)/R.zw*2. - 1.; vec3 D = uHalo[v + 1].xyz + s.x*uHalo[v + 2].xyz + s.y*uHalo[v + 3].xyz; float far = uHalo[v + 2].w/(z*2. - 1. + uHalo[v + 1].w);
+    vec4 w = mat4(uHalo[v + 4], uHalo[v + 5], uHalo[v + 6], uHalo[v + 7])*(z >= 1. || far < 0. ? vec4(D, 0.) : vec4(D*far, 1.));
+    vec2 n = w.xy/max(w.w, 1e-6); if (w.w > 0. && max(abs(n.x), abs(n.y)) < 1.) r = mix(r, textureLod(uOld, (R.xy + (n*.5 + .5)*R.zw)*.5/vec2(textureSize(uOld, 0)), 0.).rgb, keep);
+  }
+  o = vec4(r, 1.);
 }`;
+// where every view of this frame was in the last one, for the mean of the bloom (FS_BDOWN, WGSL_BLOOM)
+const Halo = {
+  u: new Float32Array(64), n: 0, w: 0, h: 0, was: [0, 1].map(() => ({ vp: new Float32Array(16), e: [0, 0, 0] })),
+  // a cut: the next picture starts anew
+  cut() { this.n = 0; },
+  // u for both views: 0 the rectangle, 1 forward and p[10], 2 right and p[14], 3 up and the share of the last picture that is kept, 4..7 the
+  // matrix from a way from the eye of now to the last picture
+  pack(w, h, dt) {
+    const u = this.u, nv = Shadow.nv, same = nv > 0 && nv === this.n && w === this.w && h === this.h && dt > 0; u.fill(0);
+    for (let i = 0; i < nv; i++) {
+      const v = Shadow.views[i], o = i * 32, q = this.was[i], M = q.vp, e = v.e, near = Math.hypot(e[0] - q.e[0], e[1] - q.e[1], e[2] - q.e[2]) < GLOW.leap;
+      u.set(v.rect, o); u.set(v.f, o + 4); u[o + 7] = v.z[0]; u.set(v.r, o + 8); u[o + 11] = v.z[1]; u.set(v.u, o + 12); u[o + 15] = same && near ? Math.exp(-dt / GLOW.hold) : 0;
+      u.set(M, o + 16); for (let k = 0; k < 4; k++) u[o + 28 + k] = M[k] * e[0] + M[4 + k] * e[1] + M[8 + k] * e[2] + M[12 + k];
+      M.set(v.vp); q.e[0] = e[0]; q.e[1] = e[1]; q.e[2] = e[2];
+    }
+    this.n = nv; this.w = w; this.h = h; return u;
+  },
+};
 const Glare = {
-  on: true, P: null, t: null, f: null, w: 0, h: 0, n: 0, k: 0, black: null,
+  on: true, P: null, t: null, f: null, T: null, F: null, i: 0, w: 0, h: 0, n: 0, k: 0, black: null,
   // the bloom of this frame (half the picture's size, with its mip levels) or a black one
   tex() { return this.live() ? this.t : this.blk(); },
   live() { return this.on && Glow.ok && this.k > 0 && this.n > 0; },
   blk() { if (!this.black) { const t = this.black = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); } return this.black; },
   size(w, h) {
     if (w === this.w && h === this.h) return; this.w = w; this.h = h;
-    if (this.t) { gl.deleteFramebuffer(this.f); gl.deleteTexture(this.t); }
+    if (this.T) for (let i = 0; i < 2; i++) { gl.deleteFramebuffer(this.F[i]); gl.deleteTexture(this.T[i]); }
+    this.T = []; this.F = []; Halo.cut();
     const bw = Math.ceil(w / 2), bh = Math.ceil(h / 2); let n = 1, bytes = 0;
     while (n < GLOW.mips && Math.min(bw, bh) >> n >= 2) n++;
-    const t = this.t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, n, gl.RGBA16F, bw, bh);
-    for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
-    const f = this.f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
-    for (let i = 0; i < n; i++) bytes += (bw >> i) * (bh >> i) * 8;
+    for (let i = 0; i < 2; i++) {   // (this frame's and the last one's, by turns)
+      const t = this.T[i] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, n, gl.RGBA16F, bw, bh);
+      for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
+      const f = this.F[i] = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    }
+    for (let i = 0; i < n; i++) bytes += (bw >> i) * (bh >> i) * 16;
     this.n = n; this.bw = bw; this.bh = bh; Mem.setTex('bloom', bytes);
   },
-  // rt.col (the picture before the post pass, linear filtering for this draw only) → what is over white at half size → its mip levels
-  run(rt, k) {
-    this.k = Glow.k > 0 ? k : 0; if (!this.on || !Glow.ok || this.k <= 0) return;   // ✨ Glow off: nothing is over white, nothing to bloom
-    this.size(rt.w, rt.h);
+  // rt.col (the picture before the post pass) → what is over white at half size → its mip levels
+  run(rt, k, dt) {
+    this.k = Glow.k > 0 ? k : 0; if (!this.on || !Glow.ok || this.k <= 0) { Halo.cut(); return; }   // ✨ Glow off: nothing is over white, nothing to bloom
+    this.size(rt.w, rt.h); this.i ^= 1; this.t = this.T[this.i]; this.f = this.F[this.i];
     const P = this.P || (this.P = compile(VS_FS, FS_BDOWN));
     gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0);
-    gl.useProgram(P.p); gl.uniform1i(P.u.uT, 0); gl.uniform2f(P.u.uPx, 1 / rt.w, 1 / rt.h);
+    gl.useProgram(P.p); gl.uniform1i(P.u.uT, 0); gl.uniform1i(P.u.uDep, 1); gl.uniform1i(P.u.uOld, 2); gl.uniform4fv(P.u.uHalo, Halo.pack(rt.w, rt.h, dt || 0));
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, rt.dep); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.T[this.i ^ 1]); gl.activeTexture(gl.TEXTURE0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.f); gl.viewport(0, 0, this.bw, this.bh);
-    gl.bindTexture(gl.TEXTURE_2D, rt.col); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.bindTexture(gl.TEXTURE_2D, rt.col);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.bindTexture(gl.TEXTURE_2D, this.t); gl.generateMipmap(gl.TEXTURE_2D);
   },
   // how strong the sum of the levels is laid over the picture, and how many levels

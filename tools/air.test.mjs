@@ -1,6 +1,6 @@
 // The light in the air, the bloom that adds up as light and the tone of the hour (58_shaft.js, 20_hdr.js, 19_tone.js; docs/ARCHITECTURE.md "Light"):
-//   node tools/air.test.mjs            PART=unit,page
-// @parts PART=unit,page
+//   node tools/air.test.mjs            PART=unit,page,halo
+// @parts PART=unit,page,halo
 //  unit  · the part of a ray inside the cone of a lamp, as the shader reckons it (its own text, run as JS), is the part a walk along the ray finds,
 //          from outside, from inside the beam, along it and across it, with a wall in the way;
 //        · the box of a beam is wound the same way for every direction of the beam: it is drawn by its far faces, so an eye inside a beam sees it
@@ -12,6 +12,8 @@
 //        · both renderers are written from the same numbers (SHAFT) and lay air, bloom and tone in the same order.
 //  page  a street at night, the eye in the beam of a car: the air of the beam is seen and nothing gets darker for it; at noon the air is lit too; round the
 //        lamps the bloom lifts the dark; the tone changes the picture; GL reports no error; the cost of each is printed.
+//  halo  a lamp a pixel or two wide, drawn without anti-aliasing before a dark wall, while the eye walks, turns and does both: the light of its halo stays
+//        level from frame to frame and lies on the lamp; it is gone soon after the lamp goes out and at once after a leap.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,7 +21,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { VM_FAST } from './vmfast.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), rd = f => fs.readFileSync(path.join(ROOT, 'src/game', f), 'utf8');
-const PART = (process.env.PART || 'unit,page').split(',');
+const PART = (process.env.PART || 'unit,page,halo').split(',');
 let bad = 0; const ok = (c, why) => { console.log((c ? 'ok   ' : 'FAIL ') + why); if (!c) bad++; };
 
 if (PART.includes('unit')) {
@@ -67,6 +69,8 @@ if (PART.includes('unit')) {
   const seq = (s, a) => a.map(x => s.indexOf(x)).every((v, i, l) => v > 0 && (!i || v > l[i - 1]));
   ok(seq(post.slice(post.indexOf('const FS_POST')), ['uShfOn > .5', 'uGlow.x > 0.', 'c = grade(c)', 'tone(c)*uLevels']), 'WebGL: the air, the bloom, the tone, then the curve of the screen');
   ok(seq(wp.slice(wp.indexOf('const WGSL_POST')).replace(/fn grade/, ''), ['pu.air.x > 0.5', 'pu.opt.z > 0.0', 'c = grade(c)', 'toneSdr(c) * lv']), 'WebGPU: the same order');
+  { const h = rd('20_hdr.js'), a = h.slice(h.indexOf('const FS_BDOWN'), h.indexOf('const Halo')), b = wg.slice(wg.indexOf('fn first'), wg.indexOf('fn first') + 3000);
+    for (const [n, t] of [['WebGL', a], ['WebGPU', b]]) ok(t.includes('GLOW.calm') && /keep/.test(t) && /< 1e4/.test(t), n + ': the halo is a mean over pixels and over time, and a broken value stays out of it'); }
   for (const k of ['n', 'far', 'k', 'sun', 'g', 'side', 'sky', 'dark', 'lamp', 'bio', 'mist', 'top']) ok(sh.split('SHAFT.' + k).length > 1 && (wg.includes('SHAFT.' + k) || k === 'mist'), 'both read SHAFT.' + k);
 }
 
@@ -95,5 +99,36 @@ if (PART.includes('page')) {
     ok(D.wet > 0 && D.wet < D.dry * .5, 'under water the same sun lights much less: ' + D.wet + ' of 255 on average, in the air ' + D.dry);
     ok(D.light.up > 1, 'the sun lights the air at noon: ' + D.light.up + ' %');
   }
+}
+if (PART.includes('halo')) {
+  const S = (await import('./shots/372.mjs')).default;
+  const RUN = `(() => {
+  const gl = document.getElementById('c').getContext('webgl2'), W = 240, H = 160, N = .35, F = 1200, p10 = (F + N) / (N - F), p14 = 2 * F * N / (N - F), SY = Math.tan(.45), SX = SY * W / H;
+  const tex = (i, f, t) => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.texStorage2D(gl.TEXTURE_2D, 1, i, W, H); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); return d => { gl.bindTexture(gl.TEXTURE_2D, x); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, H, f, t, d); return x; }; };
+  const col = tex(gl.RGBA16F, gl.RGBA, gl.FLOAT), dep = tex(gl.DEPTH_COMPONENT32F, gl.DEPTH_COMPONENT, gl.FLOAT), C = new Float32Array(W * H * 4), D = new Float32Array(W * H), px = new Float32Array(W * H);
+  const S = G.Shadow, nv = S.nv, V = S.views[0];
+  // a street seen without anti-aliasing: a lamp of s cells at z 60 before a dark wall at z 70; the eye at e, turned by yaw
+  const frame = (e, yaw, s, lit, dt, lx = 0) => {
+    const f = [Math.sin(yaw), 0, Math.cos(yaw)], r = [f[2], 0, -f[0]]; gl.activeTexture(gl.TEXTURE0);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = (x + .5) / W * 2 - 1, b = (y + .5) / H * 2 - 1, d = [0, 1, 2].map(i => f[i] + a * SX * r[i] + (i === 1 ? b * SY : 0)), t = (60 - e[2]) / d[2], hx = e[0] + d[0] * t - lx, hy = e[1] + d[1] * t, on = Math.abs(hx) < s / 2 && Math.abs(hy) < s / 2, i = y * W + x, z = on ? t : (70 - e[2]) / d[2];
+      C[i * 4] = C[i * 4 + 1] = C[i * 4 + 2] = on && lit ? 2.85 : .1; C[i * 4 + 3] = 1; D[i] = (p14 / z - p10) * .5 + .5; }
+    S.nv = 1; V.rect[0] = V.rect[1] = 0; V.rect[2] = W; V.rect[3] = H; V.z[0] = p10; V.z[1] = p14; for (let i = 0; i < 3; i++) { V.e[i] = e[i]; V.f[i] = f[i]; V.r[i] = r[i] * SX; V.u[i] = i === 1 ? SY : 0; }
+    const rows = [r.map(v => v / SX), [0, 1 / SY, 0], f.map(v => -p10 * v), f], m = V.vp; rows.forEach((R, j) => { for (let i = 0; i < 3; i++) m[i * 4 + j] = R[i]; m[12 + j] = -(R[0] * e[0] + R[1] * e[1] + R[2] * e[2]) + (j === 2 ? p14 : 0); });
+    G.Glare.run({ w: W, h: H, col: col(C), dep: dep(D) }, 1, dt); S.nv = nv;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, G.Glare.f); const w = W / 2, h = H / 2, q = new Float32Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, q);
+    let E = 0, X = 0; for (let i = 0; i < w * h; i++) { E += q[i * 4]; X += q[i * 4] * ((i % w) * 2 + 1); } const c = [lx - e[0], -e[1], 60 - e[2]], z = c[0] * f[0] + c[2] * f[2]; return [E, X / E - ((c[0] * r[0] + c[2] * r[2]) / z / SX * .5 + .5) * W];
+  };
+  const cut = () => { if (G.Halo) G.Halo.cut(); else G.Glare.w = 0; }, run = (mv, dt, s, n = 60) => { cut(); const o = []; for (let k = 0; k < n; k++) { const m = mv(k); o.push(frame(m[0], m[1], s, 1, dt)); } const a = o.slice(20), M = a.reduce((t, v) => t + v[0], 0) / a.length; return { mean: +M.toFixed(2), flick: +(Math.sqrt(a.reduce((t, v) => t + (v[0] - M) ** 2, 0) / a.length) / M).toFixed(3), off: +Math.max(...a.map(v => Math.abs(v[1]))).toFixed(2) }; };
+  const walk = k => [[.031 * k - 1, .007 * k, 0], 0], turn = k => [[0, 0, 0], .012 * (k - 30)], both = k => [[.1 * k - 3, 0, .05 * k], .007 * (k - 30)], R = {};
+  for (const [n, mv] of Object.entries({ walk, turn, both })) for (const s of [.45, .8]) R[n + ' ' + s] = { raw: run(mv, 0, s), f60: run(mv, 1 / 60, s), f30: run(mv, 1 / 30, s) };
+  cut(); let e0 = 0; for (let k = 0; k < 30; k++) e0 = frame([0, 0, 0], 0, .8, 1, 1 / 60)[0]; let e1 = 0; for (let k = 0; k < 30; k++) e1 = frame([0, 0, 0], 0, .8, 0, 1 / 60)[0]; R.out = +(e1 / e0).toFixed(3); R.leap = +(frame([100, 0, 0], 0, .8, 0, 1 / 60)[0] / e0).toFixed(3);
+  R.err = gl.getError(); G.Glare.w = 0; return JSON.stringify(R); })()`.replace(/^ *\/\/.*$/gm, '').replace(/\n/g, ' ');
+  const out = execFileSync('node', [path.join(ROOT, 'tools/shot.mjs'), ...S.start, RUN], { encoding: 'utf8', maxBuffer: 1 << 26 }), L = out.split('\n').filter(l => l.startsWith('=> {')).map(l => JSON.parse(l.slice(3))).pop();
+  if (!L) { console.log(out.slice(-3000)); ok(false, 'the page gave its numbers'); }
+  else { const { out: gone, leap, err, ...M } = L, pc = v => Math.round(v * 100) + ' %';
+    for (const [k, v] of Object.entries(M)) { const small = k.endsWith('.45') && k.startsWith('walk');   // (a lamp of half a pixel that a slow walk loses for many frames in a row is the one a mean of .2 s cannot hold)
+      ok(v.f60.flick < (small ? .35 : .14) && v.f30.flick < (small ? .45 : .2), `${k}: the halo changes by ${pc(v.f60.flick)} at 60 frames a second, ${pc(v.f30.flick)} at 30 (one frame alone: ${pc(v.raw.flick)})`);
+      ok(v.f60.off < 1 && v.f30.off < 1, `${k}: and lies on its lamp, ${v.f60.off} and ${v.f30.off} pixels off at most`); ok(Math.abs(v.f60.mean / v.raw.mean - 1) < .2, `${k}: as bright as without the mean: ${v.f60.mean} and ${v.raw.mean}`); }
+    ok(gone < .1, 'half a second after the lamp went out its halo is gone: ' + pc(gone) + ' left'); ok(leap === 0, 'and nothing of it is left after a leap: ' + leap); ok(err === 0, 'no GL error'); }
 }
 console.log(bad ? 'FAIL' : 'ok'); process.exit(bad ? 1 : 0);
