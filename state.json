@@ -14,7 +14,9 @@
   "scoot": 1,
   "townstart": 1,
   "floodnet": 1,
-  "slip": 1
+  "slip": 1,
+  "hoistride": 1,
+  "ledge": 1
  },
  "log": [
   {
@@ -189,6 +191,17 @@
    ],
    "out": 823,
    "run": "https://github.com/k06a/homy/actions/runs/53108505248"
+  },
+  {
+   "t": "2027-01-01T11:39:24.750Z",
+   "red": [
+    "rdend:123"
+   ],
+   "train": [
+    823
+   ],
+   "out": 823,
+   "run": "https://github.com/k06a/homy/actions/runs/53122336102"
   }
  ]
 }
