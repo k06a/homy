@@ -137,7 +137,7 @@ const Till = {
     if (!r.ap) {
       let gy = -1; for (let Y = r.y + 3; Y >= r.y - 5; Y--) { const id = at(Y); if (id && !L.soft[id] && !L.plant[id] && L.transp[id] !== 2) { gy = Y; break; } }
       if (gy < 0 || c.mod & (1 << (gy >> 4))) { G.drop(r); return false; }   // in the air, or a chunk the player built in: left alone
-      const g = at(gy), pm = L.pm[g], ids = []; for (let i = 1; i <= GRASS.up; i++) { const id = at(gy + i); if (L.plant[id]) ids.push(id); else if (!id) { ids.push(0); } else break; } while (ids.length && !ids[ids.length - 1]) ids.pop();
+      const g = at(gy), pm = L.pm[g], ids = []; for (let i = 1; i <= GRASS.tall; i++) { const id = at(gy + i); if (L.plant[id]) ids.push(id); else if (!id) { ids.push(0); } else break; } while (ids.length && !ids[ids.length - 1]) ids.pop();
       const was = [];
       if (K === TILL_K.plow) {
         if (pm !== MAT.grass && pm !== MAT.dirt && pm !== MAT.sand || !L.nat[g] && pm !== MAT.grass) { G.drop(r); return false; }   // only soil: not a road, a rock, a floor
@@ -205,7 +205,7 @@ const Till = {
     if (y1 >= 0 && c.mesh) for (let q = (y0 - 1) >> 4; q <= (y1 + 1) >> 4; q++) if (q >= 0 && q < LNCY) L.dirty.add(c.key * 32 + q);
   },
   // how long a record of a kind lives at most, world hours (a record of a column not loaded is forgotten after that)
-  life(r) { const K = r.tk; return K === TILL_K.plow ? TILL.plow + (GRASS.up + 1) * TILL.mow : K === TILL_K.mow ? (GRASS.up + 1) * TILL.mow : r.v ? 31 * TILL.melt : TILL.snow; },
+  life(r) { const K = r.tk; return K === TILL_K.plow ? TILL.plow + (GRASS.tall + 1) * TILL.mow : K === TILL_K.mow ? (GRASS.tall + 1) * TILL.mow : r.v ? 31 * TILL.melt : TILL.snow; },
 
   // ---- the dump truck ----
   // what earth a block gives when it is dug up (the grass turns into earth, the snow stays snow); 0 — not diggable
@@ -231,7 +231,7 @@ const Till = {
       if (n >= TILL.cap) break; const Y = y0 - d, id = L.get(x, Y, z), e = this.earth(L, id); if (!e || this.under(c, x, z)) continue;
       if (L.get(x, Y + 1, z) && !L.plant[L.get(x, Y + 1, z)] && d) continue;   // only from an open pit
       cmd = cmd || this.mk('🪣', 0);
-      for (let k = 1; k <= GRASS.up; k++) { const p = L.get(x, Y + k, z); if (!p || !L.plant[p]) break; cmd.put(L, x, Y + k, z, 0); }
+      for (let k = 1; k <= GRASS.tall; k++) { const p = L.get(x, Y + k, z); if (!p || !L.plant[p]) break; cmd.put(L, x, Y + k, z, 0); }
       cmd.put(L, x, Y, z, 0); got.set(e, (got.get(e) || 0) + 1); n++;
       if (n % 9 === 0) Crash.dust(x, Y, z, id, (hash2(x, z, 3) - .5) * 4, 3 + hash2(z, x, 4) * 3, (hash2(x, z, 5) - .5) * 4);
     }

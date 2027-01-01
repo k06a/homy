@@ -26,6 +26,7 @@ const GRASS = {
   np: 8,               // walkers in the shader
   near: 48,            // cells from the camera to a walker that parts the grass
   up: 12,              // plant cells over the ground that a wheel flattens (a sunflower is six, reeds up to ten)
+  tall: 16,            // plant cells of one plant at most: a reed on the bed of a lake is taller than one on land by the depth, and goes down whole
   under: 1,            // plant cells that stay standing under the body of a vehicle (its clearance)
   again: .06,          // world hours: a cell flattened again sooner is not written again (the rear wheels run in the front ones' track)
   flush: .2,           // seconds between writes of new tracks into the land (all the cells of a stretch remesh at once)
@@ -88,6 +89,8 @@ const Grass = {
   // (the plain earth of dirt roads and tracks, B.dirt, takes none: their traffic would keep remeshing them; mud and other soft earth do;
   // a block cut to a slope answers as the block it is cut from)
   sv(L, g) { g = Shape.base(L, g); return g === L.B.snow ? GRASS.snow : L.pm[g] === MAT.sand ? GRASS.sand : L.pm[g] === MAT.dirt && g !== L.B.dirt ? GRASS.dirt : 0; },
+  // the block at a cell of the land that is there (a question about a neighbour never makes land)
+  near: (x, y, z) => { const c = Grass.L.cols.get(ckey(x >> 4, z >> 4)); return c && y >= 0 && y < LSY ? Grass.L.cell(c, (z & 15) << 4 | (x & 15), y) : 0; },
   // ---- a record against its column: the first time it finds the ground and the plants over it, then it shows its age there ----
   show(r, T) {
     const L = this.L; if (!L) return false; const c = L.cols.get(r.ck); if (!c) { r.ap = 0; if (!r.keep) this.drop(r); return false; }   // rolled here where the land is not loaded: nobody sees it
@@ -99,14 +102,15 @@ const Grass = {
       if (c.mod & (1 << (gy >> 4))) { this.drop(r); this.bare.add(r.k); return false; }   // a chunk the player built in: left alone
       const g0 = at(gy), g = this.tint.get(-g0) || g0, ids = [];
       if (r.sh) { let n = 0; for (let i = 1; i <= GRASS.up; i++) { const id = at(gy + i); if (L.shroom[id]) n = ids.push(id); else if (!id && !n) ids.push(0); else break; } ids.length = n; if (!n) { this.drop(r); return false; } }   // a mushroom: its stems and caps (a cap may hang over air beside its stem), up to the first air over them
-      else { let n = 0; for (let i = 1; i <= GRASS.up; i++) { const id = at(gy + i); if (L.plant[id] || id === L.B.dot && L.stem(r.x, gy + i, r.z)) n = ids.push(id); else if (!id) ids.push(0); else break; } ids.length = n; }   // plants up from the ground, and what hangs over it (a sunflower's leaf beside its stalk, the middle of its head)
+      else { let n = 0; for (let i = 1; i <= GRASS.tall; i++) { const id = at(gy + i); if (L.plant[id] || id === L.B.dot && L.stem(r.x, gy + i, r.z)) n = ids.push(id); else if (!id) ids.push(0); else break; } ids.length = n; }   // plants up from the ground, and what hangs over it (a sunflower's leaf beside its stalk, the middle of its head)
       const sv = ids.length ? 0 : this.sv(L, g), tk = sv || L.pm[g] === MAT.grass;
       if (!ids.length && (r.c || !tk)) { if (!tk) this.bare.add(r.k); this.drop(r); return false; }   // a road, stone, a floor: no track (and a body over bare ground leaves none)
       r.gy = gy; r.g = g; r.ids = ids; r.sv = sv; r.ap = 1;
+      r.wat = null; if (!r.sh) for (let i = 0; i < ids.length; i++) { const w = ids[i] && L.still(r.x, gy + 1 + i, r.z, this.near); if (w) (r.wat || (r.wat = []))[i] = w; else break; }   // the water it stands in, from the bed up: it closes over the plant
     }
     const a = this.age(r, T), n = r.ids.length, st = Math.min(n, r.c + a), rut = !r.c && !r.sh && a <= (n || (r.sv ? r.sv - 1 : 0)), tg = this.trod(L, r.g), hd = this.head(L, r.ids); let ch = 0, y0 = 1e9, y1 = -1;
     const put = (Y, id) => { L.arr(c, Y >> 4)[(Y & 15) << 8 | o] = id; ch++; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; };
-    for (let i = 0; i < n; i++) { const Y = r.gy + 1 + i, cur = at(Y), want = i < st ? hd && i === st - 1 ? hd : r.ids[i] : 0; if (cur !== want && (cur === 0 || cur === r.ids[i] || cur === hd)) put(Y, want); }
+    for (let i = 0; i < n; i++) { const Y = r.gy + 1 + i, cur = at(Y), e = r.wat && r.wat[i] || 0, up = i < st, want = up ? hd && i === st - 1 ? hd : r.ids[i] : e; if (cur !== want && (up && (cur === 0 || cur === e) || cur && (cur === r.ids[i] || cur === hd))) put(Y, want); }   // (e: what fills the cell of a plant that is down, air or the water it stood in)
     const cur = at(r.gy), want = rut ? tg : r.g; if (cur !== want && (cur === r.g || cur === tg)) put(r.gy, want);
     if (ch && L.twin) L.twin.touch(L);   // (written past the doors of the land: a copy of it is staged again, 79_boom.js)
     if (ch && c.mesh) for (let cz = (r.z - 1) >> 4; cz <= (r.z + 1) >> 4; cz++) for (let cx = (r.x - 1) >> 4; cx <= (r.x + 1) >> 4; cx++) { const k = ckey(cx, cz); for (let q = (y0 - 1) >> 4; q <= (y1 + 1) >> 4; q++) if (q >= 0 && q < LNCY) L.dirty.add(k * 32 + q); }
@@ -118,7 +122,7 @@ const Grass = {
   lift(L, c, cy) {
     if (L !== this.L) return; const s = this.byCol.get(c.key); if (!s) return;
     for (const r of [...s]) {
-      if (!r.ap) continue; const y1 = r.tk ? r.gy + GRASS.up : r.gy + r.ids.length; if (r.gy >> 4 !== cy && y1 >> 4 !== cy && (r.gy - 1) >> 4 !== cy) continue;
+      if (!r.ap) continue; const y1 = r.tk ? r.gy + GRASS.tall : r.gy + r.ids.length; if (r.gy >> 4 !== cy && y1 >> 4 !== cy && (r.gy - 1) >> 4 !== cy) continue;
       this.unshow(r, c); this.drop(r); this.bare.add(r.k); if (L.twin) L.twin.touch(L);   // (the plants are back in the land: a copy of it the blasts hold is staged again)
     }
   },
@@ -129,7 +133,7 @@ const Grass = {
     const L = this.L; if (!r.ap || !L) return; c = c || L.cols.get(r.ck); if (!c) return;
     if (r.tk) return Till.unshow(L, c, r);
     const o = (r.z & 15) << 4 | (r.x & 15), tg = this.trod(L, r.g), hd = this.head(L, r.ids), at = Y => L.cell(c, o, Y), put = (Y, id) => L.poke(c, o, Y, id);
-    for (let i = 0; i < r.ids.length; i++) { const Y = r.gy + 1 + i, cur = Y < LSY ? at(Y) : -1; if (!cur || cur === hd && cur !== r.ids[i]) put(Y, r.ids[i]); }
+    for (let i = 0; i < r.ids.length; i++) { const Y = r.gy + 1 + i, cur = Y < LSY ? at(Y) : -1; if (!cur || r.wat && cur === r.wat[i] || cur === hd && cur !== r.ids[i]) put(Y, r.ids[i]); }
     if (at(r.gy) === tg) put(r.gy, r.g);
     if (c.mesh) for (let q = (r.gy - 1) >> 4; q <= (r.gy + r.ids.length + 1) >> 4; q++) if (q >= 0 && q < LNCY) L.dirty.add(c.key * 32 + q);
   },
@@ -145,7 +149,7 @@ const Grass = {
     if ((this.fT += dt) >= GRASS.flush && this.pend.length) { this.fT = 0; const P = this.pend; this.pend = []; const net = Net.role && Net.live();
       for (const r of P) if (this.cells.get(r.k) === r) { this.show(r, T); if (r.o && net && r.ap && this.cells.get(r.k) === r) this.out.push(r.x, r.y, r.z, this.cw(r)); r.o = 0; } }
     if ((this.gT += dt) >= 1) {   // regrowth: once a second every record whose next step is due
-      this.gT = 0; for (const r of [...this.cells.values()]) { if (r.ap ? T >= r.due : T - r.t > (r.tk ? Till.life(r) : (GRASS.up + 2) * GRASS.grow) && !this.L.cols.has(r.ck)) { if (r.ap) this.show(r, T); else this.drop(r); } }
+      this.gT = 0; for (const r of [...this.cells.values()]) { if (r.ap ? T >= r.due : T - r.t > (r.tk ? Till.life(r) : (GRASS.tall + 2) * GRASS.grow) && !this.L.cols.has(r.ck)) { if (r.ap) this.show(r, T); else this.drop(r); } }
       if (this.bare.size > 60000) this.bare.clear();
     }
     if ((this.sT += dt) >= GRASS.send && this.out.length) { this.sT = 0; const c = this.out; this.out = []; Net.grass(T, c); }
