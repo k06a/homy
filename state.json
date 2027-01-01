@@ -11,7 +11,8 @@
   "occ:90210": 1,
   "pano": 1,
   "rdend:123": 1,
-  "scoot": 1
+  "scoot": 1,
+  "townstart": 1
  },
  "log": [
   {
@@ -143,6 +144,17 @@
     "scoot"
    ],
    "fixed": []
+  },
+  {
+   "t": "2027-01-01T05:25:26.225Z",
+   "red": [
+    "farkeep"
+   ],
+   "train": [
+    822
+   ],
+   "out": 822,
+   "run": "https://github.com/k06a/homy/actions/runs/53078862497"
   }
  ]
 }
