@@ -764,6 +764,7 @@ const HNav = {
       const x = Math.round(zb[0] + zb[2] * a - zb[3] * d - P.ox) >> 1, z = Math.round(zb[1] + zb[3] * a + zb[2] * d - P.oz) >> 1, q = z * W + x;
       if (x >= 0 && z >= 0 && x < W && z < W && c[q] === 90) c[q] = 11;
     }
+    if (typeof Folk !== 'undefined' && Folk.stands) Folk.stands(P, c, W);   // where a car stands (77_folk_ways.js)
     const open = (x, z) => { const q = (Math.floor(z - P.oz) >> 1) * W + (Math.floor(x - P.ox) >> 1); if (q >= 0 && q < c.length && !c[q] && m[Math.floor(z - P.oz) * S + Math.floor(x - P.ox)] !== SM.BLD) c[q] = 22; };
     for (const h of P.homes) open(h.x, h.z); for (const sh of P.shops) open(sh.x, sh.z);
     for (const v of P.venues || []) open(v.x, v.z); for (const cv of P.civic || []) open(cv.x, cv.z);

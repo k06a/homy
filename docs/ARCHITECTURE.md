@@ -3037,6 +3037,10 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
     stall at work and every car park of a place the real way against the count; a car park near by the ruler and far on foot
     in the sample; the same cars made at once and in steps; red with the question taken out) and by the hours of every driven
     leg in `tools/urban.test.mjs`.
+  - **Where a car stands is no way for a walker** (`Folk.stands`): the body near the eye follows the way of its plan and looks for
+    no car on it, so the way itself must not lead through one. On the walkers' net the stalls of the car parks and the kerb bays
+    cost more than a carriageway: ways go between two cars or along the walk, and only who gets in or out steps there. A third of
+    the ways between two doors of a town crossed a stall before. Enforced by `tools/carwalk.test.mjs` (`parked`).
   - **A thing done for another reason than time gets its hours from whoever decides it** (`Folk.big`, `Folk.pairAt`): a day is
     laid out on foot and the car may only make it quicker, and in a town the car seldom is (the stall is a walk from the door,
     the streets go round): two in a car to the shop were 5 rides in 37 settlements in two weeks. So a household with a car has
