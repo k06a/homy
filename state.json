@@ -12,7 +12,9 @@
   "pano": 2,
   "rdend:123": 1,
   "scoot": 1,
-  "townstart": 1
+  "townstart": 1,
+  "floodnet": 1,
+  "slip": 1
  },
  "log": [
   {
@@ -176,6 +178,17 @@
     "pano"
    ],
    "fixed": []
+  },
+  {
+   "t": "2027-01-01T09:56:23.159Z",
+   "red": [
+    "rdstream"
+   ],
+   "train": [
+    823
+   ],
+   "out": 823,
+   "run": "https://github.com/k06a/homy/actions/runs/53108505248"
   }
  ]
 }
