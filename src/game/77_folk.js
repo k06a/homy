@@ -648,6 +648,7 @@ const Folk = {
     return this.warm(P, s, D, FOLK_WARM);
   },
   *warmG(P, s, D, ahead) {
+    if (P.spg === undefined && typeof Sport !== 'undefined') { Circus.site(P); yield 'grounds'; Sport.site(P); yield 'grounds'; }   // (they come with the plan a worker made, Settle.wplan: this is for a plan made here)
     if (!P.folk) { const g = P.pg || (P.pg = this.popG(P, s)); for (let r; !(r = g.next()).done;) yield r.value; P.pg = null; yield 'cars'; }
     if (!P.nav) { const g = P.ng || (P.ng = this.navG(P)); for (let r; !(r = g.next()).done;) yield r.value; P.ng = null; }
     if (P.own && !(P.pm && P.pm.get(D))) { const q = P.plg && P.plg.D === D ? P.plg : (P.plg = { D, g: this.poolG(P, D, ahead) }); for (let r; !(r = q.g.next()).done;) yield r.value; if (P.plg === q) P.plg = null; }

@@ -69,6 +69,7 @@ const SettleWork = {
       if (U && U.s === s && !this.pj) this.pj = U;
     }
     if (!P) return a;
+    if (typeof Sport !== 'undefined') Sport.site(P, s);   // (the grounds of its games and of the circus, a tenth of a second of work: this thread needs them for its land, the page for its people)
     P.L = null; P.s = null; delete P.zoneAt; delete P._pk; if (P.urb) delete P.urb.R;
     a.P = P; a.need = V.need; a.ops = V.ops; a.n0 = V.n0;
     return a;

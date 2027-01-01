@@ -9,6 +9,8 @@ const STRAY = { d: 14, t: 1, on: 5 };   // cells beside its way, seconds: a driv
 const RM_SWING = 4;   // cells a driver goes beside its lane to take a turn back in one go (Town.rmSharp)
 const RD_WIDE = .5;   // the wheels' lock (Vcls, sa) up to which a vehicle is too wide in its turns for the street of a village (Town.rdCar)
 const RD_VILLAGE = 450;   // vehicles an hour the street of a village lets through each way (Town.rdFlow)
+const BACK_MS = 6, BACK_S = 8;   // the saved vehicles come back: ms a frame, and after so many seconds without waiting for their models (Town.back)
+const RD_LAY = 4;   // ms a frame for the lanes of roads that have come within reach (Town.rdReady)
 const RD_FULL = 2;   // so many cars waiting to turn round at the end of a lane: it sends no more (Town.rdFull)
 const RD_HOURS = [.1, .06, .05, .05, .08, .18, .45, .85, 1, .8, .68, .7, .74, .74, .75, .82, .93, 1, .88, .66, .52, .42, .32, .2];
 const TOWN_VL = 34;
@@ -191,7 +193,7 @@ const Town = {
       for (const k of this.cars) if (k.mode === 'route' ? Math.hypot(k.x - x, k.z - z) < 70 : k.dir === dir && !k.edge === !edge && Math.abs(k.x - x) < 70) return;
       if (N && Math.abs(x - N.kx) < 40) return;
     }
-    // (traffic that comes by itself waits for its models: the same car is tried again soon; a saved car is made at once)
+    // (traffic that comes by itself waits for its models: the same car is tried again soon; a saved car is made at once, Town.back sees to its models first)
     const c = sv ? this.build(kind, x, z, yaw, { R, seed, farm: sv.fk || null, noHk: saved }) : Bake.soft(() => this.build(kind, x, z, yaw, { R, seed }), 'lane ' + seed);
     if (!c) { if (!sv && Bake.lacked) { this.carS = seed; this.carT = .3; } return; }
     c.edge = edge; c.mode = 'lane'; c.dir = dir; if (sv && sv.fk) c.fk = sv.fk;
@@ -209,6 +211,41 @@ const Town = {
       you: u ? 1 + c.units.indexOf(u) * 64 + Walk.seat : 0, rs: c.route ? Math.round(c.route.s) + 1 : 0, rt: Town.rtOf(c),
       own: c.own ? 1 : 0, vo: c.own ? c.own.vo : 0, sl: c.own ? JSON.stringify(c.inst.slots) : '', dn: Dent.dented(c) ? JSON.stringify(Dent.row(c)) : '', fk: c.fk || '',
     };
+  },
+  // THE SAVED VEHICLES COME BACK WHEN THEIR MODELS ARE THERE (docs/ARCHITECTURE.md, "No model is drawn in a frame that can wait for it").
+  // All of them in the first frame was a quarter of a second of drawing: now the workers are asked for the models of every row at once, and
+  // each rig (a row with those towed by it, Hitch) comes back whole as soon as its models are there, BACK_MS of them a frame. What has not come
+  // yet stays in pend, which is saved as it is. The rig the player sits in is made at once (who sits has to sit on something), and after
+  // BACK_S seconds so are the rest. ms: what this frame gives
+  back(p, ms) {
+    const rows = this.pend; if (!rows) return; const t = now(), late = t - (this.pendT || (this.pendT = t)) > BACK_S * 1000, G = this.rigs(rows), left = []; let n = 0;
+    try {
+      while (n < G.length) {
+        const g = G[n++];
+        if (!late && (g.some(r => r.fk && !FarmFolk.readyKey(r.fk)) || !g.some(r => r.you) && (now() - t > ms || !g.map(r => this.rowReady(r)).every(Boolean)))) { left.push(g); continue; }
+        const keep = new Set(g.map(r => r.tw).filter(Boolean)); Hitch.relink(g, g.map((r, i) => this.revive(r, p, r.tw || keep.has(i + 1), 1)));
+      }
+    } finally {   // (one that cannot be made is not tried for ever, and takes nobody with it)
+      const L = []; for (const g of left.concat(G.slice(n))) { const k = L.length; for (const r of g) L.push(r.tw ? Object.assign({}, r, { tw: r.tw + k }) : r); }
+      this.pend = L.length ? L : null; if (!this.pend) this.pendT = 0;
+    }
+  },
+  // while the body waits for its ground (Walk.arriving) the workers are asked already
+  ask(ms) { if (!this.pend || !this.ready()) return; const t = now(); for (const r of this.pend) { if (now() - t > ms) return; try { this.rowReady(r); } catch (e) { continue; } } },   // (one that cannot be made: back meets it and lets it go)
+  // the rows by rigs: those that hang on one another together, each with the numbers of its own list (tw: 1 + the place of the one that tows)
+  rigs(rows) {
+    const top = i => { for (let n = 0, k; n < rows.length && (k = rows[i].tw) && rows[k - 1]; n++) i = k - 1; return i; }, M = new Map();
+    rows.forEach((r, i) => { const k = top(i); if (!M.has(k)) M.set(k, []); M.get(k).push(i); });
+    return [...M.values()].map(I => I.map(i => { const r = rows[i]; return r.tw ? Object.assign({}, r, { tw: I.indexOf(r.tw - 1) + 1 }) : r; }));
+  },
+  // are the models of a saved row there? What is not is asked of a worker (the vehicle is made for that and let go: Bake.soft)
+  rowReady(r) {
+    Bake.soft(() => {
+      if (r.own) return this.unit(r.kind, null, r.x, r.z, r.yaw);
+      const R = RNG(r.seed); if (!r.rs) { R.chance(.5); R.chance(.5); R(); R(); }   // (as spawnCar draws them)
+      return this.build(r.kind, r.x, r.z, r.yaw, r.rs ? { seed: r.seed, solo: true, col: r.kind === 'car_bus' ? '#ffffff' : null } : { R, seed: r.seed, farm: r.fk || null, noHk: true });
+    }, 'back ' + r.seed + r.kind + r.x);
+    return !Bake.lacked;
   },
   revive(r, p, keep, saved) {
     const hk = !!(saved && r.tw && r.tk < 3);
@@ -495,38 +532,40 @@ const Town = {
       Nav.add(u, Math.max(u.len || 2, u.wid || 2) * .48 + .3, true, null); Nav.bodies[Nav.bn - 1].th = 1;   // (a thing: a cart, a post box)
     }
   },
+  owed: 0, hold: false,
+  // null: it is there already, its place is taken, or its model is asked of a worker (owed: the caller looks at the stall again)
   still(seed, x, z, y, yaw, kerb) {
     if (this.cars.some(k => k.seed === seed)) return null;
-    const R = RNG(seed), c = this.build(carPick(R), x, z, yaw + (R.chance(.2) && !kerb ? Math.PI : 0), { R, seed, solo: true }); if (!c) return null;
+    const c = Bake.soft(() => { const R = RNG(seed); return this.build(carPick(R), x, z, yaw + (R.chance(.2) && !kerb ? Math.PI : 0), { R, seed, solo: true }); }, 'still ' + seed); if (!c) { if (Bake.lacked) this.owed++; return null; }
     c.edge = false; c.mode = 'park'; c.dir = 1; c.v = 0; c.empty = true; c.still = 1; return Spawn.place(c, 'skip', y);
   },
   held(q) { return !!(q && q.vc && this.cars.includes(q.vc)); },
   lots(p) {
-    const w = this.w, h = Life.h, D = Folk.dayN(), day = h > 7.5 && h < 20.5, hb = D * 8 + (h / 4 | 0); let n = 0; for (const c of this.cars) if (c.still) n++;
+    const w0 = this.owed, w = this.w, h = Life.h, D = Folk.dayN(), day = h > 7.5 && h < 20.5, hb = D * 8 + (h / 4 | 0); let n = 0; for (const c of this.cars) if (c.still) n++;
     const s = Settle.at(w.T, p.x, p.z);
     const P = s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + Sim.visR(8, 32) ? Settle.soon(w, s) : null, nr = Sim.visR(8, 37), cap = Sim.E ? 60 : 18, urb = P && P.zones && lifeOn(w.opt, 'people');
     if (P && !(urb && !P.own)) for (const lot of P.parking) {
-      if (lot.ave) continue; const near = Math.hypot(lot.x - p.x, lot.z - p.z) < nr;
+      if (lot.ave) continue; const o = this.owed, near = Math.hypot(lot.x - p.x, lot.z - p.z) < nr;
       if (near && !lot.seen) {
         const fill = urb ? (day ? .8 : .3) : lot.shop ? (day ? .7 : .12) : day ? .6 : .4, yaw = [0, -Math.PI / 2, Math.PI, Math.PI / 2][lot.dir & 3];
-        for (const q of lot.stalls) if (n < cap && !(urb && !q.vis) && !this.held(q) && hash2(q.x, q.z, 911 + hb) < fill && this.still((hash2(q.x, q.z, 77 + D) * 4294967296) >>> 0, q.x + .5, q.z + .5, s.y, yaw)) n++;
+        for (const q of lot.stalls) if (n + this.owed - w0 < cap && !(urb && !q.vis) && !this.held(q) && hash2(q.x, q.z, 911 + hb) < fill && this.still((hash2(q.x, q.z, 77 + D) * 4294967296) >>> 0, q.x + .5, q.z + .5, s.y, yaw)) n++;
       }
-      lot.seen = near;
+      lot.seen = near && this.owed === o;
     }
     if (P && P.garages) Garage.cars(P, s, p, h, D, hb);
     if (P && P.kerb) {
       const ks = P._ks || (P._ks = new Uint8Array(P.kerb.length)), kn = Sim.visR(8, 30), kc = cap + (Sim.E ? 40 : 14);
       P.kerb.forEach((b, i) => {
         if (b.st && !b.st.vis && urb && P.own || this.held(b.st)) return;
-        const near = Math.abs(b.x - p.x) < kn && Math.abs(b.z - p.z) < kn && Math.hypot(b.x - p.x, b.z - p.z) < kn;
-        if (near && !ks[i] && n < kc && hash2(Math.round(b.x), Math.round(b.z), 913 + hb) < (day ? .42 : .62) && this.still((hash2(Math.round(b.x), Math.round(b.z), 79 + D) * 4294967296) >>> 0, b.x, b.z, s.y, b.yaw, 1)) n++;
-        ks[i] = near ? 1 : 0;
+        const o = this.owed, near = Math.abs(b.x - p.x) < kn && Math.abs(b.z - p.z) < kn && Math.hypot(b.x - p.x, b.z - p.z) < kn;
+        if (near && !ks[i] && n + this.owed - w0 < kc && hash2(Math.round(b.x), Math.round(b.z), 913 + hb) < (day ? .42 : .62) && this.still((hash2(Math.round(b.x), Math.round(b.z), 79 + D) * 4294967296) >>> 0, b.x, b.z, s.y, b.yaw, 1)) n++;
+        ks[i] = near && this.owed === o ? 1 : 0;
       });
     }
     if (Math.abs(p.z) < Sim.visR(8, 41)) for (let i = Math.floor((p.x - nr) / SLOT); i <= Math.floor((p.x + nr) / SLOT); i++) {
-      const L = this.shopLot(i); if (!L) continue; const sl = L[0].sl, near = Math.abs(sl.x0 + 60 - p.x) < nr - 10;
-      if (near && !sl.lotSeen) for (const sp of L) if (n < cap && hash2(i, sp.j, 40 + hb) < (day ? .34 : .12) && this.free(sp) && this.still((hash2(i * 8 + sp.j, 5, 500 + D) * 4294967296) >>> 0, sp.x, sp.z, LG, 0)) n++;
-      sl.lotSeen = near;
+      const L = this.shopLot(i); if (!L) continue; const o = this.owed, sl = L[0].sl, near = Math.abs(sl.x0 + 60 - p.x) < nr - 10;
+      if (near && !sl.lotSeen) for (const sp of L) if (n + this.owed - w0 < cap && hash2(i, sp.j, 40 + hb) < (day ? .34 : .12) && this.free(sp) && this.still((hash2(i * 8 + sp.j, 5, 500 + D) * 4294967296) >>> 0, sp.x, sp.z, LG, 0)) n++;
+      sl.lotSeen = near && this.owed === o;
     }
   },
   shopLot(i) {
@@ -619,10 +658,8 @@ const Town = {
     const w = this.w; if (!w || !w.inf || !this.ready()) return;
     { const E = Sim.E, f = this.feE; if (!E) this.feE = null; else if (!f || Math.hypot(E.x - f.x, E.z - f.z) > E.r * .4 || E.r > f.r * 1.25) { this.feK++; this.feE = { x: E.x, z: E.z, r: E.r }; } }
     const e = Sim.eye(p), town = Math.abs(e.z + 20) < Sim.visR(10, 32) && e.y < LG + 260;
-    if (this.pend && !(now() - (this.pendT || (this.pendT = now())) < 8000 && this.pend.some(r => r.fk && !FarmFolk.readyKey(r.fk)))) {
-      const rows = this.pend, keep = new Set(rows.map(r => r.tw).filter(Boolean)); this.pend = null; this.pendT = 0;
-      Hitch.relink(rows, rows.map((r, i) => this.revive(r, p, r.tw || keep.has(i + 1), 1)));
-    }
+    if (this.pend) this.back(p, BACK_MS);
+    const wait = this.hold = !!this.pend && this.pend.some(r => !r.fk);   // (nobody new takes the place of one that is on its way back)
     Occ.tick();
     this.cross.length = 0;
     if (lifeOn(w.opt, 'people')) Life.update(dt, p); else if (Life.fams.size) Life.reset(w);
@@ -685,10 +722,10 @@ const Town = {
       if (need > 0 && need < 3) Walk.shift(fx * need, fz * need);
     }
     Drive.tick(dt, p); this.meet(p); Lamps.tick(dt);
-    this.carT -= dt;
+    this.carT -= dt; if (wait) return;
     if (N && (this.routeT -= dt) <= 0) { this.routeT = 1.5; this.spawnRoute(e); }
-    if ((this.rdN -= dt) <= 0) { this.rdN = Sim.E ? .5 : 1.3; this.rdTraffic(e); }
-    if ((this.lotT = (this.lotT || 0) - dt) <= 0) { this.lotT = Sim.E ? .4 : 1.2; this.lots(e); this.shopCars(); }
+    if ((this.rdN -= dt) <= 0) { this.rdN = Sim.E ? .5 : 1.3; if (this.rdReady(e, RD_LAY)) this.rdTraffic(e); else this.rdN = 0; }
+    if ((this.lotT = (this.lotT || 0) - dt) <= 0) { this.lotT = Sim.E ? .4 : 1.2; const o = this.owed; this.lots(e); this.shopCars(); if (this.owed > o) this.lotT = .3; }
     else if (Garage.pend) { const g = Garage.pend; Garage.cars(g[0], g[1], e, g[2], g[3], g[4]); }
     if (this.carT <= 0) { this.carT = 1.6 + this.R() * 2; if (town && (this.cars.length < Math.round((Walk.night ? 4 : 9) * (w.T.pop || 1)) || !N && this.busDue())) this.spawnCar(e); }   // (its bus comes when it is due, whatever the roads bring)
   },

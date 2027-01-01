@@ -258,7 +258,7 @@ Object.assign(Town, {
     const hs = this.rdHs(c);   // the road ends in the home street: on along it, as from any road into the next
     if (c.rdn && !hs && !R.told && R.s > P.n - RD_TOLD && this.seen(c, p)) R.told = this.rdTold(c);
     if (c.rdn && !hs && !R.visit && R.rm == null && !R.tried && !R.teed && R.s > P.n - TEE.told && this.seen(c, p)) { R.teed = 1; if (R.next = this.tee(c)) R.tried = 1; }   // (the road ends at another one: on along that)
-    if (c.rdn && !hs && !R.visit && R.rm == null && !R.tried && R.s > P.n - 100 - c.v * c.v / 16 && this.seen(c, p)) { R.tried = 1; if (!(R.next = this.roadIn(c) || this.leave(c) || this.roam(c, 0))) { R.dead = 1; R.stops.push({ s: P.n - 32, t: 1e9, pause: 1, end: 1 }); } }
+    if (c.rdn && !hs && !R.visit && R.rm == null && !R.tried && R.s > P.n - 100 - c.v * c.v / 16 && this.seen(c, p) && (R.told || R.s > P.n - RD_LATE)) { R.tried = 1; if (!(R.next = this.roadIn(c) || this.leave(c) || this.roam(c, 0))) { R.dead = 1; R.stops.push({ s: P.n - 32, t: 1e9, pause: 1, end: 1 }); } }
     if (this.handOver(c, R.s)) return true;
     if (R.dead) { R.qs = Math.abs(c.v) < .3 && !c.enc ? (R.qs || 0) + dt : 0; if (!R.tb && (stand && st.end || R.qs > 3)) R.tb = { t: 0 }; if (R.tb) this.rdTurn(c, dt); }
     if (R.rm != null && !R.out) {

@@ -176,7 +176,7 @@ const Fest = {
     // patch of the square is the same, so a route never runs through a stall)
     for (const k of fs.fair) { const sx = Math.cos(k.yaw), sz = -Math.sin(k.yaw), fx = Math.sin(k.yaw), fz = Math.cos(k.yaw); for (let a = -5.5; a <= 5.5; a += 1) for (let b = -3; b <= 3; b += 1) { const px = k.x + sx * a + fx * b, pz = k.z + sz * a + fz * b, q = (Math.floor(pz - P.oz) >> 1) * W + (Math.floor(px - P.ox) >> 1); if (q >= 0 && q < c.length) c[q] = 0; } }
     // post boxes (79_post.js): by the door of the post office, by the square, the bus stops and the parks, on a walk with room all round
-    if (typeof Post !== 'undefined') Post.pitch(P, nv, fs, open, D, X, Z, face); P.fs = fs;
+    if (typeof Post !== 'undefined') yield* Post.pitchG(P, nv, fs, open, D, X, Z, face); P.fs = fs;
   },
   // what cart i of a town sells: the foods its culture loves are likely, its family's less, a few go everywhere
   food(s, i, R) {

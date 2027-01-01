@@ -423,7 +423,7 @@ Object.assign(Folk, {
   },
   // the body of a car: one of the looks of its class, by the seed of the household
   carBody(ag, st, y) {
-    const C = ag.car, R = RNG(C.seed), c = Town.build(C.kind, st.x, st.z, st.yaw, { R, seed: C.seed, solo: true }); if (!c) return null;
+    const C = ag.car, c = Bake.soft(() => Town.build(C.kind, st.x, st.z, st.yaw, { R: RNG(C.seed), seed: C.seed, solo: true }), 'res ' + C.seed); if (!c) return null;   // (carsTick comes again: its model is asked of a worker)
     for (const u of c.units) { u.crew = []; u.occ = []; }   // nobody rides along: its driver is a resident with a life of their own
     c.edge = false; c.mode = 'park'; c.dir = 1; c.v = 0; c.empty = true; c.still = 1; c.res = ag; c.steer = 0; return Spawn.place(c, 'skip', y);   // its place taken (a block, a car, somebody there): it is not there now
   },
@@ -454,7 +454,7 @@ Object.assign(Folk, {
       if (ag.noCar === D) continue;
       const st = this.carAt(P, ag, D, h - (ag.lag || 0), p, o); if (st === undefined) continue;
       if (!st || Sim.level(st.x, st.z, FOLK_CAR_R, c ? (c.lv || SIM.COARSE) : 0) === SIM.PLAN) { if (c) { Sim.mend(c.id); const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); cb.delete(ag.i); } ag.lag = 0; continue; }
-      if (!c) { if (made >= (Sim.E ? 6 : 2)) continue; made++; c = this.carBody(ag, st, y); if (!c) continue; c.id = 'fcar:' + ag.i; cb.set(ag.i, c); }
+      if (!c) { if (Town.hold || made >= (Sim.E ? 6 : 2)) continue; c = this.carBody(ag, st, y); if (c || !Bake.lacked) made++; if (!c) continue; c.id = 'fcar:' + ag.i; cb.set(ag.i, c); }
       c.resMv = st.mv;
       if (st.mv) {
         const sg = st.rev ? -1 : 1, fx = Math.sin(c.yaw) * sg, fz = Math.cos(c.yaw) * sg, hl = c.len / 2;

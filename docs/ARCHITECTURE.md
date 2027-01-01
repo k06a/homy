@@ -179,7 +179,10 @@ trains until nobody waits:
    sides. Any other conflict is a real one: the PR leaves the queue with the files named.
 2. **The tests**: every test (`tests.yml`: bundle check, 18 shares, about 25 minutes) on the tip of the train, which is exactly the
    state main will have. Failed jobs run once more; a test that passes the second time is written down as flaky.
-   Every run of the shares does the same by itself (`RETRY=1`, tools/test.mjs). A test that is known to fail waits in `tools/skip.json`
+   Every run of the shares does the same by itself (`RETRY=1`, tools/test.mjs). **What is red on main is not tried twice** (`tools/red.mjs`:
+   the `red` list of `state.json` on the branch `queue-data`): its answer is known, and one such test, waiting a quarter of an hour each
+   time, took a share past its limit of 70 minutes, where the log names no test and the round is lost. A run in which nothing else failed
+   is not run again either. A test that is known to fail waits in `tools/skip.json`
    with the day and the reason: the shares leave it out, the summary of the run lists it, and the list only gets shorter
    (`tools/skip.test.mjs`). A bar in milliseconds is measured on a free machine; on a runner, where tests share the cores, it only
    catches a growth of several times. The bundle check compares what is in the page (`build/same.mjs`), not its bytes: zlib packs one
@@ -3895,8 +3898,8 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   ends the pass (`Bake.lack`), and so does `Town.make` for a catalog model. **A maker that comes again keeps its seed:** a second
   try with another seed asks for other bodies and other looks and never ends. The traffic of the roads has a seed for every
   car of its timetable (`Town.rdMake`: `Town.build(..., { seed, soft: 1 })`); the traffic that comes by itself keeps the seed of
-  the car it lacked (`Town.carS`, `Bake.lacked`) and tries it again in a third of a second. Who cannot come again (a saved car,
-  a tap of the player) gets the car at once, drawn here. A body a worker has just drawn is not swept away with the bodies nobody
+  the car it lacked (`Town.carS`, `Bake.lacked`) and tries it again in a third of a second. Who cannot come again (a tap of the
+  player, the car the player sits in) gets the car at once, drawn here. A saved car can wait: see "A game resumed starts with frames" below. A body a worker has just drawn is not swept away with the bodies nobody
   uses before its maker has come for it (`Cars.gc`). The flight over a motorway (build 688) met 430 ms of car bodies in one
   frame; with the rule the longest `Town.update` of that flight is 33 ms. Still drawn in a frame, by the same measure: parked
   cars (a lot is filled once, when it comes into sight), the crew of an airliner, the furniture of a house. Test:
@@ -4264,6 +4267,16 @@ Rules found by the reports of one phone (10 frames a second in a world played fo
   each wheel (`Town.hAt`).
 - **Who only looks makes nothing.** A map that drew land nobody has made yet made the roads of it, in the frame, for a second and more, to know
   the colour of one field. A look sets `Terr.blind`, and what is not told yet has no field until it is (`Field.told`).
+- **A game resumed starts with frames: what a place needs on the first look comes as it comes at any other time.** The first second in a town
+  asked for everything at once, and the town froze for 110 to 290 ms several times over. Each of these has its own way now. The saved vehicles
+  (`Town.back`): their models are asked of the workers together, while the body still waits for its ground (`Town.ask`), and a rig comes back whole
+  when its models are there, `BACK_MS` a frame; until then its rows stay in `Town.pend`, which is saved as it is, and nobody new takes its place
+  (`Town.hold`). Standing cars of stalls, kerbs and car parks (`Town.still`) and the cars of residents (`Folk.carBody`) are makers that come again:
+  a stall whose car was not there is not ticked off (`Town.owed`). The lanes of the roads are laid `RD_LAY` ms a frame before the traffic is placed
+  on them (`Town.rdReady`), so the traffic is the same. What a worker works out for its own land anyway comes with the plan of the town (the
+  grounds of games and of the circus, `Settle.wplan`). A driver near the end of his road waits for the net of the streets while there is road left
+  (`RD_LATE`). The post boxes are looked for a row at a time (`Post.pitchG`). The sliced way and the way at once are one code and give one
+  world. (`tools/townstart.test.mjs`, `tools/revive.test.mjs` 2c, `tools/inframe.test.mjs` 5, `tools/planwork.test.mjs`.)
 
 ### One queue builds the world
 

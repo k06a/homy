@@ -448,7 +448,7 @@ const Walk = {
       }
     }
     if (!this.arr && this.unplanned()) this.arr = { t0: now(), n: 3 };
-    if (this.arr && this.arriving()) return;
+    if (this.arr && this.arriving()) { Town.ask(BACK_MS); return; }
     // Materialize starter pets once home lot columns are in w.cols so Game.enter stays instant (< 150 ms)
     // (all of them and the ring round them: the pets look for their floor all over the lot, and a column that is not there would be
     // made here, in this frame; the workers make the columns of the lot now, Land.genOk)
