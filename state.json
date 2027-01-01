@@ -13,14 +13,15 @@
   "rdend:123": 1,
   "scoot": 1,
   "townstart": 1,
-  "floodnet": 1,
+  "floodnet": 2,
   "slip": 1,
-  "hoistride": 2,
+  "hoistride": 3,
   "ledge": 1,
   "keepright:20261139": 1,
   "bridge": 1,
   "keepright:20261140": 1,
-  "ridelook": 1
+  "ridelook": 1,
+  "lightwin": 1
  },
  "log": [
   {
@@ -239,6 +240,17 @@
     825
    ],
    "run": "https://github.com/k06a/homy/actions/runs/53168902550"
+  },
+  {
+   "t": "2027-01-01T21:43:03.745Z",
+   "red": [
+    "townstart"
+   ],
+   "train": [
+    825
+   ],
+   "out": 825,
+   "run": "https://github.com/k06a/homy/actions/runs/53185614476"
   }
  ]
 }
