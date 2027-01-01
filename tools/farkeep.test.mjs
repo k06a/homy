@@ -35,9 +35,10 @@ try {
   await start();
   assert(await ev('G.FarCache.on && G.LodPool.ok'), 'the store and the workers are on');
   await until('G.FarCache.put0 >= 40 && G.MeshW.sent >= 300', 'far tiles kept and chunks meshed');
-  // (a tile is counted when its worker hands it over and written a little later: the store is asked until it has caught up;
+  // (the page counts a tile when its worker tells of it, the store has it a little sooner or later: on a busy machine the page's count
+  // was 9 and the store held 17. Both are asked, one right after the other, until they agree;
   // the tiles of the view behind the menu are of another world, G.FarCache.put0 counts them too)
-  let s, K; for (let i = 0; i < 40; i++) { await sleep(1500); s = await ev('Object.assign({ kept: [...G.FarCache.have].filter(k => k.startsWith(G.FarCache.ns + "|")).length, built: G.LodPool.cnt, sent: G.MeshW.sent, msgs: G.MeshW.msgs, b: G.FarCache.b }, __S)'); K = await keys(); if (K && K.length >= s.kept * .97) break; }
+  let s, K; for (let i = 0; i < 40; i++) { await sleep(1500); K = await keys(); s = await ev('Object.assign({ kept: [...G.FarCache.have].filter(k => k.startsWith(G.FarCache.ns + "|")).length, built: G.LodPool.cnt, sent: G.MeshW.sent, msgs: G.MeshW.msgs, b: G.FarCache.b }, __S)'); if (K && Math.abs(K.length - s.kept) <= K.length * .03) break; }
   console.log('mesher:', s.chunks, 'chunks in', s.packs, 'messages (' + (s.chunks / s.packs).toFixed(1), 'a message), copied instead of handed over:', s.copied);
   assert(s.chunks >= 300 && s.chunks <= s.sent, 'the chunks were seen on their way'); assert(s.chunks / s.packs >= 4, 'chunks cross in packs, not one a message'); assert.equal(s.copied, 0, 'every padded copy is handed over');
   console.log('far tiles: built', s.built, 'kept', s.kept, 'in the store', K && K.length, 'written by the page', s.puts);
@@ -45,7 +46,9 @@ try {
   assert(K.every(k => k[0] && k[1] > 0), 'every kept tile is whole'); const bytes = K.reduce((a, k) => a + k[1] + 64, 0); assert(Math.abs(bytes - s.b) <= Math.max(s.b, bytes) * .15, `the page's count of the store (${s.b}) is its size (${bytes})`);
   // 3. the same world opened again: its tiles are read
   // (a world opened again is not the namespace of the world just made: the page opens its save)
-  await page.goto('about:blank'); await start(); await until('G.FarCache.put0 >= 40', 'far tiles of the opened world kept'); await sleep(1500);
+  await page.goto('about:blank'); await start(); await until('G.FarCache.have && [...G.FarCache.have].filter(k => k.startsWith(G.FarCache.ns + "|")).length >= 80', 'far tiles of the opened world kept'); await sleep(1500);
+  // (80 tiles of this very world: put0 counts the menu's view too, so 40 of it could be 18 of the world, and the reads waited for below
+  // could never be 20. What is asked before the list of the store is read is built anew, so not every tile kept is read)
   await page.goto('about:blank'); await start(); await until('G.FarCache.hit >= 20', 'kept tiles read back');
   const h = await ev('[G.FarCache.hit, G.LodPool.cnt, __S.puts]'); console.log('started again: read from the store', h[0], 'built', h[1]);
   assert.equal(h[2], 0, 'the page writes no far tile');
