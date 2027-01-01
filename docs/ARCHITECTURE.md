@@ -454,6 +454,23 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   rule above), and the bodies in the way of the lamps that stand still (their light is the flood fill of the volume, which has no
   direction to ask along). Test: `tools/lampshade.test.mjs` (`unit`: the law in numbers for a car, a person, an animal, a bus across
   the street, a tilted body, the lamp's own body, a body inside another, a body known from the last frame; `page`: a street at night).
+- **The light in the air, the bloom and the tone are the light of the world seen once more, never lights of their own.** Three steps
+  between the scene and the screen, in this order, each with a switch in the code and none in the menu (they are one look of the
+  game): the air (`Shaft`, `src/game/58_shaft.js`), the bloom (`Glare`, `src/game/20_hdr.js`), the tone (`Tone`, `src/game/19_tone.js`).
+  *The air* asks what already lights the ground: the shadow maps for the sun and the moon, the clouds over the point, the light
+  volume for lamps that stand still, the list of moving lights with the bodies in their way. A new lamp gets its beam in the air by
+  being in one of those, and nobody places a shaft or a cone by hand. It is walked at half the size of the picture with few steps,
+  each pixel starting at another place, and the mean of the neighbours at the same depth hides the steps; the sky keeps a part of it
+  only, for it is painted with the light of its own air. A beam is drawn from inside as well as from beside: its box by the far
+  faces, whatever way it points. *The bloom adds as light adds*: squares of the picture values are summed, so a lamp has a halo in
+  the dark and none on a sunlit wall; a sum of picture values had to be so weak not to wash the day out that a neon sign had no halo
+  at all. *The tone* is one formula for every pixel (slope, offset, power, saturation, a gentle contrast), and its numbers are rows of
+  a table by hour, cloud and land that are blended and eased, never switched. It keeps the order of greys and the strength of what
+  shines. Both renderers read the same tables (`src/game/20_wgpu_air.js` is the twin; it has no cones of moving lamps because that
+  renderer draws no moving lamps yet). What each costs on a device is a line of `?perf=gpu`. Built on Vos, "Volumetric Light Effects
+  in Killzone: Shadow Fall" (GPU Pro 5, 2014), Kulla and Fajardo (EGSR 2012) for the steps in a beam, Jimenez (SIGGRAPH 2014) for the
+  bloom, the ASC CDL for the tone. Test: `tools/air.test.mjs` (`unit`: the ray in a cone against a walk along it, the winding of the
+  box, the tone at every hour; `page`: the eye in the beam of a car at night), `tools/wgpu.test.mjs`.
 - **Move work to the GPU only where the frame spends it.** Measured on 2026-12-02 (M5 Max, `?lbench`, `src/game/99_zbench.js`): particles,
   waves (already in a shader) and clouds cost < 0.2 ms of a ~24 ms CPU frame, so WebGPU compute cannot win there; WebGL2 and WebGPU share
   no resources, so a WebGPU result reaches a WebGL texture only through the CPU. Measure before porting (`?lbench`, a GPU timer per frame,
@@ -578,7 +595,7 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   and `shMove` of `FS_MAIN` in `src/game/20_gl.js`). A map of the sun's shadows is a box: a square across the light and a range
   along it. Outside the box, in any of the three directions, the map says nothing: the next, larger map is asked, and past the last
   one the light is the open sky of the light volume, exactly as with the shadows off. Never is a point in the shade because a map
-  has nothing there (the cleared depth is no caster), and every new reader of the maps (the beams of the post pass are one) tests
+  has nothing there (the cleared depth is no caster), and every new reader of the maps (the light in the air, `shMap()` in 58_shaft.js, is one) tests
   the range along the light together with the square. The rays of the sun are parallel, so a shadow keeps the size of its caster
   at any height, for whatever casts (a person, a car, a dragon, a plane, the player's own body): what changes with the height is
   how dark it is, by the share of the sun's disc (0.53° across, `SUN_DISC`) the caster covers as seen from the lit texel, counted

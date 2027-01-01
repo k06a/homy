@@ -722,17 +722,13 @@ precision highp float;
 uniform sampler2D uTex; uniform highp sampler2D uDep;
 uniform vec2 uRes; uniform float uK, uNear, uFar, uOutline, uLevels, uFogD, uOrtho;   // uOrtho: the depth is linear (the map seen from straight above)
 uniform vec4 uOccP;   // the map in play mode: the player in pixels (x, y), the radius of the screened circle, the depth over the player's head
-// Beams of light: where the air between the eye and what it sees is lit by the sun, it glows a little; where it is in shade, it does not.
-// A ray that keeps crossing from light to shade and back (under a crown with gaps, behind a fence) glows much more: there the beams
-// are seen one by one. uRay.rgb — the colour of the glow, uRay.a — the number of views in the picture (two eyes in VR), each with its rectangle and its rays
-uniform highp sampler2DArray uShT; uniform mat4 uShM[2]; uniform vec4 uRay, uVw[2]; uniform vec4 uShL; uniform vec3 uRayL, uVE[2], uVF[2], uVR[2], uVU[2]; uniform vec2 uVZ[2];
-float lit(vec3 a, vec3 b, float l){ return max(abs(a.x), abs(a.y)) < .97 && a.z < 1. ? step(a.z*.5 + .5, texture(uShT, vec3(a.xy*.5 + .5, uShL.x)).r) : max(abs(b.x), abs(b.y)) < .97 && b.z < 1. ? step(b.z*.5 + .5, texture(uShT, vec3(b.xy*.5 + .5, uShL.y)).r) : l; }   // outside the box of a map (also along the light) the next one answers
 // What is over white (19_glow.js, 20_hdr.js): uBloom — the bloom with its mip levels, uGlow: x — its strength, z — the top of the HDR range (E), w — the levels.
 // o — the picture for an ordinary screen (the tone curve: up to white as it was, over it the hue washed towards white), o2 — the
 // codes of the HDR picture (value / E, in the same whole steps)
 uniform sampler2D uBloom; uniform vec4 uGlow;
 vec3 tone(vec3 c){ float pk = max(c.r, max(c.g, c.b)); if (pk <= 1.) return c; return mix(c/pk, vec3(1.), clamp((pk - 1.)/${GLOW.white.toFixed(2)}, 0., 1.)*${GLOW.wmax.toFixed(2)}); }
-layout(location=0) out vec4 o; layout(location=1) out vec4 o2;
+uniform sampler2D uShf; uniform float uShfOn;   // the light in the air at half the size (58_shaft.js)
+${TONE_GLSL}layout(location=0) out vec4 o; layout(location=1) out vec4 o2;
 float W(ivec2 p){ p = clamp(p, ivec2(0), ivec2(uRes) - 1); float d = texelFetch(uDep, p, 0).r; return uOrtho > .5 ? uNear + d*(uFar - uNear) : (uFar - d*(uFar - uNear))/(uNear*uFar); }
 const float B[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 void main(){
@@ -752,24 +748,16 @@ void main(){
     e *= clamp(m/.24, 0., 1.); }   // (.5: none; a place of the land half way through its dissolve writes .5 too and fades to .74 at either end, so its outlines go and come back by degrees; a blend over an opaque pixel leaves .75 or more)
   c *= 1. - .45*smoothstep(.03, .09, e)*uOutline*(1. - step(uFogD*.45, 1./w));   // no outlines where the land goes over into the sky (uFogD*.45: where that begins), nor far under water
   float th = (B[(p.x & 3) + (p.y & 3)*4] + .5)/16.;
-  if (uRay.a > .5) {
-    int v = uRay.a > 1.5 && float(p.x) >= uVw[1].x && float(p.x) < uVw[1].x + uVw[1].z && float(p.y) >= uVw[1].y ? 1 : 0;
-    vec2 q = (vec2(p) + .5 - uVw[v].xy)/uVw[v].zw*2. - 1.;
-    if (max(abs(q.x), abs(q.y)) <= 1.) {
-      vec3 dir = uVF[v] + q.x*uVR[v] + q.y*uVU[v]; float len = length(dir);
-      float dist = min(uVZ[v].y/(texelFetch(uDep, p, 0).r*2. - 1. + uVZ[v].x)*len, 176.);   // the first 35 m of the ray
-      vec3 e = uVE[v], f = e + dir/len*dist;
-      vec3 a0 = (uShM[0]*vec4(e, 1.)).xyz, b0 = (uShM[0]*vec4(f, 1.)).xyz, a1 = (uShM[1]*vec4(e, 1.)).xyz, b1 = (uShM[1]*vec4(f, 1.)).xyz;
-      float s = 0., tr = 0., was = 1.;
-      for (int i = 0; i < 16; i++) { float k = (float(i) + th)/16., l = lit(mix(a0, b0, k), mix(a1, b1, k), 1.); s += l; tr += abs(l - was); was = l; }
-      float cs = max(dot(dir/len, uRayL), 0.);
-      c += uRay.rgb*(s/16.)*(dist/176.)*(.3 + .7*cs*cs*cs*cs)*(1. + 4.*clamp((tr - 2.)/6., 0., 1.));   // looking towards the sun the air is brightest
-    }
-  }
+  if (uShfOn > .5) {   // the air: the texels of the half picture around, those at this depth (1/z is even over a flat face, W)
+    ivec2 a = p >> 1, r = p & 1, hi = textureSize(uShf, 0) - 1; vec4 s = vec4(0.); float k = 0.;
+    for (int y = 0; y <= r.y; y++) for (int x = 0; x <= r.x; x++) { ivec2 q = min(a + ivec2(x, y), hi); float g = max(1e-3, 1. - 6.*abs(W(q*2) - w)/max(w, 1e-4)); s += texelFetch(uShf, q, 0)*g; k += g; }
+    s /= k; c = c*s.a + s.rgb; }
   if (uGlow.x > 0.) { vec2 uv = (vec2(p) + .5)/uRes; vec3 b = vec3(0.);   // the bloom: its mip levels summed, each as a tent of four bilinear taps
     for (int i = 0; i < 6; i++) { if (float(i) >= uGlow.w) break; vec2 t = .5/vec2(textureSize(uBloom, i)); float l = float(i);
       b += textureLod(uBloom, uv - t, l).rgb + textureLod(uBloom, uv + t, l).rgb + textureLod(uBloom, uv + vec2(t.x, -t.y), l).rgb + textureLod(uBloom, uv + vec2(-t.x, t.y), l).rgb; }
-    c += b*.25*uGlow.x; }
+    // (light adds as light; the foot of the halo is eased, or the root shows the edge of the blur)
+    b *= .25*uGlow.x; vec3 a = max(c, 0.); float m = max(b.r, max(b.g, b.b)); c = sqrt(a*a + b*(m/(m + .03))); }
+  if (uGrS.a >= 0.) c = grade(c);
   float pk = max(c.r, max(c.g, c.b)); vec3 hc = pk > uGlow.z ? c*(uGlow.z/pk) : c;
   o2 = vec4(floor(hc*uLevels + th)/uLevels/uGlow.z, 1.);
   c = floor(tone(c)*uLevels + th)/uLevels;
@@ -1105,14 +1093,16 @@ const Render = {
   post(rt) {
     const hl = Hdr.live(); if (!hl) Hdr.hide();
     Puddle.run(rt);   // what stands in the puddles (19_puddle.js)
+    Shaft.run(rt);   // the light in the air (58_shaft.js)
     Glare.run(rt, hl ? GLOW.bloomHdr : GLOW.bloom);   // what is over white spills around (20_hdr.js)
     // post-processing (outlines + dithering), also at the low resolution
     gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo2); gl.viewport(0, 0, rt.w, rt.h); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     gl.useProgram(PPOST.p); const u = PPOST.u;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rt.col); gl.uniform1i(u.uTex, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, rt.dep); gl.uniform1i(u.uDep, 1);
-    Shadow.post(u); gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, this.ortho ? 0 : this.near); gl.uniform1f(u.uFar, this.ortho || this.far); gl.uniform1f(u.uOrtho, this.ortho ? 1 : 0); gl.uniform4fv(u.uOccP, this.occP || OCC0); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uFogD, this.fogD || 1e9); gl.uniform1f(u.uLevels, 48);
-    gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, Glare.tex()); gl.uniform1i(u.uBloom, 13); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(u.uGlow, Glare.gain(), hl ? 1 : 0, GLOW.E, Glare.levels());
+    gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, Shaft.tex()); gl.uniform1i(u.uShf, 12); gl.uniform1f(u.uShfOn, Shaft.live); Tone.uni(u);
+    gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, this.ortho ? 0 : this.near); gl.uniform1f(u.uFar, this.ortho || this.far); gl.uniform1f(u.uOrtho, this.ortho ? 1 : 0); gl.uniform4fv(u.uOccP, this.occP || OCC0); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uFogD, this.fogD || 1e9); gl.uniform1f(u.uLevels, 48);
+    gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, Glare.tex()); gl.uniform1i(u.uBloom, 13); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(u.uGlow, Glare.gain(), 0, GLOW.E, Glare.levels());
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (hl) Hdr.present(rt);   // the HDR twin to its canvas (20_hdr.js); the usual picture still goes to the WebGL canvas (frame)
   },
