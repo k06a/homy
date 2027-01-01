@@ -12,6 +12,8 @@
 //            in to the door of its home, and from the stall at work to the door of the job, is no longer than the plan counts for
 //            it; so is the way from the car park of a place (Folk.lotOf) to the place, for every shop and every home of the town;
 //   asked  — the sample has places whose nearest car park by the ruler is not their car park (else the rule is not asked anything);
+//   parked — no way between two doors runs through a stall or a kerb bay (Folk.stands): the body near the eye follows its way and does
+//            not look for cars, and residents crossed a row of stalls through the cars that stood there;
 //   steps  — the census gives the cars in steps (Folk.popG): made at once and made a step a call, the cars and their stalls are the same.
 const GW = String((await import('./genv.mjs')).GW); process.env.GW = process.env.GW || GW;
 const city = await import('./city.mjs');
@@ -42,7 +44,7 @@ const F = X.Folk, { WALKX, REACH } = X.K, V = +(process.env.V || 0); let fails =
   console.log(`walk: open ${open.toFixed(0)}, across ${diag.toFixed(0)}, round the wall ${round.toFixed(0)} (least ${least.toFixed(0)}), none within 150; a search in ${n} steps is not touched`); }
 
 // stalls, asked, steps: in towns
-{ let cars = 0, jobs = 0, places = 0, other = 0, none = 0, worst = -1e9, walled = 0;
+{ let cars = 0, jobs = 0, places = 0, other = 0, none = 0, worst = -1e9, walled = 0, ways = 0, through = 0;
   const key = P => P.own.map(a => [a.i, a.car.st.id, a.car.kind, a.job.st ? a.job.st.id : '-'].join(':')).join(' ');
   for (const o of [{ style: 'medit', kind: 2, layout: 'grid', seed: 10 }, { style: 'modern', kind: 2, layout: 'grid', seed: 11 }, { style: 'nordic', kind: 2, layout: 'organic', seed: 5 }, { style: 'euro', kind: 1, layout: 'grid', seed: 3 }]) {
     const name = `${o.style} ${o.kind} ${o.layout} ${o.seed}`, mk = () => { const L = city.fakeLand(X, null), s = city.town(X, L, o); return { s, P: X.Settle.plan(L, s) }; };
@@ -52,6 +54,11 @@ const F = X.Folk, { WALKX, REACH } = X.K, V = +(process.env.V || 0); let fails =
     for (const pl of P.shops.map(sh => F.shopPl(sh)).concat(P.hh.map(hh => hh.pl))) {
       const lot = F.lotOf(P, pl); let near = null, bd = REACH; for (const l of P.pools) { const d = Math.hypot(l.x - pl.x, l.z - pl.z); if (d < bd) { bd = d; near = l; } }
       if (!near) continue; places++; if (!lot) { none++; continue; } if (lot !== near) other++; far(lot.pool[0], pl, 'the car park of a place is far from it'); }
+    // parked: no way between two doors runs through the place of a car
+    { const pls = P.shops.map(sh => F.shopPl(sh)).concat(P.hh.map(hh => hh.pl)), own = [...P.parking.flatMap(l => l.stalls.map(q => [q.x + .5, q.z + .5, l.dir & 1 ? Math.PI / 2 : 0])), ...(P.kerb || []).map(b => [b.x, b.z, b.yaw])], o = {};
+      for (let i = 0; i < 240; i++) { const A = pls[i * 7 % pls.length], B = pls[(i * 13 + 5) % pls.length]; if (A === B) continue; const r = F.route(P, A, B); F.rc.clear(); if (!r || r.bad) continue; ways++; let hit = null;
+        for (let d = 0; d < r.len && !hit; d += .5) { F.along(r, d, o, 0, 0); hit = own.find(([x, z, yaw]) => { const dx = o.x - x, dz = o.z - z, fx = Math.sin(yaw), fz = Math.cos(yaw); return Math.abs(dx * fx + dz * fz) < 9 && Math.abs(dx * fz - dz * fx) < 3.5; }); }
+        if (hit) { through++; if (V) console.log(`  ${name}: a way from (${Math.round(A.x)}, ${Math.round(A.z)}) to (${Math.round(B.x)}, ${Math.round(B.z)}) runs through the stall at (${hit[0]}, ${hit[1]})`); } } }
     // asked: the car parks of the plan within reach of a shop by the ruler and out of it on foot
     for (const sh of P.shops) for (const l of P.parking) { const q = l.stalls[0], pl = F.shopPl(sh); if (!q || !l.ok) continue; const d = Math.hypot(q.x - pl.x, q.z - pl.z); if (d > REACH) continue; const r = F.route(P, F.stallPl(q), pl); F.rc.clear();
       if (r.len > d * WALKX + 30) { walled++; if (V) console.log(`  ${name}: ${sh.kind} (${Math.round(pl.x)}, ${Math.round(pl.z)}) and the car park at (${q.x}, ${q.z}): ${d.toFixed(0)} cells by the ruler, ${r.len.toFixed(0)} on foot`); } }
@@ -59,6 +66,7 @@ const F = X.Folk, { WALKX, REACH } = X.K, V = +(process.env.V || 0); let fails =
     const k0 = key(P), T = mk(); F.reset(); const g = F.popG(T.P, T.s); let n = 0; while (!g.next().done) n++; const k1 = key(T.P);
     if (k0 !== k1) fail(`${name}: the cars of a census made in ${n} steps are not the cars of one made at once`);
   }
+  if (!ways || through) fail(`parked: ${through} of ${ways} ways between two doors run through the place of a parked car`); else console.log(`parked: none of ${ways} ways between two doors runs through the place of a parked car`);
   if (!walled) fail('asked: no car park of the sample is near a shop by the ruler and far from it on foot: the rule was asked nothing');
   console.log(`stalls: ${cars} cars and ${jobs} stalls at work, ${places} places with a stall in reach (${other} have another one than the nearest by the ruler, ${none} none near on foot), all within the count (the nearest to it by ${(-worst).toFixed(0)} cells); ${walled} times a car park is near a shop by the ruler and far on foot, and is nobody's for it`); }
 console.log(fails ? 'FAILED' : 'ok: a stall is the stall of a place by the walk between the two');

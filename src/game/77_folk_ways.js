@@ -7,6 +7,7 @@
 // Folk.along(r, d, o) is the point of a way after d cells of it. Folk.walk(P, A, B, max) is how long the way is, for whoever needs the
 // number and not the way (is this stall near that door on foot: Folk.walkOk): a few ms at most, at once.
 const FOLK_WAYS = 8;      // searches of ways that may begin in a frame (they end by the hour Folk.due)
+const FOLK_STAND = { w: 5, l: 11, c: 120 };   // the place a standing car takes: half its width and length with room for a body, the cost of a node there
 Object.assign(Folk, {
   rq: null, due: Infinity,   // the search that is not done yet { key, g }; the hour (ms of now()) the searches of this frame end at
   // The walking grid of a settlement: one node is 2×2 cells. cost × 10 of stepping on it (0 — no way): sidewalks, squares and paths 10, a zebra crossing 11,
@@ -49,6 +50,7 @@ Object.assign(Folk, {
       for (let q = 0; q < W * W; q++) if (near[q] && c[q] < 90) c[q] = Math.min(89, c[q] + (near[q] === 1 ? 12 : 4));
     }
     for (const zb of P.zeb || []) for (let d = -zb[4]; d <= zb[4]; d++) for (let a = -2; a <= 2; a++) { const x = Math.round(zb[0] + zb[2] * a - zb[3] * d - P.ox) >> 1, z = Math.round(zb[1] + zb[3] * a + zb[2] * d - P.oz) >> 1, q = z * W + x; if (x >= 0 && z >= 0 && x < W && z < W && c[q] === 90) c[q] = 11; }
+    this.stands(P, c, W);
     const open = (x, z) => { const q = (Math.floor(z - P.oz) >> 1) * W + (Math.floor(x - P.ox) >> 1); if (q >= 0 && q < c.length && !c[q] && m[Math.floor(z - P.oz) * S + Math.floor(x - P.ox)] !== SM.BLD) c[q] = 22; };
     for (const h of P.homes) open(h.x, h.z); for (const sh of P.shops) open(sh.x, sh.z); for (const v of P.venues || []) open(v.x, v.z); for (const c of P.civic || []) open(c.x, c.z);
     if (typeof Fest !== 'undefined') yield* Fest.onNavG(P, { W, c });   // street-food carts are walls from the first route on (79_fest.js)
@@ -65,6 +67,21 @@ Object.assign(Folk, {
       }
     }
     P.nav = { W, c };
+  },
+  // Where a car stands is no way for a walker: the stalls of the car parks and the kerb bays cost more than a carriageway, so a way goes
+  // round them, between two cars or along the walk, and only who gets in or out steps there. The body near the eye follows its way
+  // (Sim.walk with no search of its own), and a row of stalls used to be crossed as if it were an empty yard, through the parked cars.
+  // Not a wall: an old plan may shut a door behind its stalls, and a worse way is better than none
+  stands(P, c, W) {
+    const put = (x, z, yaw) => {
+      const fx = Math.sin(yaw), fz = Math.cos(yaw), R = FOLK_STAND.l + 1, x0 = Math.floor(x - R - P.ox) >> 1, x1 = Math.floor(x + R - P.ox) >> 1, z0 = Math.floor(z - R - P.oz) >> 1, z1 = Math.floor(z + R - P.oz) >> 1;
+      for (let Z = Math.max(0, z0); Z <= Math.min(W - 1, z1); Z++) for (let X = Math.max(0, x0); X <= Math.min(W - 1, x1); X++) {
+        const dx = 2 * X + 1 + P.ox - x, dz = 2 * Z + 1 + P.oz - z, q = Z * W + X;
+        if (c[q] && Math.abs(dx * fx + dz * fz) <= FOLK_STAND.l && Math.abs(dx * fz - dz * fx) <= FOLK_STAND.w) c[q] = FOLK_STAND.c;
+      }
+    };
+    for (const lot of P.parking || []) for (const q of lot.stalls) put(q.x + .5, q.z + .5, lot.dir & 1 ? Math.PI / 2 : 0);
+    for (const b of P.kerb || []) put(b.x, b.z, b.yaw);
   },
   // the walkable node nearest to a point (a point of a walk may fall deep inside a big building, a hall or a barn: the ring grows
   // up to 48 cells, so the way ends at its wall instead of running straight through it)
