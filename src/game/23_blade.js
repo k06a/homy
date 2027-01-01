@@ -180,7 +180,9 @@ const Blade = {
     }
     let k = cut.length;
     for (const o of loose) { const x = o % 18, z = (o / 18 | 0) % 18; if (x && P[o - 1] === 65535 || x < 17 && P[o + 1] === 65535 || z && P[o - 18] === 65535 || z < 17 && P[o + 18] === 65535) { P[o] = 0; k++; } }
-    for (const o of cut) P[o] = 0;
+    // a cell under the level of a lake is water again, so the water round a stem has no shaft in it (Land.still; asked only in a layer that holds water)
+    let ly = -1, wet = false; const cell = (x, y, z) => { const c = z * 18 + x, q = y * 324 + c; if (x < 0 || x > 17 || z < 0 || z > 17 || q < 0) return 0; if (q >= n) return over(q); const id = P[q]; return id === 65535 ? dot : id; };
+    for (const o of cut) { const y = o / 324 | 0; if (y !== ly) { ly = y; wet = false; for (let q = y * 324, e = q + 324; q < e && !wet; q++) wet = L.transp[P[q]] === 2; } const c = o % 324, w = wet ? L.still(c % 18, y, c / 18 | 0, cell) : 0; P[o] = w; }
     return k;
   },
   // ---- the kind of a stack by its top and its foot, of a turf by its ground: worked out once for a block of the palette ----

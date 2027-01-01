@@ -695,6 +695,19 @@ class Land {
     if (a - b > 4 || this.pm[get(a + 1)] !== MAT.biolum) return false; const g = get(b - 1);
     return !this.shroom[g] && this.holds(g) && !this.holds(get(a + 2));
   }
+  // the still water that stands in a cell a plant takes up, or 0: a plant in a lake has no room of its own in it, so where it is not (drawn
+  // as blades, trodden down) the cell is the water round it. It comes from a side, through the other plants of the clump, never through
+  // a bank; and only as high as the water stands here: where the cell over the plant is air and the water beside it goes on up, it falls
+  // past or stands behind something. get: the block at a cell, for one who holds a copy of the cells
+  still(x, y, z, get = (x, y, z) => this.get(x, y, z)) {
+    const pl = this.plant, tr = this.transp, dot = this.B.dot, is = id => pl[id] || id === dot; let t = y + 1; while (t < y + 20 && is(get(x, t, z))) t++; const open = !get(x, t, z), q = [x, z];
+    for (let i = 0; i < q.length; i += 2) for (let s = 0; s < 4; s++) {
+      const X = q[i] + (s === 0) - (s === 1), Z = q[i + 1] + (s === 2) - (s === 3), id = get(X, y, Z); if (!id) continue;
+      if (tr[id] === 2) { if (!open || tr[get(X, t, Z)] !== 2) return id; continue; }
+      if (is(id) && Math.abs(X - x) + Math.abs(Z - z) < 4) { let k = 0; while (k < q.length && (q[k] !== X || q[k + 1] !== Z)) k += 2; if (k === q.length) q.push(X, Z); }
+    }
+    return 0;
+  }
   // does block id at this cell give way to what comes (a wheel, the eye of a camera): a low plant, a small mushroom
   yields(x, y, z, id) { return this.plant[id] === 1 || this.shroom[id] === 1 && Grass.small(this, x, y, z); }
   initOcc() {}
