@@ -1,5 +1,5 @@
 {
- "main": "9a63a7feb48e1eb136ced24205a222bae983fe30",
+ "main": "e58917ba3709c6f5097d2d701202fb623de49cea",
  "red": [
   "keepright:20261140",
   "quay",
@@ -15,8 +15,9 @@
   "townstart": 1,
   "floodnet": 1,
   "slip": 1,
-  "hoistride": 1,
-  "ledge": 1
+  "hoistride": 2,
+  "ledge": 1,
+  "keepright:20261139": 1
  },
  "log": [
   {
@@ -202,6 +203,29 @@
    ],
    "out": 823,
    "run": "https://github.com/k06a/homy/actions/runs/53122336102"
+  },
+  {
+   "t": "2027-01-01T15:50:26.211Z",
+   "landed": [
+    824,
+    823
+   ],
+   "builds": [
+    797,
+    798
+   ],
+   "main": "e58917ba3709c6f5097d2d701202fb623de49cea",
+   "run": "https://github.com/k06a/homy/actions/runs/53145744122",
+   "red": [
+    "keepright:20261140",
+    "quay",
+    "ridelook"
+   ],
+   "flaky": [
+    "hoistride",
+    "keepright:20261139"
+   ],
+   "fixed": []
   }
  ]
 }
