@@ -464,13 +464,19 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   only, for it is painted with the light of its own air. A beam is drawn from inside as well as from beside: its box by the far
   faces, whatever way it points. *The bloom adds as light adds*: squares of the picture values are summed, so a lamp has a halo in
   the dark and none on a sunlit wall; a sum of picture values had to be so weak not to wash the day out that a neon sign had no halo
-  at all. *The tone* is one formula for every pixel (slope, offset, power, saturation, a gentle contrast), and its numbers are rows of
+  at all. *A halo is steady while the eye moves.* The picture has no anti-aliasing, so a lamp a pixel or two wide is one pixel now and
+  two in the next frame, and anything made from one frame jumps with it: seen from a walk at night every lamp twinkled. So nothing
+  that spreads the light of a few pixels over many may be made from one frame: what is over white is cut out pixel by pixel (a mean
+  taken before the cut loses a lamp of one pixel), a pixel counts less the brighter it is (`GLOW.calm`), and the result is gathered
+  over `GLOW.hold` seconds, each texel looking up where its place in the world was on the picture before (`Halo`), so a halo stays on
+  its lamp through a turn. Nothing is kept over a cut, a leap or a change of size. *The tone* is one formula for every pixel (slope, offset, power, saturation, a gentle contrast), and its numbers are rows of
   a table by hour, cloud and land that are blended and eased, never switched. It keeps the order of greys and the strength of what
   shines. Both renderers read the same tables (`src/game/20_wgpu_air.js` is the twin; it has no cones of moving lamps because that
   renderer draws no moving lamps yet). What each costs on a device is a line of `?perf=gpu`. Built on Vos, "Volumetric Light Effects
   in Killzone: Shadow Fall" (GPU Pro 5, 2014), Kulla and Fajardo (EGSR 2012) for the steps in a beam, Jimenez (SIGGRAPH 2014) for the
-  bloom, the ASC CDL for the tone. Test: `tools/air.test.mjs` (`unit`: the ray in a cone against a walk along it, the winding of the
-  box, the tone at every hour; `page`: the eye in the beam of a car at night), `tools/wgpu.test.mjs`.
+  bloom, Karis, "High Quality Temporal Supersampling" (SIGGRAPH 2014) for its mean over time, the ASC CDL for the tone. Test: `tools/air.test.mjs` (`unit`: the ray in a cone against a walk along it, the winding of the
+  box, the tone at every hour; `page`: the eye in the beam of a car at night;
+  `halo`: the light of the halo of a tiny lamp from frame to frame, walking and turning), `tools/wgpu.test.mjs`.
 - **Move work to the GPU only where the frame spends it.** Measured on 2026-12-02 (M5 Max, `?lbench`, `src/game/99_zbench.js`): particles,
   waves (already in a shader) and clouds cost < 0.2 ms of a ~24 ms CPU frame, so WebGPU compute cannot win there; WebGL2 and WebGPU share
   no resources, so a WebGPU result reaches a WebGL texture only through the CPU. Measure before porting (`?lbench`, a GPU timer per frame,

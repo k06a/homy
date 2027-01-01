@@ -1065,7 +1065,7 @@ const Render = {
     rt.fbo3 = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo3); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt.hdr, 0);
   },
   frame(t, dt) {
-    this.time = t; this.resize(); this.far = 1200; this.near = .35; this.ortho = 0; this.occP = null; Shadow.nv = 0; Wx.live = 0;
+    this.time = t; this.dt = dt; this.resize(); this.far = 1200; this.near = .35; this.ortho = 0; this.occP = null; Shadow.nv = 0; Wx.live = 0;
     Stats.lastDraws = Stats.draws; Stats.lastTris = Stats.tris; Stats.draws = 0; Stats.tris = 0;
     if (typeof Wgpu !== 'undefined' && Wgpu.canFrame()) {
       if (Wgpu.frame(t, dt)) return;
@@ -1094,7 +1094,7 @@ const Render = {
     const hl = Hdr.live(); if (!hl) Hdr.hide();
     Puddle.run(rt);   // what stands in the puddles (19_puddle.js)
     Shaft.run(rt);   // the light in the air (58_shaft.js)
-    Glare.run(rt, hl ? GLOW.bloomHdr : GLOW.bloom);   // what is over white spills around (20_hdr.js)
+    Glare.run(rt, hl ? GLOW.bloomHdr : GLOW.bloom, this.dt);   // what is over white spills around (20_hdr.js)
     // post-processing (outlines + dithering), also at the low resolution
     gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo2); gl.viewport(0, 0, rt.w, rt.h); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     gl.useProgram(PPOST.p); const u = PPOST.u;
