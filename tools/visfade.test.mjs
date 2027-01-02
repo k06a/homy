@@ -1,6 +1,7 @@
 // No body comes or goes in one frame, as the picture shows it (docs/ARCHITECTURE.md "One law of sight"): node tools/visfade.test.mjs
 // (a browser test; the law itself and its numbers are held without a browser by tools/vis.test.mjs)
-// A street of the town by day, the traffic stopped, the eye still. A car is made 16 m ahead, well inside the circle a maker fills, where
+// A street of the town by day, the traffic stopped, the eye still, the sun too (its shadows took a new picture in the middle of a
+// dissolve and were counted as the car: 54 to 65 pixels of drift, none with the clock held). A car is made 16 m ahead, well inside the circle a maker fills, where
 // it covers thousands of pixels. Frames are drawn by hand a fifteenth of a second apart and compared pixel by pixel:
 //  1. two frames with nothing changed differ by next to nothing (the noise the other numbers are measured against);
 //  2. the frame in which the car is made is the frame before it: nothing of it is shown yet;
@@ -14,7 +15,7 @@ import S from './shots/372.mjs';
 import { LOAD } from './shots/lib.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // the place first, then the land around it is let finish (LOAD): a tile that arrives in the middle would be told from the car
-const P = `(()=>{ const W = G.Walk, T = G.Town; G.Fp.on = false; T.carT = 1e9; T.routeT = 1e9; T.rdN = 1e9; T.cars.length = 0; night(12); eye(-200, Math.floor(W.w.meta.spawn.y) + 14, -13.5, Math.PI / 2, -.12); G.Quality.lock = 7; return 1 })()`;
+const P = `(()=>{ const W = G.Walk, T = G.Town; G.Fp.on = false; T.carT = 1e9; T.routeT = 1e9; T.rdN = 1e9; T.cars.length = 0; night(12); eye(-200, Math.floor(W.w.meta.spawn.y) + 14, -13.5, Math.PI / 2, -.12); G.Quality.lock = 7; W.tk = 0; return 1 })()`;
 const T = `(()=>{ const W = G.Walk, V = G.Vis, T = G.Town, gl = document.getElementById('c').getContext('webgl2'), out = {}, y = Math.floor(W.w.meta.spawn.y); T.cars.length = 0;
   const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, CX = -120, CZ = -13.5; let t = performance.now() / 1000;
   let B = [0, 0, w, h];
