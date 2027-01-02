@@ -13,6 +13,7 @@
 // Stalls are filled with standing cars as the garage comes into view (Town.garages): which and how many follows from the hour and the day.
 const GAR_H = 14;   // cells from deck to deck: a van is 11 tall with its roof box, the ramp of 1 cell above it leaves 13
 const GAR_ACC = ['#f2c14e', '#2f6fd8', '#e8604c', '#3aa0a0', '#63c74d', '#e8862a'];   // the stripe along the parapets
+const GAR_ASK = 6;   // the models of so many of its cars are asked of the workers at once
 const GAR_MS = 4;   // ms of filling car parks with cars per frame (see cars)
 // the letter P, 5 × 7, top row first
 const GAR_P = ['11110', '10001', '10001', '11110', '10000', '10000', '10000'];
@@ -163,12 +164,14 @@ const Garage = {
       const near = Math.hypot(g.x - p.x, g.z - p.z) < 230;
       if (near && !g.seen) {
         const role = P.zones[g.zn].role, day = h > 7.5 && h < 20.5, f0 = role === 'res' ? (day ? .45 : .8) : day ? (h > 9 && h < 18 ? .9 : .6) : .15;
-        let n = g.fn || 0, i = g.fi || 0; const L = g.ord || (g.ord = g.stalls.map((q, i) => [hash2(q.x * 3 + q.k, q.z, 57), i]).sort((a, b) => a[0] - b[0]).map(e => g.stalls[e[1]]));   // a fixed shuffle: the limit leaves gaps on every deck, not empty upper ones
-        for (; i < L.length && n < 40; i++) {
+        let n = g.fn || 0, i = g.fi || 0, from = -1, fn = 0, ask = 0; const L = g.ord || (g.ord = g.stalls.map((q, i) => [hash2(q.x * 3 + q.k, q.z, 57), i]).sort((a, b) => a[0] - b[0]).map(e => g.stalls[e[1]]));   // a fixed shuffle: the limit leaves gaps on every deck, not empty upper ones
+        for (; i < L.length && n + ask < 40; i++) {
           if (now() - t0 > GAR_MS) break;
-          const q = L[i]; if (hash2(q.x * 3 + q.k, q.z, 913 + hb) < f0 * (1 - .5 * q.k / (g.K + 1)) && Town.still((hash2(q.x + q.k * 131, q.z, 79 + D) * 4294967296) >>> 0, q.x, q.z, s.y + q.y, q.yaw)) n++;
+          const q = L[i], sd = (hash2(q.x + q.k * 131, q.z, 79 + D) * 4294967296) >>> 0, o = Town.owed; if (hash2(q.x * 3 + q.k, q.z, 913 + hb) >= f0 * (1 - .5 * q.k / (g.K + 1))) continue;
+          if (Town.still(sd, q.x, q.z, s.y + q.y, q.yaw) || Town.cars.some(k => k.seed === sd)) n++;
+          else if (Town.owed > o) { if (from < 0) { from = i; fn = n; } if (++ask >= GAR_ASK) break; }   // (its model is asked of a worker, and those of the next few: from here again in the next frames)
         }
-        if (i < L.length && n < 40) { g.fi = i; g.fn = n; this.pend = [P, s, h, D, hb]; continue; }   // the rest in the next frames (Town.update calls again while pend)
+        if (from >= 0 || i < L.length && n + ask < 40) { g.fi = from >= 0 ? from : i; g.fn = from >= 0 ? fn : n; this.pend = [P, s, h, D, hb]; continue; }   // the rest in the next frames (Town.update calls again while pend)
       }
       g.fi = g.fn = 0; g.seen = near;
     }

@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { again, redOnMain } from './red.mjs';
 import { notesOf, notesText, notesMerge, jsonMerge, ratchetMerge, gMerge, exposeMerge, combine, setW, waitRun, Stale, logFailed, readLog, fetchLog } from './queue.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let ok = 0; const pass = t => console.log('ok ' + ++ok + ' ' + t);
@@ -146,6 +147,18 @@ const main99 = (names, body = '') => `// head\nconst a = 1;\n${body}window.G = {
     assert.ok((await combine(red, { number: 12, head: pr2, ref: 'pr2', title: 'Build 2: hdr' }, { build: false })).sha, 'red before it: not its fault');
     pass('a name one PR took away and another still uses: the second is turned away by the check of the whole source; a check red already blames nobody');
   } finally { setW(ROOT); fs.rmSync(dir, { recursive: true, force: true }); }
+}
+// ---- 7b. what is red on main is not tried twice ----
+{
+  assert.deepEqual(again(['a', 'b:1', 'job:2/18'], ['b:1', 'c']), ['a', 'job:2/18'], 'only what main has too is left out');
+  assert.deepEqual(again(['a'], []), ['a'], 'nothing is known of main: everything is tried again');
+  // the runner itself, with a test that cannot pass (no browser there)
+  const run = red => spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'test.mjs'), 'townstart'], { encoding: 'utf8', env: { ...process.env, CHROME: '/nowhere', RETRY: '1', RED: red } });
+  const A = run('townstart quay'), B = run('');
+  assert.equal(A.status, 1, 'a test red on main is red here too'); assert.equal(A.stdout.split('✗ townstart').length - 1, 1, 'a test red on main ran twice'); assert.match(A.stdout, /not tried again: townstart/); assert.match(A.stdout, /^failed: .*townstart/m, 'the log names it all the same');
+  assert.equal(B.status, 1); assert.equal(B.stdout.split('✗ townstart').length - 1, 2, 'a test not known to be red on main has its second try');
+  process.env.RED = 'x y'; assert.deepEqual(redOnMain('.'), ['x', 'y']); delete process.env.RED;
+  pass('a test that is red on main is run once, and the log still names it');
 }
 // ---- 8. a train whose main moved while it was tested ----
 {

@@ -6,6 +6,10 @@
 //  2. Ent('cars') save -> cols -> rows -> load -> Town.update with loaded columns (Occ.ready true) revives street cars towing
 //     caravan, camper and an empty trailer_boat (inst.on = 1), and a street car_tow with a lifted car: 2 units (no duplicate from seed,
 //     not shoved off the hitch by Occ), and unhitched trailers stay unhitched on reload while crane-hooked cars emit no self-hitch row;
+//  2c. with workers the saved vehicles wait for their models (Town.back): nothing is drawn on the page, what has not come yet is in the save as it
+//     was, each rig comes whole, the same vehicles as without workers; the car of the player comes at once; a worker that is silent is not waited for
+//     for ever; nobody new takes the place of one on its way;
+//     A car park fills the same way (Garage.cars): the same cars as without workers, none drawn in a frame, no more than it holds;
 //  3. Bloom.update waits for w.readyAt before calling T.lairs0 (no multi-second main-thread Settle/Roads build);
 //  4. Plane.scan, Air.near, Air.at and Air.dat ask Facts('air') instead of running Air.site / Air.dsite on the page when workers live,
 //     and Air.places -> Air.take hydrates both airport and seaplane dock descriptors (including settlement kind sk for Air.type).
@@ -168,6 +172,42 @@ const roundTrip = () => {
   lifted.mode = 'hook'; lifted.hk = crane;
   const rows = Ent.kinds.cars.save(mockW);
   ok(!rows.some(r => r.tw), 'crane-hooked car emits no bogus Hitch.row (rows: ' + rows.length + ')');
+}
+
+// ---- 2c. The saved vehicles wait for their models ----
+{
+  const { Bake, Cars, Garage } = G, ask0 = Bake.ask, mk0 = Bake.kinds.car, K = Ent.kinds.cars, kinds = ['car', 'car_mini', 'car_van', 'car_xl', 'car_pickup', 'car_tow', 'car', 'car_mini'];
+  const park = () => { Town.cars.length = 0; Hitch.reset(); Occ.reset(); Walk.ride = null; };
+  const make = (k, seed, x) => { const R = G.RNG(seed); R.chance(.5); R.chance(.5); R(); R(); return Town.build(k, x, -13.5, Math.PI / 2, { R, seed }); };
+  park(); kinds.forEach((k, i) => { let n = i + 3; while (/tow|xl/.test(k) && make(k, n * 7919, 0).units.length < 2) n++;   // (two of them tow something)
+    const c = make(k, n * 7919, -140 + i * 42); for (const u of c.units) u.y = Y; Spawn.place(c, 'must'); });
+  const packed = Ent.cols(K.save(mockW), K.q), rows = () => Ent.rows(structuredClone(packed)), look = () => Town.cars.map(c => c.seed + ':' + c.units.map(u => u.id + '~' + (u.it.vn ?? '')).join('+') + '@' + Math.round(c.x) + ',' + Math.round(c.z)).sort().join(' ');
+  let drawn = 0, inFrame = 0, jobs = []; Bake.kinds.car = k => { if (inFrame) drawn++; return mk0(k); };
+  const frame = () => { inFrame = 1; Town.carT = Town.rdN = Town.lotT = Town.routeT = 1e9; Town.update(0, Walk.p); inFrame = 0; }, cold = () => { Cars.m.clear(); Cars.A.clear(); Bake.held.clear(); Bake.jobs.clear(); jobs = []; drawn = 0; };
+  // without workers
+  park(); cold(); K.load(rows()); let f0 = 0; while (Town.pend && f0++ < 50) frame(); const want = look(), nRows = rows().length;
+  ok(!Town.pend && drawn > 5 && nRows > kinds.length, `without workers ${nRows} rows are back after ${f0} frames (${drawn} models drawn here)`);
+  // with workers: each answers when it is told to
+  Bake.ask = (k, key, done) => { if (k !== 'car') return 0; jobs.push({ key, done }); Bake.jobs.set(key, 1); return jobs.length; };
+  const answer = () => { const J = jobs.shift(); Bake.jobs.delete(J.key); J.done(Bake.make('car', J.key)); };
+  park(); cold(); K.load(rows()); frame();
+  ok(Town.cars.length === 0 && drawn === 0 && jobs.length >= 6, `the first frame draws nothing (${drawn}) and asks for the models of all at once (${jobs.length} of ${kinds.length} vehicles)`);
+  ok(Town.hold === true, 'nobody new comes while they are on their way');
+  let f = 0, cut = 0, part = 0, sv = () => Ent.rows(Ent.cols(K.save(mockW), K.q)), key = L => L.map(r => r.seed + ':' + r.kind + (r.tw ? '<' + L[r.tw - 1].seed : '')).sort().join(' '), all = key(rows());
+  while (Town.pend && f++ < 200) { if (jobs.length) answer(); Bake.held.clear(); frame(); if (Town.pend && Town.cars.length) part++; if (key(sv()) !== all) cut++; for (const c of Town.cars) if (/tow|xl/.test(c.kind) && c.units.some(u => !u)) cut++; }
+  ok(!Town.pend && drawn === 0 && part > 2, `they come as their models do (${f} frames, ${part} with some of them there), ${drawn} drawn in a frame`);
+  ok(!cut, `a save on the way holds every vehicle and who tows whom (${cut} times not)`);
+  ok(look() === want, 'the same vehicles as without workers' + (look() === want ? '' : ': ' + look() + ' / ' + want)); ok(Town.hold === false, 'others may come again');
+  // a silent worker
+  park(); cold(); K.load(rows()); frame(); Town.pendT -= 9000; frame(); ok(!Town.pend && look() === want, 'after some seconds they come without the workers');
+  // the player's own
+  park(); cold(); const L = rows(), at = L.findIndex(r => r.kind === 'car_van'); L[at].you = 1; K.load(L); frame(); ok(Walk.ride && Walk.ride.car.seed === L[at].seed && Town.pend && Town.pend.length === nRows - L.filter((r, i) => i === at || r.tw === at + 1).length, 'the car of the player is there in the first frame, the rest wait'); Walk.ride = null;
+  // a car park (40 cars at most)
+  { const stalls = []; for (let i = 0; i < 90; i++) stalls.push({ x: -200 + (i % 30) * 14, z: 40 + (i / 30 | 0) * 30, y: 0, k: 0, yaw: 0 });
+    const P = () => ({ zones: [{ role: 'work' }], garages: [{ x: 0, z: 0, zn: 0, K: 1, stalls }] }), s = { y: Y }, at = { x: 0, y: Y, z: 0 }, ask1 = Bake.ask, fill = P => { let n = 0; Garage.pend = null; do { inFrame = 1; Garage.cars(P, s, at, 12, 3, 27); inFrame = 0; n++; if (jobs.length) answer(); if (jobs.length) answer(); Bake.held.clear(); } while (Garage.pend && n < 400); return n; };
+    Bake.ask = () => 0; park(); cold(); fill(P()); const w = look(), n = Town.cars.length; Bake.ask = ask1; park(); cold(); const fr = fill(P());
+    ok(!Garage.pend && n > 20 && n <= 40 && drawn === 0 && look() === w, `a car park fills with the same ${n} cars in ${fr} frames, ${drawn} drawn in a frame (${Town.cars.length})`); }
+  Bake.ask = ask0; Bake.kinds.car = mk0; park(); cold();
 }
 
 // ---- 3. Bloom.update waits for w.readyAt before calling T.lairs0 ----

@@ -16,7 +16,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 try {
   const page = await browser.newPage(); page.on('pageerror', e => console.log('PAGE ERROR', e.message));
   await page.setViewport({ width: 852, height: 393, deviceScaleFactor: 1 });
-  await page.goto('file://' + path.join(ROOT, 'index.html'));
+  await page.goto('file://' + (process.env.HTML || path.join(ROOT, 'index.html')));
   const ev = js => page.evaluate(js), until = async (js, what) => { for (let i = 0; i < 600; i++) { if (await ev(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what); };
   await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
   await ev(`localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${SEED}); G.Game.play(); 1`); await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await sleep(5000);
@@ -25,7 +25,8 @@ try {
     // the nearest long one of the kind (16 points or more): a short span between two hills is held by its banks, whatever pier is cut
     if (!process.env.AT) { const b = L.find(b => b[3] === KIND && b[4] >= 16) || L.find(b => b[3] === KIND) || L[0]; if (!b) throw new Error('no bridge'); [BX, BY, BZ] = b; console.log('going to', JSON.stringify(b)); } }
   await ev(`(() => { const W = G.Walk, w = W.w, p = W.p; window.run = s => { for (let i = 0; i < s * 60; i++) W.update(1 / 60); return 1; };
-    G.Law.harm = () => false; G.Fix.on = 0; if (!p.fly) W.act('fly'); Object.assign(p, { x: ${BX} + .5, y: ${BY} + 30, z: ${BZ} + .5, vy: 0 }); return 1; })()`);
+    // (no traffic: a vehicle of the road drives on to the cut bridge, falls and breaks more of the pier, and then the cells are not those of the cut)
+    G.Law.harm = () => false; G.Fix.on = 0; { const T = G.Town; T.carT = T.routeT = T.rdN = T.lotT = 1e9; T.cars.length = 0; } if (!p.fly) W.act('fly'); Object.assign(p, { x: ${BX} + .5, y: ${BY} + 30, z: ${BZ} + .5, vy: 0 }); return 1; })()`);
   for (let k = 0; k < 40; k++) { const r = await ev(`(async () => { const w = G.Walk.w, p = G.Walk.p, t = performance.now(); do { w.update(p.x, p.y, p.z, 200, w.fx, w.fz); await new Promise(r => setTimeout(r, 4)); } while (!w._idle && performance.now() - t < 1500); let n = 0; for (let cz = (${BZ} - 70) >> 4; cz <= (${BZ} + 70) >> 4; cz++) for (let cx = (${BX} - 70) >> 4; cx <= (${BX} + 70) >> 4; cx++) if (!w.cols.has(G.ckey ? G.ckey(cx, cz) : cx + ',' + cz)) n++; return [w._idle, n, w.cols.size]; })()`); if (k % 5 === 0) console.log('land', r); if (r[1] === 0 && k > 3) break; await sleep(700); }
   // the piers of the span from its own geometry (Span.cell): at arc a = P/2 + k P from its start
   const piers = await ev(`(() => { const w = G.Walk.w, T = w.T, L = G.Span.find(T, ${BX}, ${BZ}, 40), b = L.sort((a, b) => Math.hypot(a.x - ${BX}, a.z - ${BZ}) - Math.hypot(b.x - ${BX}, b.z - ${BZ}))[0], r = b.r, sp = b.sp;

@@ -194,6 +194,19 @@ Object.assign(Town, {
     const T = this.w.T, W = Navi.isle(Xing.isls(T, T._rn || Roads.init(T), r), V, null, RD_BEND);
     const P = tp[k] = this.pathOf(W.flatMap(p => [p[0], p[1]])); P.rd = r; P.vl = RD_CLS[r.cls].vl; P.one = !C.ln; if (r.cls > 2) for (let i = 0; i < P.n; i++) P.vm[i] *= 1.5; return P;
   },
+  // THE LANES OF THE ROADS THAT HAVE COME WITHIN REACH ARE LAID A FEW MS A FRAME: a game resumed by a city meets all its roads at once, and
+  // their lanes (rdPath), what they carry (rdQ) and the times along them (rdTab) were 107 to 163 ms of one frame. 1: every lane is there, and
+  // rdTraffic, which lays what is missing itself, has only the cars to place, so what it gives is the same. ms: what this frame gives (one lane at least)
+  rdReady(p, ms) {
+    const T = this.w.T; if (!Roads.ok(T)) return 1; const rr = Sim.visR(12, 43), t0 = now(), t = Wx.clock(); let n = 0;
+    for (const r of Roads.listAvail(this.w, p.x - rr, p.z - rr, p.x + rr, p.z + rr, 1)) if (!r.ring) for (let k = 0, ln = Math.max(1, RD_CLS[r.cls].ln); k < 2 * ln; k++) {
+      const dir = k / ln | 0, lane = k % ln, P0 = r.tp && r.tp[dir * 4 + lane]; if (P0 && P0.laid) continue;
+      if (n++ && now() - t0 > ms) return 0;
+      const P = this.rdPath(r, dir, lane), Q = this.rdQ(P, r, dir, lane); P.laid = 1;
+      for (let j = Math.floor((t - Q.tmax) / Q.D), j1 = Math.floor(t / Q.D); j <= j1; j++) if (this.rdOn(Q, j, t)) this.rdTab(P, this.rdCar(Q, j));
+    }
+    return 1;
+  },
   rdTraffic(p) {
     const T = this.w.T; if (!Roads.ok(T)) return;
     const rr = Sim.visR(12, 43), E = Sim.E, I = ++this.rdI, me = Walk.p, t = Wx.clock();

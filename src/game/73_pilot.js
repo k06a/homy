@@ -19,6 +19,7 @@ const PILOT_LET = 3;   // seconds: one that does not move is let go first for so
 const PILOT_STILL = 1.5;   // cells: a vehicle that stays within them stands (Pilot.still)
 const PILOT_CRAWL = 5, PILOT_R = 200;   // cells/s crawl pace against a wall; fallback cap when Vis is absent
 const PILOT_MS = 3;   // milliseconds a frame the drivers may spend thinking, all of them together: a manoeuvre worked out (Pilot.job), the streets ahead laid (Town.rdTold)
+const RD_LATE = 44;   // so near the end of its road he looks for his way in whether the town is ready or not (the work is done there and then)
 const RD_TOLD = 600;   // cells before the end of its road a driver has the town there made ready (Town.rdTold)
 const MAN_NO = { push: 2, wait: 12, off: 6 };   // seconds a manoeuvre gets no further, pushing against something or waiting for somebody, and cells the car has slid off its way, before it is given up (Pilot.man)
 const PILOT_TR = { thr: .5 }, PILOT_GO = { thr: 1 };   // a driver of the traffic pulls away gently; one in a hurry (a siren) presses all the way

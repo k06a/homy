@@ -13,6 +13,8 @@
 // A test that passes again leaves the list (tools/skip.test.mjs holds its length: it only falls).
 // RETRY=1 (the runs on GitHub) gives a test that failed one more try after all the others, and says so: a test that needed it is flaky, not
 // green, and its first failure is in the log; one that fails twice is red.
+// A test that is red on main (state.json of the merge queue, tools/red.mjs) gets no second try: its answer is known, and the quarter of an hour it
+// waits for the second time once took a share past its time limit, where the log names no test and the whole round of the queue is lost.
 // --shard i/n runs the i-th of n equal shares (by time) of the jobs; --list prints the jobs (--json for a CI matrix).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -20,6 +22,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { killOrphans } from './orphans.mjs';
+import { again, redOnMain } from './red.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TIMES = path.join(ROOT, 'tmp/test-times.json');
@@ -121,11 +124,12 @@ const drain = () => new Promise(all => {
   next();
 });
 await drain();
-const again = process.env.RETRY ? res.filter(r => !r.ok) : [], flaky = [];
-if (again.length) {
-  console.log(`\nonce more: ${again.map(r => r.j.id).join(' ')}`);
-  res = res.filter(r => r.ok); queue.push(...again.map(r => r.j)); await drain();
-  flaky.push(...again.filter(r => res.some(q => q.ok && q.j === r.j)).map(r => r.j.id));
+const lost = process.env.RETRY ? res.filter(r => !r.ok) : [], red = lost.length ? redOnMain(ROOT) : [], more = again(lost.map(r => r.j.id), red), second = lost.filter(r => more.includes(r.j.id)), flaky = [];
+if (more.length < lost.length) console.log(`\nred on main too, not tried again: ${lost.filter(r => !second.includes(r)).map(r => r.j.id).join(' ')}`);
+if (second.length) {
+  console.log(`\nonce more: ${more.join(' ')}`);
+  res = res.filter(r => !second.includes(r)); queue.push(...second.map(r => r.j)); await drain();
+  flaky.push(...second.filter(r => res.some(q => q.ok && q.j === r.j)).map(r => r.j.id));
   if (flaky.length) console.log(`${process.env.GITHUB_ACTIONS ? '::warning::' : ''}flaky, passed on the second try only: ${flaky.join(' ')}`);
 }
 

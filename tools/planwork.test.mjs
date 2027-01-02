@@ -21,7 +21,8 @@ const W = await game(), S = W.Settle, N = +process.env.SEEDS || 2, KIND = ['vill
 const SITES = [['town'], ['town', 'river'], ['town', 'sea']];
 let bad = 0, checks = 0; const fail = m => { bad++; console.log('✗ ' + m); }, ok = (c, m) => { checks++; if (!c) fail(m); return c; };
 const junk = (L, tag, n) => { for (let i = 0; i < n; i++) L.bid(W.MAT.plain, '#' + tag + i.toString(16).padStart(4, '0')); };
-const sig = P => { const o = {}; for (const k of Object.keys(P).sort()) if (!/^(L|s|zoneAt|_pk)$/.test(k)) o[k] = k === 'urb' && P.urb ? { rc: P.urb.rc, c: P.urb.c, old: P.urb.old } : P[k]; return dig(o); };   // (all but what does not cross, Settle.wplan; the parts in one order)
+const sig = P => { W.G.Sport.site(P, P.s); const o = {};   // (the grounds of the games and of the circus come with the plan of a worker, and the page works them out of its own: the same ones)
+  for (const k of Object.keys(P).sort()) if (!/^(L|s|zoneAt|_pk)$/.test(k)) o[k] = k === 'urb' && P.urb ? { rc: P.urb.rc, c: P.urb.c, old: P.urb.old } : P[k]; return dig(o); };   // (all but what does not cross, Settle.wplan; the parts in one order)
 const eq = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 let seq = 1000, needs = 0, towns = 0;
 const job = (page, wk, gx, gz) => { const m = { t: 'plan', j: ++seq, gx, gz, pal: page.L.pal.slice(1) }; return structuredClone(S.wplan(wk.L, m)); };
@@ -40,7 +41,7 @@ for (const [i, seed] of seeds(N, 91).entries()) {
     const a = job(C, B, gx, gz), n0 = C.L.pal.length; needs += a.need.length;
     ok(a.P && a.n0 === n0, `${who}: the worker gave no plan`);
     give(C, sC, a);
-    const PC = sC.plan;
+    const PC = sC.plan; ok(a.P.spg !== undefined && a.P.cs !== undefined, `${who}: the plan came without the grounds of its games: the page has to find them in a frame`);
     if (!ok(PC && PC === a.P, `${who}: the plan of the worker did not become the plan of the page`)) continue;
     ok(PC.L === C.L && PC.s === sC && sC.pq === null && !sC.pj, `${who}: the plan that came is not tied to the page's land and settlement`);
     ok(sig(PC) === dA, `${who}: the plan from the worker differs from the plan the page makes (${Object.keys(PA).filter(k => !/^(L|s|urb|_pk|zoneAt)$/.test(k) && dig(PA[k]) !== dig(PC[k])).join(' ')})`);

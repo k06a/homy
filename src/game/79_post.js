@@ -1,7 +1,7 @@
 // ---------- the post ----------
 // Letters and parcels go through a town the way they do in a real one, and like the rest of town life (79_fest.js) every part is a small
 // pure function of the world seed, the town and the day, so every device sees the same post:
-//   1. the post boxes (Post.pitch, from Fest.onNavG when the walking grid of a town is made): by the door of the post office, by the
+//   1. the post boxes (Post.pitchG, from Fest.onNavG when the walking grid of a town is made): by the door of the post office, by the
 //      square, the bus stops and the parks, on a walk with room all round, painted in the post colour of the town's culture (POST_COL).
 //      A box is a wall for the walkers;
 //   2. the people: a resident now and then walks to the box nearest home and posts a letter (the row 'letter' of FOLK_DO); the postman
@@ -33,7 +33,8 @@ const Post = {
   col(s) { const cu = s && s.cu || ''; for (const c in POST_COL) if (POST_COL[c].split(',').includes(cu)) return c; return '#d8312c'; },
   office(P) { return P.shops.find(q => q.kind === 'post' && !q.v.y0) || null; },
   // ---- 1. the boxes: called from Fest.onNavG with its open ground and room (nodes of the walking grid) ----
-  pitch(P, nv, fs, open, D, X, Z, face) {
+  // (in steps, a row of nodes each: the trees, boxes and houses of the town are looked through for every place, up to 160 ms in a city)
+  *pitchG(P, nv, fs, open, D, X, Z, face) {
     const s = P.s, W = nv.W, c = nv.c, S = P.S, m = P.m, po = this.office(P); fs.pb = []; if (!po) return;   // no post office, no post
     const cell = (x, z) => { const i = Math.floor(x - P.ox), j = Math.floor(z - P.oz); return i < 0 || j < 0 || i >= S || j >= S ? -1 : m[j * S + i]; };
     const kerb = (x, z) => { for (let a = 0; a < 8; a++) for (const r of [3, 5]) { const v = cell(x + Math.sin(a * TAU / 8) * r, z + Math.cos(a * TAU / 8) * r); if (v === SM.ROAD || v === SM.LINE) return 1; } return 0; };
@@ -50,7 +51,7 @@ const Post = {
     for (const [tx, tz, r] of T) {
       if (fs.pb.length >= POST.box[s.kind]) break;
       let b = -1, bv = -1e9; const x0 = Math.max(0, Math.floor((tx - r - P.ox) / 2)), x1 = Math.min(W - 1, Math.ceil((tx + r - P.ox) / 2)), z0 = Math.max(0, Math.floor((tz - r - P.oz) / 2)), z1 = Math.min(W - 1, Math.ceil((tz + r - P.oz) / 2));
-      for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) {
+      for (let j = z0; j <= z1; j++, yield 'ways') for (let i = x0; i <= x1; i++) {
         const q = j * W + i; if (!c[q] || c[q] > 24 || (open[q] ? D[q] < 2 : !roomy(i, j))) continue;   // (24: bare ground, 77_folk.js nav)
         const x = X(q), z = Z(q), d = Math.hypot(x - tx, z - tz), wk = d > r ? 0 : walk(x, z); if (!wk || !far(x, z) || !clear(x, z)) continue;
         const v = -d * .05 + wk * 3 + kerb(x, z) * 2 + Math.min(D[q], 4) * .3 + hash2(q, s.seed & 0xffff, 17) * .3; if (v > bv) { bv = v; b = q; }

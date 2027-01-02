@@ -33,6 +33,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { again } from './red.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const REPO = process.env.GITHUB_REPOSITORY || 'k06a/homy', LABEL = 'queue', DATA = 'queue-data';
@@ -314,10 +315,12 @@ async function failed(id) {
   return [...F].sort();
 }
 // run, and what failed runs once more: → { id, url, F: still failing, flaky: passed the second time }
-async function measure(ref, sha, only = '', stale = null) {
+// known: what is red on main. A run in which nothing else failed is not run again: it was an hour for an answer nobody asks for
+async function measure(ref, sha, only = '', stale = null, known = []) {
   const id = await start(ref, sha, only), url = `https://github.com/${REPO}/actions/runs/${id}`; console.log(`  tests of ${ref}${only ? ' (' + only + ')' : ''}: ${url}`);
   let r = await done(id, 1, stale); if (r.conclusion === 'success') return { id, url, F: [], flaky: [] };
-  const F1 = await failed(id); console.log('  failed: ' + F1.join(' ') + ' → once more');
+  const F1 = await failed(id); if (!again(F1, known).length) { console.log('  failed: ' + F1.join(' ') + ' (red on main too: not run again)'); return { id, url, F: F1, flaky: [] }; }
+  console.log('  failed: ' + F1.join(' ') + ' → once more');
   if (!ghTry('-X', 'POST', `repos/${REPO}/actions/runs/${id}/rerun-failed-jobs`)) return { id, url, F: F1, flaky: [] };
   await sleep(20e3); r = await done(id, 2, stale);
   const F = r.conclusion === 'success' ? [] : await failed(id);
@@ -389,7 +392,7 @@ async function work() {
     const words = lines(git('diff', '--name-only', base, cur)).every(f => /^docs\/|\.md$/.test(f));
     if (!words && push(cur, 'queue/train', true).status) throw new Error('cannot push the train');
     const moved = () => { sh('git', ['fetch', '-q', 'origin', 'main']); return git('rev-parse', 'origin/main') !== base; };
-    let T; try { T = words ? { url: '', F: S.red.slice(), flaky: [], words } : await measure('queue/train', cur, '', moved); }
+    let T; try { T = words ? { url: '', F: S.red.slice(), flaky: [], words } : await measure('queue/train', cur, '', moved, S.red); }
     catch (e) { if (e instanceof Stale) return console.log('  main moved while the train was tested: its run is ended, the train is made again'); throw e; }
     for (const t of T.flaky) S.flaky[t] = (S.flaky[t] || 0) + 1;
     let fresh = T.F.filter(t => !S.red.includes(t));

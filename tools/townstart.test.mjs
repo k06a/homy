@@ -39,7 +39,7 @@ try {
     if (!G.Folk.popG) { const p0 = G.Folk.pop, q0 = G.Folk.pool; G.Folk.pop = function (P) { if (inT && !P.folk) made += ' census'; return p0.apply(this, arguments); }; G.Folk.pool = function () { if (inT) made += ' stalls'; return q0.apply(this, arguments); }; }
     const u = G.Town.update; G.Town.update = function () { const t = performance.now(); inT = 1; made = ''; if (!TS.t0) TS.t0 = t;
       try { return u.apply(this, arguments); } finally { inT = 0; const d = performance.now() - t, F = G.Folk, P = F.P; TS.calls.push([d, made, TS.n++, d > 6 ? d / gaugeMs(12) : 0]);   // (a call that took a while: the gauge right after it, under the same load)
-        if (!TS.whole && P && P.folk && (!P.own || !P.own.length || P.pm && P.pm.get(F.D))) { TS.whole = Math.round(t - TS.t0) + 1; TS.nw = TS.n; } if (F.list.length > TS.bodies) TS.bodies = F.list.length; } }; }, 2); });
+        if (!TS.whole && P && P.folk && (!P.own || !P.own.length || P.pm && P.pm.get(F.D))) { TS.whole = Math.round(t - TS.t0) + 1; TS.nw = TS.n; } if (F.list.length > TS.bodies) { if (!TS.bodies) TS.nb = TS.n; TS.bodies = F.list.length; } } }; }, 2); });
   await page.goto('file://' + (process.env.HTML || path.join(ROOT, 'index.html')), { timeout: 120000 });
   const ev = js => page.evaluate(js);
   const until = async (js, what, n = 600) => { for (let i = 0; i < n; i++) { if (await ev(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what); };
@@ -62,11 +62,12 @@ try {
     // (the people come a few ms a frame, Folk.warm: on a renderer that draws a frame in seconds, the software GL of a cloud machine,
     // they are whole after as many frames as on a phone and many times the seconds. So the wait and the rule count frames there)
     await until(`TS.whole > 0 || TS.n >= ${WHOLE * 10}`, 'the people of the town', 720).catch(() => 0); await sleep(6000);
-    await until('TS.bodies > 0 || TS.n >= TS.nw + 40', 'the frames of the people', 120).catch(() => 0);   // (the people are looked through in frames, not in seconds: a renderer of 3 frames a second has had 20 of them by now)
+    await until('TS.bodies > 0 || TS.n >= TS.nw + 40', 'the frames of the people', 600).catch(() => 0);   // (the people are looked through in frames, not in seconds: a renderer of 3 frames a second has had 20 of them by now,
+    // and a runner of GitHub that draws one in 5 seconds had 13 of the 40 in the minute this wait had)
     const r = await ev('(() => { const p = G.Walk.p, F = G.Folk; return { x: p.x, z: p.z, h: G.Life.h, TS, folk: F.P && F.P.folk ? F.P.folk.length : 0, own: F.P && F.P.own ? F.P.own.length : 0, town: F.s && F.s.name, frz: G.Log.lines.filter(l => l[1] === "freeze").map(l => l[2]) }; })()');
     const top = r.TS.calls.slice().sort((a, b) => b[3] - a[3]).slice(0, 4).map(c => [Math.round(c[3] * COST_REF), c[2], c[1].trim()]);
     visits.push({ r, top, long: top[0][0] });
-    console.log(`visit ${v + 1}: ${r.TS.n} frames of the town, the longest ${top.map(t => `${t[0]} ms (frame ${t[1]}${t[2] ? ': ' + t[2] : ''})`).join(', ')}; plans ${JSON.stringify(r.TS.plans)}; ${r.folk} people, ${r.own} drivers whole after ${r.TS.whole} ms, ${r.TS.bodies} bodies; the longest Walk.update ${Math.round(r.TS.walk)} ms on the clock (${r.TS.wn < 0 ? 'in the game' : 'step ' + r.TS.wn + ' of the wait'}); freezes ${JSON.stringify(r.frz)}`);
+    console.log(`visit ${v + 1}: ${r.TS.n} frames of the town, the longest ${top.map(t => `${t[0]} ms (frame ${t[1]}${t[2] ? ': ' + t[2] : ''})`).join(', ')}; plans ${JSON.stringify(r.TS.plans)}; ${r.folk} people, ${r.own} drivers whole after ${r.TS.whole} ms, ${r.TS.bodies} bodies, the first in frame ${r.TS.nb} (whole in ${r.TS.nw}); the longest Walk.update ${Math.round(r.TS.walk)} ms on the clock (${r.TS.wn < 0 ? 'in the game' : 'step ' + r.TS.wn + ' of the wait'}); freezes ${JSON.stringify(r.frz)}`);
     assert.ok(Math.hypot(r.x - was.x, r.z - was.z) < 3, 'resumed where the game was saved');
     if (visits.length > 1 || top[0][0] <= LONG) break;
   }

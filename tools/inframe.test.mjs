@@ -3,7 +3,8 @@
 //     come again; outside of a frame nobody is held; a manoeuvre worked out through the purse is the same manoeuvre;
 //  2. where the roads and the footpaths enter a settlement (Edge.ends) is told without the height of one line, and it is where the gates are;
 //  3. a map that looks at land nobody has made yet makes nothing: no road, no field; what it says once the land is there is right;
-//  4. the level of a way under the wheels is worked out once for a stretch of the path, whoever drives on it, and is the level of the way.
+//  4. the level of a way under the wheels is worked out once for a stretch of the path, whoever drives on it, and is the level of the way;
+//  5. the lanes of the roads that have come within reach are laid one at a time (Town.rdReady), and then the traffic lays nothing more.
 import { game } from './gen/load.mjs';
 import { land } from './gen/lib.mjs';
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('✗ ' + m); } };
@@ -48,5 +49,16 @@ const { L } = land(W, { seed: 323441721, site: [], biome: 'meadow', trees: 1 }),
     Ground.level = lv;
   }
   W.Walk.w = w0; Town.loaded = l0; ok(paths === 4, `only ${paths} roads`); ok(asks <= n / 9, `the land was asked ${asks} times for ${n} wheels`); ok(far <= n * .002, `${far} of ${n} heights are more than a cell off the way`); console.log(`  ${n} wheels on ${paths} roads, the land asked ${asks} times, ${far} heights off`);
+}
+// 5
+{ const keep = [W.Walk.w, W.Walk.p, Town.w, Town.cars, Town.addRoute], r0 = Roads.list(T, -4000, -4000, 4000, 4000, 1).find(r => !r.ring && r.n > 60), p = { x: r0.px[30], y: 90, z: r0.pz[30] };
+  W.Walk.w = L; W.Walk.p = p; Town.w = L; Town.cars = []; let asked = [], laid = 0; Town.addRoute = (kind, P, s, st, o) => { asked.push([kind, o.seed, Math.round(s)].join(':')); return null; };
+  const made = {}, cnt = k => { const f = Town[k]; made[k] = 0; Town[k] = function (...a) { const r = a[0], had = k === 'rdPath' ? r.tp && r.tp[a[1] * 4 + a[2]] : 0, n0 = k === 'rdTab' && r.tt ? r.tt.size : 0, v = f.apply(this, a); if (k === 'rdPath' ? !had : r.tt.size > n0) made[k]++; return v; }; return () => { Town[k] = f; }; }, off = [cnt('rdPath'), cnt('rdTab')];
+  const cold = () => { for (const r of Roads.list(T, p.x - 9000, p.z - 9000, p.x + 9000, p.z + 9000, 1)) r.tp = null; asked = []; made.rdPath = made.rdTab = 0; };
+  cold(); Town.rdTraffic(p); const want = asked.join(' '), lanes = made.rdPath, nc = asked.length; cold();
+  let n = 0, top = 0; for (; n < 500; n++) { const a = made.rdPath, r = Town.rdReady(p, 0); top = Math.max(top, made.rdPath - a); if (r) break; } laid = made.rdPath; made.rdPath = made.rdTab = 0; Town.rdTraffic(p);
+  ok(lanes > 4 && nc > 3, `(test) only ${lanes} lanes and ${nc} cars`); ok(top === 1 && laid === lanes, `${laid} of ${lanes} lanes, ${top} in one call`); ok(!made.rdPath && !made.rdTab, `the traffic still lays ${made.rdPath} lanes and ${made.rdTab} times`); ok(asked.join(' ') === want, 'other cars than when all was laid at once');
+  ok(Town.rdReady(p, 0) === 1, 'lanes that are there are laid again'); off.forEach(f => f()); [W.Walk.w, W.Walk.p, Town.w, Town.cars, Town.addRoute] = keep;
+  console.log(`  ${lanes} lanes laid in ${n + 1} calls, ${nc} cars`);
 }
 console.log(fails ? `inframe.test: ${fails} failed` : 'inframe.test ok'); process.exit(fails ? 1 : 0);
