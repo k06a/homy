@@ -6612,6 +6612,11 @@ hull has no such slack and needs open water under every column (two cells of liq
 that are linked are one body (the units of a vehicle, a hitch and what hangs on it). Two bodies that only touch (`OCC_SLACK`) do not
 overlap.
 
+**A body afloat is its hull, by every measure.** Oars and a paddle stick far out to the sides and are not the body: the bodies among
+each other knew it (`Occ.box`), the look at the blocks (`Drive.shape`) took the width of the model, a kayak with its paddle three times as
+wide as its hull. So no kayak had room at its own place by the jetty, each was put aside, and the last one lay before the slipway, where a
+trailer could not launch its boat. Both measures are one now. Test: `tools/slip.test.mjs`, the kayaks lie at their own places.
+
 **The slack is for a step of `DRIVE_STEP`, and three checks keep it so.** The body is checked from `DRIVE_STEP + 1` cells over its floor
 so that the belly clears a crest, which by itself lets a wall one cell higher than a step under the body. So a move of a wheeled
 vehicle (`Drive.glide`) asks three more things. A wheel does not roll up more than a step at once: `Susp.wall` compares the ground

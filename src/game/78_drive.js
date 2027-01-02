@@ -155,7 +155,7 @@ const Drive = {
   shape(c, u) {
     const T = u === c && u.veh && u.veh.tl, o = this._sh;
     if (T) { o[0] = (u.len - T[0]) / 2 - .3; o[1] = Math.max(.2, Math.min(u.wid, T[1]) / 2 - .3); o[2] = -T[0] / 2 * (T[4] || 1); o[3] = T; }
-    else { o[0] = u.len / 2 - .3; o[1] = Math.max(.2, u.wid / 2 - .3); o[2] = 0; o[3] = null; }
+    else { o[0] = u.len / 2 - .3; o[1] = Math.max(.2, (Occ.hull(u) ? Math.max(-Occ.box(u)[2], Occ.box(u)[3]) : u.wid / 2) - .3); o[2] = 0; o[3] = null; }   // (afloat there are no wheels: the body is the hull, Occ.box, without the paddle or the oars. Measured with its paddle no kayak had room at its own jetty: it was put aside, and the last of them lay before the slipway)
     return o;
   },
   tool(u, T, ux, uz, uy, us, uc, sl, rb, soft) {

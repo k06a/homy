@@ -4,8 +4,8 @@
 // gives it the number it really gets and writes this file.
 export const NOTES = {
   800: {
-    ru: ["⚡ Возвращение в игру посреди города больше не начинается с рывков: машины, дороги и жители появляются плавно, кадр за кадром"],
-    en: ["⚡ Coming back to a game in the middle of a town no longer starts with hitches: cars, roads and residents come in smoothly, frame by frame"],
+    ru: ["⚡ Возвращение в игру посреди города больше не начинается с рывков: машины, дороги и жители появляются плавно, кадр за кадром", "🛶 Байдарки у прокатного причала стоят на своих местах и больше не перегораживают слип: катер с прицепа спускается на воду"],
+    en: ["⚡ Coming back to a game in the middle of a town no longer starts with hitches: cars, roads and residents come in smoothly, frame by frame", "🛶 The kayaks of a rental lie at their own places and no longer block the slipway: a boat can be launched from its trailer"],
   },
   799: {
     ru: ["🌾 Если пройти через камыш в воде, он ложится целиком: его светящиеся верхушки больше не повисают кубиками, а в воде на месте стеблей нет квадратных дыр"],

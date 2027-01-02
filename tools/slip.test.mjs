@@ -147,6 +147,10 @@ if (want('ramp')) {
   if (!q) ok(false, 'a rental with a slipway near the house');
   else {
     for (let i = 0; i < 240 && !(await page.evaluate(() => T.near())); i++) { await page.evaluate(() => { const p = G.Walk.p; G.Walk.w.update(p.x, p.y, p.z, 200, G.Walk.w.fx, G.Walk.w.fz); }); await sleep(500); }
+    // the kayaks of the rental lie at their own places, so the water before the slipway is open (measured with its paddle a kayak had no room there)
+    for (let i = 0; i < 60 && await page.evaluate(() => G.Rent.live.size < 4); i++) { await page.evaluate(() => { G.Rent.t = 0; G.Rent.no = null; G.Rent.update(.1, G.Walk.p); }); await sleep(500); }
+    const off = await page.evaluate(() => { const r = window.R; return [0, 1, 2, 3].map(k => { const c = G.Rent.live.get(G.Rent.id(r.key, k)), s = G.Rent.slot(r, k); return c ? +Math.hypot(c.x - s[0], c.z - s[1]).toFixed(1) : null; }); });
+    ok(off.every(d => d != null && d < 1), 'the four kayaks beside the slipway lie at their own places (cells off: ' + JSON.stringify(off) + ')');
     const r = await page.evaluate(() => T.ramp2()); console.log('ramp', JSON.stringify(r));
     ok(r.mono && r.step <= .5 && r.conc > .5, 'the slipway of a rental is a smooth concrete ramp down into the water (steps ' + r.step + ', concrete ' + r.conc + ')');
     ok(r.hk === 'ball' && r.o === 'launch' && r.went > 4 && r.boat && r.wet, 'backed down it, the trailer goes into the water (' + r.went + ' cells down the ramp, ' + r.drop + ' lower) and the boat floats off');
