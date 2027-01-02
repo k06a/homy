@@ -31,10 +31,13 @@ try {
   const ev = js => page.evaluate(js), until = async (js, what) => { for (let i = 0; i < 600; i++) { if (await ev(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what); };
   await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
   await ev(`localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(20261129); G.Game.play(); 1`); await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await sleep(8000);
+  // (the nearest open place, and always the same one: the search waits for the land of a place instead of passing it by. A place found by
+  // what had been loaded so far was another one in every run: in one the pickup of part 4, which backs 14 cells, brushed what stood 21 cells
+  // behind it, at the edge of the land loaded there was nowhere to put the car of part 1. So: open 34 cells to the back, land 48 all round)
   const find = () => ev(`(() => { const W = G.Walk, w = W.w; G.Bake.soft = make => make(); G.Town.update = () => {}; let at = null;
     window.gy = (x, z) => { let y = Math.floor(w.T.at(x, z)) + 3; while (y > 2 && !w.solid(x, y - 1, z)) y--; return y; };
-    const flat = (x, z, y) => { for (let k = -20; k <= 20; k++) for (let i = -20; i <= 20; i++) { if (Math.abs(gy(x + i, z + k) - y) > 1) return false; for (let Y = y + 1; Y < y + 24; Y += 2) if (w.solid(x + i, Y, z + k)) return false; } return true; };
-    for (let r = 20; r < 200 && !at; r += 4) for (let a = 0; a < 32 && !at; a++) { const x = Math.round(8 + r * Math.cos(a * Math.PI / 16)), z = Math.round(8 + r * Math.sin(a * Math.PI / 16)); if (G.Town.loaded(x - 20, z - 20) && G.Town.loaded(x + 20, z + 20) && flat(x, z, gy(x, z))) at = [x, z, gy(x, z)]; }
+    const flat = (x, z, y) => { for (let k = -34; k <= 20; k++) for (let i = -20; i <= 20; i++) { if (Math.abs(gy(x + i, z + k) - y) > 1) return false; for (let Y = y + 1; Y < y + 24; Y += 2) if (w.solid(x + i, Y, z + k)) return false; } return true; };
+    for (let r = 20; r < 200 && !at; r += 4) for (let a = 0; a < 32 && !at; a++) { const x = Math.round(8 + r * Math.cos(a * Math.PI / 16)), z = Math.round(8 + r * Math.sin(a * Math.PI / 16)); for (const i of [-48, 0, 48]) for (const k of [-48, 0, 48]) if (!G.Town.loaded(x + i, z + k)) return null; if (flat(x, z, gy(x, z))) at = [x, z, gy(x, z)]; }
     window.AT = at; if (!at) return null; G.Town.cars = G.Town.cars.filter(c => Math.hypot(c.x - at[0], c.z - at[1]) > 60); const id = window.ID = w.get(at[0], at[2] - 1, at[1]);
     window.box = (x0, x1, y0, y1, z0, z1, on) => { for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) w.set(at[0] + x, at[2] + y, at[1] + z, on ? id : 0); };
     window.car = dy => { const c = G.Town.build('car', at[0] + .5, at[1] + .5, 0, { solo: 1, seed: 9 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); Object.assign(c, { y: at[2] + dy, mode: 'back', dir: 1, v: 0, edge: false, empty: true, tilt: 0, bank: 0, vy: 0, sg: null }); G.Town.place(c, 0); return c; };
