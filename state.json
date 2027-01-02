@@ -1,5 +1,5 @@
 {
- "main": "05435d11c585788216ec4296eec0be0e3035fc20",
+ "main": "4a3a424adae0f057d3230292a940b6d268d2e08d",
  "red": [
   "keepright:20261140",
   "quay",
@@ -23,7 +23,8 @@
   "ridelook": 1,
   "lightwin": 1,
   "job:1/18": 1,
-  "visfade": 1
+  "visfade": 1,
+  "job:2/18": 1
  },
  "log": [
   {
@@ -282,6 +283,26 @@
    ],
    "out": 826,
    "run": "https://github.com/k06a/homy/actions/runs/53226371145"
+  },
+  {
+   "t": "2027-01-02T05:14:17.045Z",
+   "landed": [
+    826
+   ],
+   "builds": [
+    800
+   ],
+   "main": "4a3a424adae0f057d3230292a940b6d268d2e08d",
+   "run": "https://github.com/k06a/homy/actions/runs/53240118237",
+   "red": [
+    "keepright:20261140",
+    "quay",
+    "ridelook"
+   ],
+   "flaky": [
+    "job:2/18"
+   ],
+   "fixed": []
   }
  ]
 }
