@@ -243,7 +243,7 @@ const Town = {
     Bake.soft(() => {
       if (r.own) return this.unit(r.kind, null, r.x, r.z, r.yaw);
       const R = RNG(r.seed); if (!r.rs) { R.chance(.5); R.chance(.5); R(); R(); }   // (as spawnCar draws them)
-      return this.build(r.kind, r.x, r.z, r.yaw, r.rs ? { seed: r.seed, solo: true, col: r.kind === 'car_bus' ? '#ffffff' : null } : { R, seed: r.seed, farm: r.fk || null, noHk: true });
+      return this.build(r.kind, r.x, r.z, r.yaw, r.rs ? { seed: r.seed, solo: true, col: Veh.bus(r.kind) ? '#ffffff' : null } : { R, seed: r.seed, farm: r.fk || null, noHk: true });
     }, 'back ' + r.seed + r.kind + r.x);
     return !Bake.lacked;
   },

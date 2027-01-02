@@ -1077,6 +1077,17 @@ sign on the big map).
   dirt road it stood up under the feet of whoever walked there and blocked the way until it grew back.
   Test: `tools/trodshape.test.mjs` (the twins of every soft ground cut to shapes; on generated worlds every shaped cell of the
   dirt roads stepped on keeps its walkable top, and the column is what it was after the marks ran out).
+- **A plant is trodden whole, and water closes where it stood.** What is trodden is the plant from its root to its top, however tall
+  (`GRASS.tall`, more than any stack the generator makes: a reed on the bed of a lake is taller than one on the bank by the depth). A
+  part cut off at a fixed height leaves the rest in the air, and what has no root is drawn as a cube. And a plant in a lake has no room
+  of its own in the water: a cell it takes up holds the still water round it (`Land.still`: from a side, through the other plants of the
+  clump, never through a bank, no higher than the water stands), so the cell is water wherever the plant is not: in the land once it is
+  trodden down, and in the copy the mesher reads when the blades draw it. A new system that takes a plant out of its cells (drawn in
+  another way, cut, eaten, burnt) asks `Land.still` what stays there, never writes air. Voxel games keep the same law as a state of
+  the block (a waterlogged plant leaves its water behind); here it is asked of the water round it, so a lake that is
+  drained or rises needs nothing more.
+  Test: `tools/reedway.test.mjs` (a walk three cells wide through the reeds of real lakes: nothing hangs, no cell of air under the level
+  of the lake, neither after the walk nor round the stems that stand, and all is as it was once it has grown back).
 - **One contact path for everything that touches the ground.** Wheels (`Grass.roll`) and feet (`Grass.feet`) go through the same
   `mark → show → regrowth`; the list of who walks (`Grass.each`: the player, townsfolk, workers, police, pets, wild animals) is one
   list for the picture (bending) and for the trails. A walker tramples when it is heavy enough (`GRASS.heavy`, its height), not by
